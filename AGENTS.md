@@ -1,3 +1,10 @@
+## Workflow
+
+Use the CLI, not MCP, for this project: commit and push directly with
+`git`/`gh` (GitHub CLI auth) to `supervoidsociety/blog`. Cloudflare Workers
+Builds deploys automatically from the GitHub repo on push to `main`; do not
+deploy manually or manage Cloudflare via MCP unless Mark asks.
+
 ## Development
 
 When starting the dev server, use background mode:
