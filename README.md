@@ -56,3 +56,9 @@ OAuth App (or add the localhost callback) pointing at
 | `npm run deploy`  | Deploy to Cloudflare Workers (`cf deploy`)  |
 
 Requires Node.js >= 22.23.4.
+
+## Deployment
+
+Pushing to `main` on GitHub deploys automatically via Cloudflare Workers
+Builds (build: `npm run build`, deploy: `npx cf deploy --force`). Work with
+the CLI (`git`/`gh`); no manual Cloudflare deploys or MCP needed.
