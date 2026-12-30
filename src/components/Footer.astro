@@ -2,17 +2,16 @@
 const year = new Date().getFullYear();
 ---
 
-<footer class="mt-24 border-t-2 border-[#171512]">
-	<div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-[#6f6a61] lg:px-8">
-		<p>
-			<span class="font-serif text-lg font-semibold text-[#171512]">Hengker <span class="font-normal italic text-[#b33a2b]">Blog</span></span>
-			<span class="ml-3">© {year} hengker.tech</span>
-		</p>
-		<nav aria-label="Navigasi kaki" class="flex gap-5 font-medium">
-			<a href="/blog" class="underline-offset-4 hover:underline">Artikel</a>
-			<a href="/rss.xml" class="underline-offset-4 hover:underline">RSS</a>
-			<a href="https://github.com/supervoidsociety/blog" class="underline-offset-4 hover:underline">GitHub</a>
-			<a href="/admin" class="underline-offset-4 hover:underline">Ruang redaksi</a>
+<footer class="mt-20 border-t border-[#f2f2f2]">
+	<div class="mx-auto flex w-full max-w-[1192px] flex-wrap items-center gap-x-6 gap-y-2 px-5 py-6 text-[13px] text-[#6b6b6b] lg:px-6">
+		<span class="font-bold text-[#242424]">Hengker</span>
+		<span>© {year} hengker.tech</span>
+		<nav aria-label="Navigasi kaki" class="flex flex-wrap gap-x-5">
+			<a href="/blog" class="flex min-h-11 items-center hover:text-[#242424] sm:min-h-0">Artikel</a>
+			<a href="/about" class="flex min-h-11 items-center hover:text-[#242424] sm:min-h-0">Tentang</a>
+			<a href="/rss.xml" class="flex min-h-11 items-center hover:text-[#242424] sm:min-h-0">RSS</a>
+			<a href="https://github.com/supervoidsociety/blog" class="flex min-h-11 items-center hover:text-[#242424] sm:min-h-0">GitHub</a>
+			<a href="/admin" class="flex min-h-11 items-center hover:text-[#242424] sm:min-h-0">Ruang redaksi</a>
 		</nav>
 	</div>
 </footer>

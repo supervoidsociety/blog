@@ -1,12 +1,11 @@
 import type { APIRoute } from 'astro';
 import {
-	allowedLogins,
 	authConfigured,
 	clearStateCookie,
 	createSessionCookie,
 	readStateCookie,
 } from '../../../lib/auth';
-import { cmsEnv } from '../../../lib/cms';
+import { cmsEnv, getUserByLogin, recordLogin } from '../../../lib/cms';
 
 export const prerender = false;
 
@@ -52,6 +51,7 @@ export const GET: APIRoute = async ({ request }) => {
 		},
 	});
 	const user = (await userResponse.json().catch(() => ({}))) as {
+		id?: number;
 		login?: string;
 		name?: string;
 		avatar_url?: string;
@@ -59,14 +59,17 @@ export const GET: APIRoute = async ({ request }) => {
 	if (!userResponse.ok || !user.login) {
 		return backToAdmin(request, 'login-gagal', [clearStateCookie()]);
 	}
-	if (!allowedLogins().includes(user.login.toLowerCase())) {
+	// Access is managed in the users table (/admin/users), not in env.
+	const blogUser = await getUserByLogin(user.login).catch(() => null);
+	if (!blogUser || blogUser.status === 'disabled') {
 		return backToAdmin(request, 'akun-tidak-diizinkan', [clearStateCookie()]);
 	}
-
-	const session = await createSessionCookie({
-		login: user.login,
+	await recordLogin(blogUser.login, {
+		githubId: user.id ?? null,
 		name: user.name ?? user.login,
 		avatarUrl: user.avatar_url ?? '',
-	});
+	}).catch(() => null);
+
+	const session = await createSessionCookie(blogUser.login);
 	return backToAdmin(request, undefined, [session, clearStateCookie()]);
 };

@@ -1,19 +1,22 @@
 import type { APIRoute } from 'astro';
-import { getSessionUser, jsonResponse, sameOrigin } from '../../../lib/auth';
+import { jsonResponse, requireUser, sameOrigin } from '../../../lib/auth';
 import { createPost, getDb, listAllPosts, validatePostInput } from '../../../lib/cms';
 
 export const prerender = false;
 
 export const GET: APIRoute = async ({ request }) => {
-	const user = await getSessionUser(request);
-	if (!user) return jsonResponse({ error: 'Login dulu dengan GitHub.' }, 401);
+	const auth = await requireUser(request);
+	if (!auth.ok) return auth.error;
 	if (!getDb()) return jsonResponse({ error: 'Database belum terhubung.' }, 503);
-	return jsonResponse({ posts: await listAllPosts() });
+	// Authors only ever see their own stories.
+	const posts =
+		auth.user.role === 'author' ? await listAllPosts(auth.user.login) : await listAllPosts();
+	return jsonResponse({ posts });
 };
 
 export const POST: APIRoute = async ({ request }) => {
-	const user = await getSessionUser(request);
-	if (!user) return jsonResponse({ error: 'Login dulu dengan GitHub.' }, 401);
+	const auth = await requireUser(request);
+	if (!auth.ok) return auth.error;
 	if (!sameOrigin(request)) return jsonResponse({ error: 'Permintaan ditolak.' }, 403);
 	if (!getDb()) return jsonResponse({ error: 'Database belum terhubung.' }, 503);
 
@@ -22,7 +25,7 @@ export const POST: APIRoute = async ({ request }) => {
 	if ('error' in validated) return jsonResponse({ error: validated.error }, 400);
 
 	try {
-		const post = await createPost(validated.input, user.login);
+		const post = await createPost(validated.input, auth.user.login);
 		return jsonResponse({ post }, 201);
 	} catch (error) {
 		if (error instanceof Error && /unique/i.test(error.message)) {

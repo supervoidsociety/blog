@@ -1,24 +1,21 @@
-// GitHub OAuth sign-in with a signed, stateless session cookie.
-// Only GitHub logins in ALLOWED_GITHUB_LOGINS may use the CMS.
+// GitHub OAuth sign-in with a signed session cookie. Who may use the CMS
+// lives in the D1 `users` table (managed at /admin/users), never in env.
+// The cookie only carries the login; role and status are re-read from the
+// database on every request so revoking access takes effect immediately.
 
-import { cmsEnv } from './cms';
+import { cmsEnv, getUserByLogin, type UserRole } from './cms';
 
 export interface SessionUser {
 	login: string;
 	name: string;
 	avatarUrl: string;
+	bio: string;
+	role: UserRole;
 }
 
 const SESSION_COOKIE = 'hengker_session';
 const STATE_COOKIE = 'hengker_oauth_state';
 const SESSION_DAYS = 7;
-
-export function allowedLogins(): string[] {
-	return (cmsEnv.ALLOWED_GITHUB_LOGINS ?? 'supervoidsociety')
-		.split(',')
-		.map((login) => login.trim().toLowerCase())
-		.filter(Boolean);
-}
 
 export function authConfigured(): boolean {
 	return Boolean(cmsEnv.GITHUB_CLIENT_ID && cmsEnv.GITHUB_CLIENT_SECRET && cmsEnv.SESSION_SECRET);
@@ -55,9 +52,9 @@ function timingSafeEqual(a: string, b: string): boolean {
 	return diff === 0;
 }
 
-export async function createSessionCookie(user: SessionUser): Promise<string> {
+export async function createSessionCookie(login: string): Promise<string> {
 	const payload = {
-		...user,
+		login,
 		exp: Math.floor(Date.now() / 1000) + SESSION_DAYS * 24 * 60 * 60,
 	};
 	const encoded = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)));
@@ -88,16 +85,26 @@ export async function getSessionUser(request: Request): Promise<SessionUser | nu
 	if (!encoded || !signature) return null;
 	const expected = await hmac(cmsEnv.SESSION_SECRET, encoded);
 	if (!timingSafeEqual(signature, expected)) return null;
+	let login: string;
 	try {
-		const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(encoded))) as SessionUser & {
+		const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(encoded))) as {
+			login?: string;
 			exp: number;
 		};
 		if (!payload.login || payload.exp < Math.floor(Date.now() / 1000)) return null;
-		if (!allowedLogins().includes(payload.login.toLowerCase())) return null;
-		return { login: payload.login, name: payload.name ?? payload.login, avatarUrl: payload.avatarUrl ?? '' };
+		login = payload.login;
 	} catch {
 		return null;
 	}
+	const user = await getUserByLogin(login).catch(() => null);
+	if (!user || user.status === 'disabled') return null;
+	return {
+		login: user.login,
+		name: user.name,
+		avatarUrl: user.avatarUrl,
+		bio: user.bio,
+		role: user.role,
+	};
 }
 
 export function createStateCookie(state: string): string {
@@ -132,4 +139,25 @@ export function jsonResponse(body: unknown, status = 200): Response {
 		status,
 		headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
 	});
+}
+
+/** API guard: authenticated user, optionally restricted to roles. */
+export async function requireUser(
+	request: Request,
+	roles?: UserRole[],
+): Promise<{ ok: true; user: SessionUser } | { ok: false; error: Response }> {
+	const user = await getSessionUser(request);
+	if (!user) return { ok: false, error: jsonResponse({ error: 'Login dulu dengan GitHub.' }, 401) };
+	if (roles && !roles.includes(user.role)) {
+		return {
+			ok: false,
+			error: jsonResponse({ error: 'Peranmu tidak punya akses untuk tindakan ini.' }, 403),
+		};
+	}
+	return { ok: true, user };
+}
+
+/** Authors may only touch their own posts; editors and admins, everything. */
+export function canManagePost(user: SessionUser, authorLogin: string): boolean {
+	return user.role !== 'author' || user.login.toLowerCase() === authorLogin.toLowerCase();
 }

@@ -1,29 +1,37 @@
 import type { APIRoute } from 'astro';
-import { getSessionUser, jsonResponse, sameOrigin } from '../../../lib/auth';
+import { canManagePost, jsonResponse, requireUser, sameOrigin } from '../../../lib/auth';
 import { deletePost, getDb, getPostById, updatePost, validatePostInput } from '../../../lib/cms';
 
 export const prerender = false;
 
-async function requireAdmin(
-	request: Request,
-): Promise<{ ok: true; user: NonNullable<Awaited<ReturnType<typeof getSessionUser>>> } | { ok: false; error: Response }> {
-	const user = await getSessionUser(request);
-	if (!user) return { ok: false, error: jsonResponse({ error: 'Login dulu dengan GitHub.' }, 401) };
-	if (!getDb()) return { ok: false, error: jsonResponse({ error: 'Database belum terhubung.' }, 503) };
-	return { ok: true, user };
+async function loadManageablePost(request: Request, id: string | undefined) {
+	const auth = await requireUser(request);
+	if (!auth.ok) return auth;
+	if (!getDb()) {
+		return { ok: false as const, error: jsonResponse({ error: 'Database belum terhubung.' }, 503) };
+	}
+	const post = id ? await getPostById(id) : null;
+	if (!post) {
+		return { ok: false as const, error: jsonResponse({ error: 'Artikel tidak ditemukan.' }, 404) };
+	}
+	if (!canManagePost(auth.user, post.authorLogin)) {
+		return {
+			ok: false as const,
+			error: jsonResponse({ error: 'Kamu hanya bisa mengelola artikelmu sendiri.' }, 403),
+		};
+	}
+	return { ok: true as const, user: auth.user, post };
 }
 
 export const GET: APIRoute = async ({ request, params }) => {
-	const auth = await requireAdmin(request);
-	if (!auth.ok) return auth.error;
-	const post = params.id ? await getPostById(params.id) : null;
-	if (!post) return jsonResponse({ error: 'Artikel tidak ditemukan.' }, 404);
-	return jsonResponse({ post });
+	const loaded = await loadManageablePost(request, params.id);
+	if (!loaded.ok) return loaded.error;
+	return jsonResponse({ post: loaded.post });
 };
 
 export const PUT: APIRoute = async ({ request, params }) => {
-	const auth = await requireAdmin(request);
-	if (!auth.ok) return auth.error;
+	const loaded = await loadManageablePost(request, params.id);
+	if (!loaded.ok) return loaded.error;
 	if (!sameOrigin(request)) return jsonResponse({ error: 'Permintaan ditolak.' }, 403);
 
 	const body = await request.json().catch(() => null);
@@ -31,7 +39,7 @@ export const PUT: APIRoute = async ({ request, params }) => {
 	if ('error' in validated) return jsonResponse({ error: validated.error }, 400);
 
 	try {
-		const post = params.id ? await updatePost(params.id, validated.input) : null;
+		const post = await updatePost(loaded.post.id, validated.input);
 		if (!post) return jsonResponse({ error: 'Artikel tidak ditemukan.' }, 404);
 		return jsonResponse({ post });
 	} catch (error) {
@@ -43,10 +51,10 @@ export const PUT: APIRoute = async ({ request, params }) => {
 };
 
 export const DELETE: APIRoute = async ({ request, params }) => {
-	const auth = await requireAdmin(request);
-	if (!auth.ok) return auth.error;
+	const loaded = await loadManageablePost(request, params.id);
+	if (!loaded.ok) return loaded.error;
 	if (!sameOrigin(request)) return jsonResponse({ error: 'Permintaan ditolak.' }, 403);
-	const deleted = params.id ? await deletePost(params.id) : false;
+	const deleted = await deletePost(loaded.post.id);
 	if (!deleted) return jsonResponse({ error: 'Artikel tidak ditemukan.' }, 404);
 	return jsonResponse({ ok: true });
 };

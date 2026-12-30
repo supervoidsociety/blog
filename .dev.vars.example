@@ -4,4 +4,3 @@
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
 SESSION_SECRET=change-me-to-a-long-random-string
-ALLOWED_GITHUB_LOGINS=supervoidsociety

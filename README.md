@@ -8,17 +8,19 @@ Blog for [blog.hengker.tech](https://blog.hengker.tech) with a built-in CMS at
 - **Astro + React + Tailwind CSS v4**, deployed to **Cloudflare Workers**.
 - **Articles live in Cloudflare D1** (`blog-cms`, binding `DB`), not in the repo.
   Publishing, editing, and deleting in the CMS takes effect immediately,
-  with no rebuild or redeploy. Schema: `migrations/0001_create_posts.sql`.
+  with no rebuild or redeploy. Schema: `migrations/` (applied automatically on cold start, see `ensureSchema` in `src/lib/cms.ts`).
 - **Editor: TipTap** (`src/components/cms/ArticleEditor.tsx`) with headings,
   quotes, lists, code blocks, links, and images by URL. Drafts and scheduled
   publication dates are supported.
-- **Login: GitHub OAuth** (`src/pages/api/auth/`). Only logins listed in
-  `ALLOWED_GITHUB_LOGINS` (default `supervoidsociety`) may enter; everyone else
-  is rejected after GitHub sign-in. Sessions are HMAC-signed, HttpOnly cookies.
-- **Design: editorial, white `#FFFFFF` background**, following Anthropic's
-  `frontend-design` skill (vendored in `.claude/skills/frontend-design/`).
-  Newsreader for headlines and article text, Libre Franklin for interface text,
-  editorial red `#B33A2B` as the single accent.
+- **Login: GitHub OAuth** (`src/pages/api/auth/`). Who may enter lives in the
+  D1 `users` table, managed in the CMS at `/admin/users` with three roles:
+  admin (everything, including user management), editor (all articles), and
+  author (own articles only). Sessions are HMAC-signed, HttpOnly cookies that
+  only carry the login; role and status are re-read from D1 on every request,
+  so revoking access takes effect immediately.
+- **Design: Medium-like**, white `#FFFFFF` background, green `#1A8917` accent,
+  Inter for UI/headlines, Source Serif 4 for article text, 680px reading
+  column. Skills vendored in `.claude/skills/`.
 
 The original template posts in `src/content/blog/` were migrated into D1 with
 `scripts/seed-from-markdown.mjs` (output: `migrations/0002_seed_posts.sql`) and

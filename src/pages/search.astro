@@ -1,0 +1,73 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import StoryRow from '../components/StoryRow.astro';
+import { getUsersByLogin, searchPublishedPosts } from '../lib/cms';
+
+export const prerender = false;
+
+const q = (Astro.url.searchParams.get('q') ?? '').trim();
+const posts = q ? await searchPublishedPosts(q) : [];
+const users = await getUsersByLogin();
+---
+
+<!doctype html>
+<html lang="id">
+	<head>
+		<BaseHead title={q ? `Hasil untuk “${q}” — Hengker Blog` : 'Cari — Hengker Blog'} description="Cari artikel di Hengker Blog." />
+	</head>
+	<body>
+		<Header />
+		<main id="konten" class="mx-auto w-full max-w-[728px] px-5">
+			<form action="/search" method="get" role="search" class="pt-10 sm:pt-14">
+				<label class="sr-only" for="search-page-input">Cari artikel</label>
+				<div class="flex items-center gap-3 border-b border-[#e6e6e6] pb-3 focus-within:border-[#242424]">
+					<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="2" aria-hidden="true" class="shrink-0">
+						<circle cx="11" cy="11" r="7"></circle>
+						<path d="m20 20-3.5-3.5"></path>
+					</svg>
+					<input
+						id="search-page-input"
+						name="q"
+						type="search"
+						value={q}
+						placeholder="Cari artikel…"
+						autocomplete="off"
+						class="min-w-0 flex-1 bg-transparent text-2xl font-medium text-[#242424] outline-none placeholder:text-[#b3b3b1] sm:text-[32px]"
+					/>
+					<button
+						type="submit"
+						class="min-h-11 shrink-0 rounded-full bg-[#1a8917] px-4 text-sm font-medium text-white hover:bg-[#156d12]"
+					>
+						Cari
+					</button>
+				</div>
+			</form>
+
+			{
+				q ? (
+					<>
+						<h1 class="mt-10 text-2xl font-bold tracking-tight text-[#242424]">
+							Hasil untuk <span class="text-[#6b6b6b]">“{q}”</span>
+						</h1>
+						{posts.length > 0 ? (
+							<div class="mt-2">
+								{posts.map((post) => (
+									<StoryRow post={post} author={users.get(post.authorLogin.toLowerCase()) ?? null} />
+								))}
+							</div>
+						) : (
+							<p class="py-14 text-center text-[#6b6b6b]">
+								Tidak ada artikel yang cocok. Coba kata kunci lain.
+							</p>
+						)}
+					</>
+				) : (
+					<p class="py-14 text-center text-[#6b6b6b]">Ketik kata kunci untuk mencari artikel.</p>
+				)
+			}
+		</main>
+		<Footer />
+	</body>
+</html>

@@ -1,6 +1,6 @@
 ---
 import BlogPost from '../../layouts/BlogPost.astro';
-import { getPublishedPostBySlug } from '../../lib/cms';
+import { getPublishedPostBySlug, getUsersByLogin, listPublishedPosts } from '../../lib/cms';
 
 export const prerender = false;
 
@@ -9,14 +9,17 @@ const post = slug ? await getPublishedPostBySlug(slug) : null;
 if (!post) {
 	return new Response('Artikel tidak ditemukan.', { status: 404 });
 }
+const users = await getUsersByLogin();
+const author = users.get(post.authorLogin.toLowerCase()) ?? null;
+const others = (await listPublishedPosts()).filter((p) => p.id !== post.id);
+const related = [
+	...others.filter((p) => p.tags.some((tag) => post.tags.includes(tag))),
+	...others.filter((p) => !p.tags.some((tag) => post.tags.includes(tag))),
+]
+	.slice(0, 3)
+	.map((p) => ({ post: p, author: users.get(p.authorLogin.toLowerCase()) ?? null }));
 ---
 
-<BlogPost
-	title={post.title}
-	description={post.description}
-	pubDate={post.pubDate}
-	updatedDate={post.updatedAt}
-	authorLogin={post.authorLogin}
->
+<BlogPost post={post} author={author} related={related}>
 	<Fragment set:html={post.contentHtml} />
 </BlogPost>

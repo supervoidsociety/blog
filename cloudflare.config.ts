@@ -18,8 +18,8 @@ export default defineConfig({
 			GITHUB_CLIENT_ID: bindings.secret(),
 			GITHUB_CLIENT_SECRET: bindings.secret(),
 			SESSION_SECRET: bindings.secret(),
-			// Comma-separated GitHub logins allowed into /admin.
-			ALLOWED_GITHUB_LOGINS: bindings.text('supervoidsociety'),
+			// Who may enter /admin lives in the D1 users table
+			// (managed at /admin/users), not in env.
 		},
 		observability: {
 			enabled: true,
