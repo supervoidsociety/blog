@@ -179,7 +179,7 @@ export default function ArticleEditor({
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-4">
 				<span className="text-sm text-[#6b6b6b]" role="status" aria-live="polite">
 					{status === 'published' ? 'Terbit' : 'Draf'}
-					{dirty ? ', belum disimpan' : ''}
+					{dirty ? ' belum disimpan' : ''}
 				</span>
 				<div className="ml-auto flex items-center gap-2">
 					<button
@@ -262,7 +262,7 @@ export default function ArticleEditor({
 				</div>
 
 				<p className="mt-10 border-t border-[#f2f2f2] pt-4 text-sm text-[#6b6b6b]">
-					{wordCount.toLocaleString('id-ID')} kata, {Math.max(1, Math.round(wordCount / 200))} mnt baca
+					{wordCount.toLocaleString('id-ID')} kata
 					<span className="hidden sm:inline">. Ctrl/⌘ + S untuk menyimpan, seleksi teks untuk memformat.</span>
 				</p>
 				{initial && (

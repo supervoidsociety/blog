@@ -41,6 +41,9 @@ const initial: CmsInitialData = {
 	database: Boolean(getDb()),
 	posts: null,
 	users: null,
+	editedUser: null,
+	userError: null,
+	usersNotice: null,
 	profile: null,
 	sessions: null,
 	article: null,
@@ -50,11 +53,36 @@ const initial: CmsInitialData = {
 if (sessionUser && getDb()) {
 	try {
 		const editMatch = path.match(/^\/admin\/edit\/([^/]+)$/);
+		const userEditMatch = path.match(/^\/admin\/users\/([^/]+)$/);
 		if (path === '/admin/users') {
 			if (sessionUser.role === 'admin') {
 				initial.users = (await listUsers()).map(
 					({ lastLoginAt: _lastLoginAt, ...user }) => user,
 				);
+				const noticeLogin = ['ditambah', 'tersimpan', 'dihapus']
+					.map((key) => [key, Astro.url.searchParams.get(key)] as const)
+					.find(([, value]) => value && /^[A-Za-z0-9-]{1,39}$/.test(value));
+				if (noticeLogin) {
+					const [kind, login] = noticeLogin;
+					initial.usersNotice =
+						kind === 'ditambah'
+							? `@${login} ditambahkan. Dia bisa login dengan GitHub sekarang.`
+							: kind === 'tersimpan'
+								? `Perubahan @${login} tersimpan.`
+								: `Akses @${login} dihapus.`;
+				}
+			}
+		} else if (path === '/admin/users/new') {
+			// Add form only; nothing to fetch.
+		} else if (userEditMatch) {
+			if (sessionUser.role === 'admin') {
+				const target = await getUserByLogin(decodeURIComponent(userEditMatch[1]));
+				if (!target) {
+					initial.userError = 'Pengguna tidak ditemukan.';
+				} else {
+					const { lastLoginAt: _lastLoginAt, ...user } = target;
+					initial.editedUser = user;
+				}
 			}
 		} else if (path === '/admin/settings') {
 			const user = await getUserByLogin(sessionUser.login);

@@ -46,7 +46,7 @@ if (user) {
 			href: '/admin/users',
 			label: 'Pengguna',
 			icon: 'users',
-			active: path === '/admin/users',
+			active: path.startsWith('/admin/users'),
 		});
 	}
 }

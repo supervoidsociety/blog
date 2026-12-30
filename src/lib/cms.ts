@@ -70,7 +70,6 @@ export interface Post {
 	createdAt: string;
 	updatedAt: string;
 	authorLogin: string;
-	readingMinutes: number;
 }
 
 interface PostRow {
@@ -117,11 +116,6 @@ export function contentText(contentHtml: string): string {
 		.trim();
 }
 
-export function readingMinutes(contentHtml: string): number {
-	const text = contentText(contentHtml);
-	const words = text ? text.split(/\s+/).length : 0;
-	return Math.max(1, Math.round(words / 200));
-}
 
 /** Feed/SEO subtitle, derived from the first words of the content. */
 export function excerptOf(contentHtml: string, maxLength = 180): string {
@@ -151,7 +145,6 @@ const rowToPost = (row: PostRow): Post => ({
 	createdAt: row.created_at,
 	updatedAt: row.updated_at,
 	authorLogin: row.author_login,
-	readingMinutes: readingMinutes(row.content_html),
 });
 
 export const SCHEMA_SQL = `

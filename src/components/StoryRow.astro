@@ -28,7 +28,7 @@ const authorAvatar =
 			)
 		}
 		<span class="truncate font-medium">{authorName}</span>
-		<span class="shrink-0 text-[#6b6b6b]">, {formatDateShortId(post.pubDate)}</span>
+		<span class="shrink-0 text-[#6b6b6b]">{formatDateShortId(post.pubDate)}</span>
 	</div>
 
 	<div class="mt-3 flex items-start justify-between gap-5 sm:gap-8">
@@ -45,9 +45,6 @@ const authorAvatar =
 					</p>
 				)
 			}
-			<div class="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-[#6b6b6b]">
-				<span>{post.readingMinutes} mnt baca</span>
-			</div>
 		</div>
 		{
 			post.imageUrl && (

@@ -56,7 +56,8 @@ Pengguna for signed-in users), bottom navigation bar below lg. No stacked
 or duplicated navigation, no right-hand widget sidebar, no page-level tab
 bars duplicating the shell. Each page does one thing: home is just the
 feed, an article is just the article, search is its own page, Stories is
-just the list, Users is just user management, Settings is just account and
+just the list, Users is three pages (list at `/admin/users`, add at
+`/admin/users/new`, edit at `/admin/users/<login>`), Settings is just account and
 sessions, the editor is just writing. Logout lives only in the profile
 menu, never as a standalone button. Focus highlights follow each field's
 border radius (pill fields get a pill ring, never a square outline).
@@ -64,7 +65,10 @@ border radius (pill fields get a pill ring, never a square outline).
 No AI-design slop: no decorative arrows (→ ↗ ← chevrons, "read more"
 suffixes, arrow icons in buttons/links/nav), no gradient washes, no emoji
 as UI icons, no tracked-out ALL-CAPS eyebrow labels, no numbered 01/02/03
-markers, no decorative separator-joined meta strings. Links and buttons
+markers, no separator-joined meta strings at all: meta items (status,
+date, username, role) sit side by side separated by plain space/gap,
+never by commas or dots. No reading-duration ("mnt baca") anywhere in
+the UI; story lists show only title, excerpt, status, date, username. Links and buttons
 are plain text or a genuinely functional icon (search, edit). Keep it
 plain and functional.
 

@@ -3,7 +3,7 @@ import ArticleEditor from './ArticleEditor';
 import { animateContentIn, SkeletonEditor, SkeletonRows } from './Loading';
 import SettingsPage from './SettingsPage';
 import type { Article, CmsInitialData, CmsUser } from './types';
-import UsersPage from './UsersPage';
+import { UserEditPage, UserNewPage, UsersListPage } from './UsersPage';
 
 const ERROR_MESSAGES: Record<string, string> = {
 	'belum-dikonfigurasi':
@@ -260,10 +260,10 @@ function Dashboard({
 											{post.excerpt}
 										</p>
 									)}
-									<p className="mt-2.5 text-[13px] text-[#6b6b6b]">
-										{post.status === 'published' ? 'Terbit' : 'Draf'}, {formatDate(post.pubDate)},{' '}
-										{post.readingMinutes} mnt baca
-										{user.role !== 'author' && <>, @{post.authorLogin}</>}
+									<p className="mt-2.5 flex flex-wrap gap-x-3 text-[13px] text-[#6b6b6b]">
+										<span>{post.status === 'published' ? 'Terbit' : 'Draf'}</span>
+										<span>{formatDate(post.pubDate)}</span>
+										{user.role !== 'author' && <span>@{post.authorLogin}</span>}
 									</p>
 									<div className="mt-1 flex items-center gap-1 text-sm">
 										<a
@@ -371,7 +371,8 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 			/>
 		);
 	}
-	if (path === '/admin/users') {
+	const userEditMatch = path.match(/^\/admin\/users\/([^/]+)$/);
+	if (path === '/admin/users' || path === '/admin/users/new' || userEditMatch) {
 		if (state.user.role !== 'admin') {
 			return (
 				<main className="mx-auto max-w-[728px] px-5 py-16">
@@ -385,7 +386,24 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 				</main>
 			);
 		}
-		return <UsersPage currentUser={state.user} initialUsers={initial.users} />;
+		if (path === '/admin/users/new') return <UserNewPage />;
+		if (userEditMatch) {
+			return (
+				<UserEditPage
+					currentUser={state.user}
+					login={decodeURIComponent(userEditMatch[1])}
+					initialUser={initial.editedUser}
+					initialError={initial.userError}
+				/>
+			);
+		}
+		return (
+			<UsersListPage
+				currentUser={state.user}
+				initialUsers={initial.users}
+				notice={initial.usersNotice}
+			/>
+		);
 	}
 	if (path === '/admin/settings') {
 		return (

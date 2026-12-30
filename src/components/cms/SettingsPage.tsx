@@ -204,7 +204,7 @@ export default function SettingsPage({
 							@{profile?.login ?? currentUser.login}
 							{profile && (
 								<>
-									, {ROLE_LABEL[profile.role]}, {STATUS_LABEL[profile.status]}
+									{' '}{ROLE_LABEL[profile.role]} {STATUS_LABEL[profile.status]}
 								</>
 							)}
 						</p>
@@ -286,9 +286,9 @@ export default function SettingsPage({
 											)}
 										</p>
 										<p className="mt-0.5 text-sm leading-relaxed text-[#6b6b6b]">
-											Masuk {formatDateTime(session.createdAt)}, aktif terakhir{' '}
+											Masuk {formatDateTime(session.createdAt)} Aktif terakhir{' '}
 											{formatDateTime(session.lastSeenAt)}
-											{session.ip && <>, IP {session.ip}</>}
+											{session.ip && <> IP {session.ip}</>}
 										</p>
 									</div>
 									{!session.current && (
