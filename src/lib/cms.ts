@@ -2,6 +2,9 @@
 // Only import this from on-demand (prerender = false) routes.
 
 import { env } from 'cloudflare:workers';
+import { highlightCodeBlocks } from './codeHighlight';
+
+export { highlightCodeBlocks };
 
 export interface CmsEnv {
 	DB?: D1Database;
@@ -110,16 +113,22 @@ export function contentText(contentHtml: string): string {
 		contentHtml
 			.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, ' ')
 			.replace(/<\/(p|h2|h3|h4|li|blockquote|pre|hr)>|<br\s*\/?>/gi, ' ')
-			.replace(/<[^>]*>/g, ' '),
+			// Inline tags vanish without a space so a partly-bolded word
+			// stays one word in excerpts and search.
+			.replace(/<[^>]*>/g, ''),
 	)
 		.replace(/\s+/g, ' ')
 		.trim();
 }
 
 
-/** Feed/SEO subtitle, derived from the first words of the content. */
+/** Feed/SEO subtitle, derived from the first words of the content.
+ *  Code blocks and image captions never leak into the excerpt. */
 export function excerptOf(contentHtml: string, maxLength = 160): string {
-	const text = contentText(contentHtml);
+	const prose = contentHtml
+		.replace(/<pre\b[\s\S]*?<\/pre\s*>/gi, ' ')
+		.replace(/<figure\b[\s\S]*?<\/figure\s*>/gi, ' ');
+	const text = contentText(prose);
 	if (text.length <= maxLength) return text;
 	const cut = text.slice(0, maxLength);
 	const lastSpace = cut.lastIndexOf(' ');
@@ -414,6 +423,7 @@ export function slugify(value: string): string {
 const ALLOWED_TAGS = new Set([
 	'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'a', 'ul', 'ol', 'li',
 	'blockquote', 'h2', 'h3', 'h4', 'pre', 'code', 'hr', 'img',
+	'figure', 'figcaption',
 ]);
 
 function escapeAttr(value: string): string {
@@ -474,6 +484,14 @@ export function sanitizeHtml(html: string): string {
 				if (!src) return '';
 				const alt = escapeAttr(attrs.get('alt') ?? '');
 				return `<img src="${escapeAttr(src)}" alt="${alt}" loading="lazy">`;
+			}
+			if (tag === 'code') {
+				// Keep only the code-block language class; highlight spans are
+				// generated server-side at render time, never stored.
+				const language = (attrs.get('class') ?? '').match(
+					/\blanguage-([a-zA-Z0-9-]+)\b/,
+				)?.[1];
+				return language ? `<code class="language-${language.toLowerCase()}">` : '<code>';
 			}
 			return `<${tag}>`;
 		},

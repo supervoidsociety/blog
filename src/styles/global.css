@@ -118,11 +118,12 @@ main {
 	top: 12px;
 }
 
-/* Article body, shared by the public article page and the TipTap editor. */
+/* Article body, shared by the public article page and the TipTap editor.
+   The editor is the published view: same type, same spacing, no boxes. */
 .article-body {
 	font-family: var(--font-serif);
 	font-size: 1.25rem;
-	line-height: 1.6;
+	line-height: 1.58;
 	color: #242424;
 	letter-spacing: -0.003em;
 	overflow-wrap: break-word;
@@ -131,7 +132,7 @@ main {
 @media (max-width: 639px) {
 	.article-body {
 		font-size: 1.125rem;
-		line-height: 1.62;
+		line-height: 1.6;
 	}
 }
 
@@ -214,29 +215,185 @@ main {
 }
 
 .article-body code {
-	font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-	font-size: 0.82em;
+	font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+	font-size: 0.8em;
 	background: #f2f2f2;
-	padding: 0.12em 0.35em;
+	color: #242424;
+	padding: 0.14em 0.38em;
 	border-radius: 4px;
+	overflow-wrap: anywhere;
 }
 
+/* Real code blocks: light gray surface, monospace, long lines scroll
+   sideways instead of wrapping. The wrapper (published page, added by
+   script) and the editor node view carry the language label, language
+   selector, and copy button so the pre itself stays clean. */
 .article-body pre {
-	background: #f9f9f9;
+	background: #f7f7f5;
 	border: 1px solid var(--hairline);
 	color: #242424;
-	padding: 1.1em 1.25em;
-	border-radius: 6px;
+	padding: 3.4rem 1.25rem 1.1rem;
+	border-radius: 8px;
 	overflow-x: auto;
 	margin: 0 0 1.5em;
-	font-size: 0.85rem;
-	line-height: 1.6;
+	font-size: 0.875rem;
+	line-height: 1.65;
+	white-space: pre;
+	tab-size: 2;
 }
 
 .article-body pre code {
 	background: transparent;
 	padding: 0;
+	border-radius: 0;
 	color: inherit;
+	font-size: inherit;
+	overflow-wrap: normal;
+	white-space: pre;
+}
+
+.code-wrap {
+	position: relative;
+	margin: 0 0 1.5em;
+}
+.code-wrap pre {
+	margin: 0;
+}
+.code-wrap .code-lang {
+	position: absolute;
+	top: 1.1rem;
+	left: 1.25rem;
+	font-family: var(--font-sans);
+	font-size: 0.75rem;
+	font-weight: 500;
+	color: var(--secondary);
+	pointer-events: none;
+}
+.code-wrap .code-copy {
+	position: absolute;
+	top: 0.5rem;
+	right: 0.6rem;
+	min-height: 44px;
+	padding: 0 0.8rem;
+	border-radius: 999px;
+	font-family: var(--font-sans);
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: #242424;
+	background: #ffffff;
+	box-shadow: inset 0 0 0 1px var(--line);
+	cursor: pointer;
+}
+.code-wrap .code-copy:hover {
+	background: #f2f2f2;
+}
+
+/* Editor code block node view: same surface as published, with a small
+   language selector where the published label sits. */
+.article-body .code-block {
+	position: relative;
+	margin: 0 0 1.5em;
+}
+.article-body .code-block pre {
+	margin: 0;
+}
+.article-body .code-block select {
+	position: absolute;
+	top: 0.5rem;
+	left: 0.85rem;
+	z-index: 2;
+	min-height: 44px;
+	max-width: calc(100% - 7rem);
+	border: none;
+	border-radius: 999px;
+	background: transparent;
+	font-family: var(--font-sans);
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: var(--secondary);
+	cursor: pointer;
+	padding: 0 0.4rem;
+}
+.article-body .code-block select:hover {
+	color: #242424;
+	background: #f2f2f2;
+}
+
+/* Muted syntax theme on the light gray surface. This is the one place
+   syntax colors appear; keep them quiet, never neon. */
+.hljs-comment,
+.hljs-quote {
+	color: #8a8a86;
+	font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-doctag,
+.hljs-template-tag {
+	color: #7c3aed;
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-meta .hljs-string {
+	color: #156d12;
+}
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag .hljs-attr {
+	color: #b45309;
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-section,
+.hljs-name {
+	color: #1d4ed8;
+}
+.hljs-title.class_,
+.hljs-type,
+.hljs-built_in,
+.hljs-builtin-name {
+	color: #0e7490;
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-params {
+	color: #9d2c4f;
+}
+.hljs-tag,
+.hljs-selector-class,
+.hljs-selector-id,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link {
+	color: #374151;
+}
+.hljs-emphasis {
+	font-style: italic;
+}
+.hljs-strong {
+	font-weight: 700;
+}
+.hljs-deletion {
+	color: #b91c1c;
+}
+
+.article-body figure {
+	margin: 1.8em 0;
+}
+.article-body figure img {
+	margin: 0 auto;
+}
+.article-body figcaption {
+	margin-top: 0.7em;
+	text-align: center;
+	font-family: var(--font-sans);
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: var(--secondary);
 }
 
 .article-body img {
@@ -274,13 +431,54 @@ main {
 	text-align: left;
 }
 
-/* TipTap placeholder */
+/* TipTap ghost placeholder on the empty first paragraph, Medium style. */
 .article-body p.is-editor-empty:first-child::before {
 	content: attr(data-placeholder);
 	float: left;
 	height: 0;
 	pointer-events: none;
 	color: #b3b3b1;
+}
+
+/* The writing surface itself: no border, no box, just text on white.
+   Selected image gets a quiet green outline so it reads as selected. */
+.article-body.ProseMirror {
+	outline: none;
+	caret-color: var(--accent);
+}
+.article-body .ProseMirror-selectednode {
+	outline: 2px solid var(--accent);
+	outline-offset: 3px;
+	border-radius: 4px;
+}
+.article-body figure.ProseMirror-selectednode {
+	outline: none;
+}
+.article-body figure.ProseMirror-selectednode img {
+	outline: 2px solid var(--accent);
+	outline-offset: 3px;
+}
+
+/* Caption field inside the editor image node view. */
+.article-body .image-caption-input {
+	display: block;
+	width: 100%;
+	margin-top: 0.7em;
+	border: none;
+	background: transparent;
+	text-align: center;
+	font-family: var(--font-sans);
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: var(--secondary);
+	outline: none;
+}
+.article-body .image-caption-input::placeholder {
+	color: #b3b3b1;
+}
+.article-body .image-caption-input:focus-visible {
+	box-shadow: none;
+	color: #242424;
 }
 
 /* Editor title/subtitle textareas grow with content where supported. */

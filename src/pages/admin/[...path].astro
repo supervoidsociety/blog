@@ -7,6 +7,7 @@ import { authConfigured, canManagePost, getSessionUser } from '../../lib/auth';
 import {
 	getDb,
 	getPostById,
+	highlightCodeBlocks,
 	getUserByLogin,
 	listAllPosts,
 	listSessionsForUser,
@@ -112,7 +113,9 @@ if (sessionUser && getDb()) {
 			} else if (!canManagePost(sessionUser, post.authorLogin)) {
 				initial.articleError = 'Kamu hanya bisa mengelola artikelmu sendiri.';
 			} else {
-				initial.article = post;
+				// Highlight code in the server-rendered preview so first paint
+				// matches the editor; contentJson still drives TipTap itself.
+				initial.article = { ...post, contentHtml: highlightCodeBlocks(post.contentHtml) };
 			}
 		} else if (path !== '/admin/new') {
 			initial.posts =

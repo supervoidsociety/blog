@@ -230,7 +230,7 @@ export default function ArticleEditor({
 					rows={2}
 					placeholder="Judul"
 					aria-label="Judul artikel"
-					className="field-inner auto-grow w-full resize-none bg-transparent text-[32px] font-bold leading-[1.15] tracking-[-0.02em] text-[#242424] outline-none placeholder:text-[#b3b3b1] sm:text-[42px]"
+					className="field-inner auto-grow w-full resize-none bg-transparent font-serif text-[34px] font-semibold leading-[1.14] tracking-[-0.015em] text-[#242424] outline-none placeholder:text-[#b3b3b1] sm:text-[42px]"
 				/>
 				<div className="relative mt-8">
 					{Field ? (
@@ -255,7 +255,7 @@ export default function ArticleEditor({
 								__html:
 									initial?.contentHtml && initial.contentHtml.trim() !== '<p></p>'
 										? initial.contentHtml
-										: '<p><span style="color:#b3b3b1">Ceritakan</span></p>',
+										: '<p><span style="color:#b3b3b1">Tulis ceritamu</span></p>',
 							}}
 						/>
 					)}

@@ -40,7 +40,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 		<Header />
 		<main id="konten" class="mx-auto w-full max-w-[728px] px-5">
 			<article class="pt-8 sm:pt-12">
-				<h1 class="text-balance text-[32px] font-bold leading-[1.15] tracking-[-0.02em] text-[#242424] sm:text-[42px] sm:leading-[1.12]">
+				<h1 class="text-balance font-serif text-[34px] font-semibold leading-[1.14] tracking-[-0.015em] text-[#242424] sm:text-[42px]">
 					{post.title}
 				</h1>
 				<div class="mt-8">
@@ -180,6 +180,38 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 					{ passive: true },
 				);
 				update();
+
+				// Code blocks: language label plus a copy button, added around
+				// the server-highlighted pre so no-JS readers still get the code.
+				document.querySelectorAll('.article-body pre').forEach(function (pre) {
+					var wrap = document.createElement('div');
+					wrap.className = 'code-wrap';
+					pre.parentNode.insertBefore(wrap, pre);
+					wrap.appendChild(pre);
+					var label = document.createElement('span');
+					label.className = 'code-lang';
+					label.textContent = pre.getAttribute('data-language') || 'Teks biasa';
+					wrap.appendChild(label);
+					var copy = document.createElement('button');
+					copy.type = 'button';
+					copy.className = 'code-copy';
+					copy.textContent = 'Salin';
+					copy.setAttribute('aria-label', 'Salin kode');
+					copy.addEventListener('click', function () {
+						var code = pre.querySelector('code');
+						var text = code ? code.textContent : pre.textContent;
+						function done() {
+							copy.textContent = 'Disalin';
+							setTimeout(function () {
+								copy.textContent = 'Salin';
+							}, 2000);
+						}
+						if (navigator.clipboard && navigator.clipboard.writeText) {
+							navigator.clipboard.writeText(text).then(done, function () {});
+						}
+					});
+					wrap.appendChild(copy);
+				});
 
 				var button = document.getElementById('copy-link');
 				var status = document.getElementById('copy-status');

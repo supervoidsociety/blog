@@ -1,6 +1,11 @@
 ---
 import BlogPost from '../../layouts/BlogPost.astro';
-import { getPublishedPostBySlug, getUsersByLogin, listPublishedPosts } from '../../lib/cms';
+import {
+	getPublishedPostBySlug,
+	getUsersByLogin,
+	highlightCodeBlocks,
+	listPublishedPosts,
+} from '../../lib/cms';
 
 export const prerender = false;
 
@@ -21,5 +26,5 @@ const related = [
 ---
 
 <BlogPost post={post} author={author} related={related}>
-	<Fragment set:html={post.contentHtml} />
+	<Fragment set:html={highlightCodeBlocks(post.contentHtml)} />
 </BlogPost>
