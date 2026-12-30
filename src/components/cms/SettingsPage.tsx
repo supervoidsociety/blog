@@ -1,24 +1,10 @@
-import { useEffect, useState } from 'react';
-import type { CmsUser } from './ArticleEditor';
+import { useEffect, useRef, useState } from 'react';
+import { animateContentIn, SkeletonRows } from './Loading';
+import type { CmsProfile, CmsSessionInfo, CmsUser } from './types';
 
-interface Profile {
-	login: string;
-	name: string;
-	avatarUrl: string;
-	bio: string;
-	role: 'admin' | 'editor' | 'author';
-	status: 'invited' | 'active' | 'disabled';
-}
+type Profile = CmsProfile;
 
-interface SessionInfo {
-	id: string;
-	createdAt: string;
-	lastSeenAt: string;
-	expiresAt: string;
-	userAgent: string;
-	ip: string;
-	current: boolean;
-}
+type SessionInfo = CmsSessionInfo;
 
 const ROLE_LABEL: Record<Profile['role'], string> = {
 	admin: 'Admin',
@@ -86,17 +72,29 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 const inputClass =
 	'mt-1.5 min-h-11 w-full rounded-lg border border-[#e6e6e6] bg-white px-3 py-2.5 text-sm text-[#242424] outline-none';
 
-export default function SettingsPage({ currentUser }: { currentUser: CmsUser }) {
-	const [profile, setProfile] = useState<Profile | null>(null);
-	const [sessions, setSessions] = useState<SessionInfo[] | null>(null);
-	const [name, setName] = useState(currentUser.name);
-	const [bio, setBio] = useState(currentUser.bio);
+export default function SettingsPage({
+	currentUser,
+	initialProfile = null,
+	initialSessions = null,
+}: {
+	currentUser: CmsUser;
+	initialProfile?: Profile | null;
+	initialSessions?: SessionInfo[] | null;
+}) {
+	const [profile, setProfile] = useState<Profile | null>(initialProfile);
+	const [sessions, setSessions] = useState<SessionInfo[] | null>(initialSessions);
+	const [name, setName] = useState(initialProfile?.name ?? currentUser.name);
+	const [bio, setBio] = useState(initialProfile?.bio ?? currentUser.bio);
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [busySession, setBusySession] = useState<string | null>(null);
 
+	const sessionsRef = useRef<HTMLUListElement | null>(null);
+	const hadSkeleton = useRef(initialSessions === null);
+
 	useEffect(() => {
+		if (initialProfile !== null && initialSessions !== null) return;
 		api<{ profile: Profile; sessions: SessionInfo[] }>('/api/settings')
 			.then((data) => {
 				setProfile(data.profile);
@@ -105,7 +103,16 @@ export default function SettingsPage({ currentUser }: { currentUser: CmsUser }) 
 				setBio(data.profile.bio);
 			})
 			.catch((err: Error) => setError(err.message));
+		// Initial props are the server-rendered seed, fixed for this page load.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
+
+	useEffect(() => {
+		if (sessions !== null && hadSkeleton.current) {
+			hadSkeleton.current = false;
+			void animateContentIn(sessionsRef.current);
+		}
+	}, [sessions]);
 
 	const saveProfile = async () => {
 		if (saving) return;
@@ -263,9 +270,9 @@ export default function SettingsPage({ currentUser }: { currentUser: CmsUser }) 
 					Browser yang sedang masuk sebagai kamu. Akhiri sesi yang tidak kamu kenali.
 				</p>
 
-				{sessions === null && !error && <p className="py-8 text-[#6b6b6b]">Memuat sesi…</p>}
+				{sessions === null && !error && <SkeletonRows rows={2} label="Memuat sesi" />}
 				{sessions !== null && (
-					<ul className="mt-4">
+					<ul className="mt-4" ref={sessionsRef}>
 						{sessions.map((session) => (
 							<li key={session.id} className="border-b border-[#f2f2f2] py-4">
 								<div className="flex flex-wrap items-center gap-x-4 gap-y-2">

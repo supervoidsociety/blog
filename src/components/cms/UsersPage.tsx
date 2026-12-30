@@ -1,20 +1,11 @@
-import { useEffect, useState } from 'react';
-import type { CmsUser } from './ArticleEditor';
+import { useEffect, useRef, useState } from 'react';
+import { animateContentIn, SkeletonRows } from './Loading';
+import type { CmsBlogUser, CmsUser } from './types';
 
 type Role = 'admin' | 'editor' | 'author';
 type Status = 'invited' | 'active' | 'disabled';
 
-interface BlogUser {
-	login: string;
-	githubId: number | null;
-	name: string;
-	avatarUrl: string;
-	bio: string;
-	role: Role;
-	status: Status;
-	createdBy: string;
-	createdAt: string;
-}
+type BlogUser = CmsBlogUser;
 
 const ROLE_LABEL: Record<Role, string> = {
 	admin: 'Admin',
@@ -263,19 +254,38 @@ function UserRow({
 	);
 }
 
-export default function UsersPage({ currentUser }: { currentUser: CmsUser }) {
-	const [users, setUsers] = useState<BlogUser[] | null>(null);
+export default function UsersPage({
+	currentUser,
+	initialUsers = null,
+}: {
+	currentUser: CmsUser;
+	initialUsers?: BlogUser[] | null;
+}) {
+	const [users, setUsers] = useState<BlogUser[] | null>(initialUsers);
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [login, setLogin] = useState('');
 	const [role, setRole] = useState<Role>('author');
 	const [adding, setAdding] = useState(false);
 
+	const listRef = useRef<HTMLUListElement | null>(null);
+	const hadSkeleton = useRef(initialUsers === null);
+
 	useEffect(() => {
+		if (initialUsers !== null) return;
 		api<{ users: BlogUser[] }>('/api/users')
 			.then((data) => setUsers(data.users))
 			.catch((err: Error) => setError(err.message));
+		// initialUsers is the server-rendered seed, fixed for this page load.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
+
+	useEffect(() => {
+		if (users !== null && hadSkeleton.current) {
+			hadSkeleton.current = false;
+			void animateContentIn(listRef.current);
+		}
+	}, [users]);
 
 	const addUser = async () => {
 		if (!login.trim() || adding) return;
@@ -381,9 +391,9 @@ export default function UsersPage({ currentUser }: { currentUser: CmsUser }) {
 			</section>
 
 			<section aria-label="Daftar pengguna" className="mt-6">
-				{users === null && !error && <p className="py-10 text-[#6b6b6b]">Memuat pengguna…</p>}
+				{users === null && !error && <SkeletonRows label="Memuat pengguna" />}
 				{users !== null && (
-					<ul>
+					<ul ref={listRef}>
 						{users.map((user) => (
 							<UserRow
 								key={user.login}

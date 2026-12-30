@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
-import ArticleEditor, { type Article, type CmsUser } from './ArticleEditor';
-import UsersPage from './UsersPage';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import ArticleEditor from './ArticleEditor';
+import { animateContentIn, SkeletonEditor, SkeletonRows } from './Loading';
 import SettingsPage from './SettingsPage';
+import type { Article, CmsInitialData, CmsUser } from './types';
+import UsersPage from './UsersPage';
 
 const ERROR_MESSAGES: Record<string, string> = {
 	'belum-dikonfigurasi':
@@ -21,9 +23,15 @@ function formatDate(iso: string): string {
 	}).format(new Date(iso));
 }
 
-function LoginScreen({ configured, database }: { configured: boolean; database: boolean }) {
-	const params = new URLSearchParams(window.location.search);
-	const error = params.get('error');
+function LoginScreen({
+	configured,
+	database,
+	error,
+}: {
+	configured: boolean;
+	database: boolean;
+	error: string | null;
+}) {
 	return (
 		<main className="mx-auto flex min-h-[calc(100vh-180px)] w-full max-w-[600px] flex-col items-center justify-center px-5 py-16 text-center">
 <h1 className="text-3xl font-bold tracking-tight text-[#242424]">
@@ -66,17 +74,26 @@ function LoginScreen({ configured, database }: { configured: boolean; database: 
 	);
 }
 
-function Dashboard({ user }: { user: CmsUser }) {
-	const [posts, setPosts] = useState<Article[] | null>(null);
+function Dashboard({
+	user,
+	initialPosts,
+	deletedNotice,
+}: {
+	user: CmsUser;
+	initialPosts: Article[] | null;
+	deletedNotice: boolean;
+}) {
+	const [posts, setPosts] = useState<Article[] | null>(initialPosts);
 	const [error, setError] = useState<string | null>(null);
 	const [query, setQuery] = useState('');
 	const [filter, setFilter] = useState<'published' | 'draft'>('published');
 	const [deletingId, setDeletingId] = useState<string | null>(null);
-	const notice = new URLSearchParams(window.location.search).has('terhapus')
-		? 'Artikel sudah dihapus.'
-		: null;
+	const notice = deletedNotice ? 'Artikel sudah dihapus.' : null;
+	const listRef = useRef<HTMLUListElement | null>(null);
+	const hadSkeleton = useRef(initialPosts === null);
 
 	useEffect(() => {
+		if (initialPosts !== null) return;
 		fetch('/api/posts')
 			.then(async (response) => {
 				const data = (await response.json().catch(() => ({}))) as {
@@ -87,7 +104,16 @@ function Dashboard({ user }: { user: CmsUser }) {
 				setPosts(data.posts ?? []);
 			})
 			.catch((loadError: Error) => setError(loadError.message));
+		// initialPosts is the server-rendered seed, fixed for this page load.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
+
+	useEffect(() => {
+		if (posts !== null && hadSkeleton.current) {
+			hadSkeleton.current = false;
+			void animateContentIn(listRef.current);
+		}
+	}, [posts]);
 
 	const counts = useMemo(
 		() => ({
@@ -191,7 +217,7 @@ function Dashboard({ user }: { user: CmsUser }) {
 					</div>
 				</div>
 
-				{posts === null && !error && <p className="py-12 text-[#6b6b6b]">Memuat cerita…</p>}
+				{posts === null && !error && <SkeletonRows label="Memuat cerita" />}
 
 				{posts !== null && visible.length === 0 && (
 					<div className="py-16 text-center">
@@ -218,7 +244,7 @@ function Dashboard({ user }: { user: CmsUser }) {
 					</div>
 				)}
 
-				<ul>
+				<ul ref={listRef}>
 					{visible.map((post) => (
 						<li key={post.id} className="border-b border-[#f2f2f2] py-6">
 							<div className="flex items-start justify-between gap-5 sm:gap-8">
@@ -285,26 +311,36 @@ function Dashboard({ user }: { user: CmsUser }) {
 	);
 }
 
-export default function CmsApp() {
+export default function CmsApp({ initial }: { initial: CmsInitialData }) {
+	// State is seeded from the server render; the client only refetches when
+	// the server could not provide data (initial field is null).
 	const [state, setState] = useState<{
 		user: CmsUser | null;
 		configured: boolean;
 		database: boolean;
-	} | null>(null);
-	const [article, setArticle] = useState<Article | null | undefined>(undefined);
-	const [loadError, setLoadError] = useState<string | null>(null);
-	const path = window.location.pathname.replace(/\/$/, '') || '/admin';
+	} | null>(() =>
+		initial.user || initial.configured || initial.database || initial.path
+			? { user: initial.user, configured: initial.configured, database: initial.database }
+			: null,
+	);
+	const [article, setArticle] = useState<Article | null | undefined>(() =>
+		initial.article ? initial.article : initial.articleError ? null : undefined,
+	);
+	const [loadError, setLoadError] = useState<string | null>(initial.articleError);
+	const path = initial.path;
 	const editMatch = path.match(/^\/admin\/edit\/([^/]+)$/);
 
 	useEffect(() => {
+		if (state) return;
 		fetch('/api/auth/me')
 			.then((response) => response.json())
 			.then((data) => setState(data as { user: CmsUser | null; configured: boolean; database: boolean }))
 			.catch(() => setState({ user: null, configured: false, database: false }));
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
 	useEffect(() => {
-		if (!state?.user || !editMatch) return;
+		if (!state?.user || !editMatch || article !== undefined) return;
 		fetch(`/api/posts/${editMatch[1]}`)
 			.then(async (response) => {
 				const data = (await response.json().catch(() => ({}))) as {
@@ -315,18 +351,26 @@ export default function CmsApp() {
 				setArticle(data.post);
 			})
 			.catch((error: Error) => setLoadError(error.message));
-		// editMatch is derived from the URL once per page load.
+		// editMatch/article are derived from the URL + server seed once per load.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [state?.user]);
 
 	if (!state) {
 		return (
-			<main className="mx-auto max-w-[728px] px-5 py-16 text-[#6b6b6b]" role="status">
-				Memuat ruang redaksi…
+			<main className="mx-auto w-full max-w-[728px] px-5 pb-24 pt-8 sm:pt-12">
+				<SkeletonRows label="Memuat ruang redaksi" />
 			</main>
 		);
 	}
-	if (!state.user) return <LoginScreen configured={state.configured} database={state.database} />;
+	if (!state.user) {
+		return (
+			<LoginScreen
+				configured={state.configured}
+				database={state.database}
+				error={initial.loginError}
+			/>
+		);
+	}
 	if (path === '/admin/users') {
 		if (state.user.role !== 'admin') {
 			return (
@@ -341,9 +385,17 @@ export default function CmsApp() {
 				</main>
 			);
 		}
-		return <UsersPage currentUser={state.user} />;
+		return <UsersPage currentUser={state.user} initialUsers={initial.users} />;
 	}
-	if (path === '/admin/settings') return <SettingsPage currentUser={state.user} />;
+	if (path === '/admin/settings') {
+		return (
+			<SettingsPage
+				currentUser={state.user}
+				initialProfile={initial.profile}
+				initialSessions={initial.sessions}
+			/>
+		);
+	}
 	if (path === '/admin/new') return <ArticleEditor initial={null} user={state.user} />;
 	if (editMatch) {
 		if (loadError) {
@@ -361,12 +413,16 @@ export default function CmsApp() {
 		}
 		if (article === undefined) {
 			return (
-				<main className="mx-auto max-w-[728px] px-5 py-16 text-[#6b6b6b]" role="status">
-					Memuat editor…
+				<main className="mx-auto w-full max-w-[728px] px-5 pb-24 pt-8 sm:pt-12">
+					<SkeletonEditor />
 				</main>
 			);
 		}
-		return <ArticleEditor initial={article} user={state.user} />;
+		return (
+			<ArticleEditor initial={article} user={state.user} savedNotice={initial.savedNotice} />
+		);
 	}
-	return <Dashboard user={state.user} />;
+	return (
+		<Dashboard user={state.user} initialPosts={initial.posts} deletedNotice={initial.deletedNotice} />
+	);
 }

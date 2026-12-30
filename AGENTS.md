@@ -95,3 +95,23 @@ Consult these guides before working on related tasks:
   there and `/blog` redirects home; never link to `/blog/...` internally.
 - `/about` requires sign-in (redirects to `/admin` when logged out), same
   as writing. No password settings anywhere: auth is GitHub OAuth only.
+
+## Rendering and loading
+
+Full SSR everywhere: every route is `prerender = false`, including the CMS.
+`src/pages/admin/[...path].astro` resolves the session and the route's
+initial data on the server and passes it as props to `CmsApp`
+(`client:load`, never `client:only`), so the first paint is real content
+or the login screen and hydration only adds interactivity. Permissions in
+that server fetch mirror the APIs exactly; never serialize session tokens
+into props. The API routes remain the mutation/refetch path; client
+fetching only happens when a server field is null.
+
+TipTap is lazy: `ArticleEditor` is a server-rendered shell showing the
+static title + content in the editor layout, and dynamically imports
+`TipTapField` after mount, swapping it in without layout shift. Keep
+TipTap imports out of the shell, `CmsApp`, and `types.ts` so
+stories/users/settings never download the editor chunk. Loading states
+are skeleton blocks shaped like the content plus GSAP-animated dots
+(`src/components/cms/Loading.tsx`, GSAP dynamically imported, CMS-only,
+honors `prefers-reduced-motion`); never show "Memuat…" text.

@@ -2,8 +2,101 @@
 import BaseHead from '../../components/BaseHead.astro';
 import Header from '../../components/Header.astro';
 import CmsApp from '../../components/cms/CmsApp.tsx';
+import type { CmsInitialData } from '../../components/cms/types';
+import { authConfigured, canManagePost, getSessionUser } from '../../lib/auth';
+import {
+	getDb,
+	getPostById,
+	getUserByLogin,
+	listAllPosts,
+	listSessionsForUser,
+	listUsers,
+} from '../../lib/cms';
 
 export const prerender = false;
+
+// Full SSR for the CMS: resolve the session and the route's initial data
+// here, so the first paint is real content (or the login screen) and React
+// hydration only adds interactivity. The API routes remain the mutation
+// and refetch path. Permissions are enforced exactly as in the APIs, and
+// no session token is ever serialized into props.
+const path = Astro.url.pathname.replace(/\/$/, '') || '/admin';
+const sessionUser = await getSessionUser(Astro.request).catch(() => null);
+
+const initial: CmsInitialData = {
+	path,
+	loginError: Astro.url.searchParams.get('error'),
+	deletedNotice: Astro.url.searchParams.has('terhapus'),
+	savedNotice: Astro.url.searchParams.has('tersimpan'),
+	user: sessionUser
+		? {
+				login: sessionUser.login,
+				name: sessionUser.name,
+				avatarUrl: sessionUser.avatarUrl,
+				bio: sessionUser.bio,
+				role: sessionUser.role,
+			}
+		: null,
+	configured: authConfigured(),
+	database: Boolean(getDb()),
+	posts: null,
+	users: null,
+	profile: null,
+	sessions: null,
+	article: null,
+	articleError: null,
+};
+
+if (sessionUser && getDb()) {
+	try {
+		const editMatch = path.match(/^\/admin\/edit\/([^/]+)$/);
+		if (path === '/admin/users') {
+			if (sessionUser.role === 'admin') {
+				initial.users = (await listUsers()).map(
+					({ lastLoginAt: _lastLoginAt, ...user }) => user,
+				);
+			}
+		} else if (path === '/admin/settings') {
+			const user = await getUserByLogin(sessionUser.login);
+			if (user) {
+				initial.profile = {
+					login: user.login,
+					name: user.name,
+					avatarUrl: user.avatarUrl,
+					bio: user.bio,
+					role: user.role,
+					status: user.status,
+				};
+				initial.sessions = (await listSessionsForUser(sessionUser.login)).map((session) => ({
+					id: session.id,
+					createdAt: session.createdAt,
+					lastSeenAt: session.lastSeenAt,
+					expiresAt: session.expiresAt,
+					userAgent: session.userAgent,
+					ip: session.ip,
+					current: session.id === sessionUser.sessionId,
+				}));
+			}
+		} else if (editMatch) {
+			const post = await getPostById(editMatch[1]);
+			if (!post) {
+				initial.articleError = 'Artikel tidak ditemukan.';
+			} else if (!canManagePost(sessionUser, post.authorLogin)) {
+				initial.articleError = 'Kamu hanya bisa mengelola artikelmu sendiri.';
+			} else {
+				initial.article = post;
+			}
+		} else if (path !== '/admin/new') {
+			initial.posts =
+				sessionUser.role === 'author'
+					? await listAllPosts(sessionUser.login)
+					: await listAllPosts();
+		}
+	} catch (error) {
+		// Leave the fields null: the client falls back to the API + skeleton.
+		console.error('admin SSR initial data failed', error);
+	}
+}
 ---
 
 <!doctype html>
@@ -15,7 +108,7 @@ export const prerender = false;
 	<body>
 		<Header />
 		<div id="konten">
-			<CmsApp client:only="react" />
+			<CmsApp client:load initial={initial} />
 		</div>
 	</body>
 </html>

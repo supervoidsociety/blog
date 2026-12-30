@@ -1,0 +1,81 @@
+// Shared CMS types. Kept free of TipTap imports so the app shell and the
+// server-rendered first paint never pull the editor chunk in.
+
+export interface Article {
+	id: string;
+	slug: string;
+	title: string;
+	excerpt: string;
+	imageUrl: string;
+	contentHtml: string;
+	contentJson: string | null;
+	status: 'draft' | 'published';
+	pubDate: string;
+	createdAt: string;
+	updatedAt: string;
+	authorLogin: string;
+	readingMinutes: number;
+}
+
+export interface CmsUser {
+	login: string;
+	name: string;
+	avatarUrl: string;
+	bio: string;
+	role: 'admin' | 'editor' | 'author';
+}
+
+export interface CmsBlogUser {
+	login: string;
+	githubId: number | null;
+	name: string;
+	avatarUrl: string;
+	bio: string;
+	role: 'admin' | 'editor' | 'author';
+	status: 'invited' | 'active' | 'disabled';
+	createdBy: string;
+	createdAt: string;
+}
+
+export interface CmsProfile {
+	login: string;
+	name: string;
+	avatarUrl: string;
+	bio: string;
+	role: 'admin' | 'editor' | 'author';
+	status: 'invited' | 'active' | 'disabled';
+}
+
+export interface CmsSessionInfo {
+	id: string;
+	createdAt: string;
+	lastSeenAt: string;
+	expiresAt: string;
+	userAgent: string;
+	ip: string;
+	current: boolean;
+}
+
+/**
+ * Everything the admin page resolved on the server for the first paint.
+ * Null fields mean "not fetched server-side" and the client falls back to
+ * the API (with a skeleton while it loads).
+ */
+export interface CmsInitialData {
+	path: string;
+	/** OAuth error code from ?error=, login screen only. */
+	loginError: string | null;
+	/** True when arriving with ?terhapus=1 after deleting a story. */
+	deletedNotice: boolean;
+	/** True when arriving with ?tersimpan=1 after first save in the editor. */
+	savedNotice: boolean;
+	user: CmsUser | null;
+	configured: boolean;
+	database: boolean;
+	posts: Article[] | null;
+	users: CmsBlogUser[] | null;
+	profile: CmsProfile | null;
+	sessions: CmsSessionInfo[] | null;
+	article: Article | null;
+	articleError: string | null;
+}
