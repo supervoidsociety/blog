@@ -1,0 +1,7 @@
+# Copy to .dev.vars for local development. Never commit real values.
+# Create a GitHub OAuth App with callback http://localhost:4321/api/auth/callback
+# for local work, and https://blog.hengker.tech/api/auth/callback for production.
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+SESSION_SECRET=change-me-to-a-long-random-string
+ALLOWED_GITHUB_LOGINS=supervoidsociety

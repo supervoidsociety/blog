@@ -1,0 +1,29 @@
+---
+import BaseHead from '../../components/BaseHead.astro';
+import CmsApp from '../../components/cms/CmsApp.tsx';
+
+export const prerender = false;
+---
+
+<!doctype html>
+<html lang="id">
+	<head>
+		<BaseHead title="Ruang redaksi — Hengker Blog" description="CMS Hengker Blog" />
+		<meta name="robots" content="noindex, nofollow" />
+	</head>
+	<body>
+		<header class="border-b border-[#e8e2d6]">
+			<div class="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-4 lg:px-8">
+				<a href="/" class="font-serif text-2xl font-semibold tracking-tight text-[#171512]">
+					Hengker <span class="font-normal italic text-[#b33a2b]">Blog</span>
+				</a>
+				<nav class="flex gap-5 text-sm font-medium text-[#3d3933]">
+					<a href="/" class="underline-offset-4 hover:underline">Situs</a>
+					<a href="/admin" class="underline-offset-4 hover:underline">Artikel</a>
+					<a href="/admin/new" class="underline-offset-4 hover:underline">Tulis</a>
+				</nav>
+			</div>
+		</header>
+		<CmsApp client:only="react" />
+	</body>
+</html>

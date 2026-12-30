@@ -1,5 +1,3 @@
-// Place any global data in this file.
-// You can import this data from anywhere in your site by using the `import` keyword.
-
 export const SITE_TITLE = 'Hengker Blog';
-export const SITE_DESCRIPTION = 'Blog hengker.tech — built with Astro, React, Tailwind, and Cloudflare Workers.';
+export const SITE_DESCRIPTION =
+	'Catatan dan artikel dari hengker.tech, ditulis dan diterbitkan langsung dari ruang redaksi.';
