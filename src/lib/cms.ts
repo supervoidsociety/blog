@@ -118,12 +118,12 @@ export function contentText(contentHtml: string): string {
 
 
 /** Feed/SEO subtitle, derived from the first words of the content. */
-export function excerptOf(contentHtml: string, maxLength = 180): string {
+export function excerptOf(contentHtml: string, maxLength = 160): string {
 	const text = contentText(contentHtml);
 	if (text.length <= maxLength) return text;
 	const cut = text.slice(0, maxLength);
 	const lastSpace = cut.lastIndexOf(' ');
-	return `${(lastSpace > maxLength * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+	return (lastSpace > maxLength * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd();
 }
 
 /** First image inside the content; used as feed thumbnail and og:image. */
@@ -643,7 +643,8 @@ export async function recordLogin(
 		.prepare(
 			`UPDATE users SET status = 'active', last_login_at = ?,
 			 github_id = COALESCE(?, github_id),
-			 display_name = CASE WHEN display_name = '' THEN ? ELSE display_name END,
+			 display_name = CASE WHEN display_name = '' OR lower(display_name) = lower(github_login)
+				THEN ? ELSE display_name END,
 			 avatar_url = CASE WHEN ? != '' THEN ? ELSE avatar_url END
 			 WHERE lower(github_login) = lower(?)`,
 		)

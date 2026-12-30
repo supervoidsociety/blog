@@ -124,20 +124,20 @@ export function UsersListPage({
 
 	return (
 		<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
-			<div className="flex flex-wrap items-center justify-between gap-4 pt-8 sm:pt-12">
+			<div className="pt-8 sm:pt-12">
 				<h1 className="text-4xl font-bold tracking-tight text-[#242424] sm:text-[42px]">
 					Pengguna
 				</h1>
+				<p className="mt-3 max-w-xl leading-relaxed text-[#6b6b6b]">
+					Siapa saja yang bisa masuk ruang redaksi dan apa yang boleh mereka lakukan.
+				</p>
 				<a
 					href="/admin/users/new"
-					className="inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]"
+					className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]"
 				>
 					Tambah pengguna
 				</a>
 			</div>
-			<p className="mt-3 max-w-xl leading-relaxed text-[#6b6b6b]">
-				Siapa saja yang bisa masuk ruang redaksi dan apa yang boleh mereka lakukan.
-			</p>
 
 			{notice && <Notice>{notice}</Notice>}
 			{error && <ErrorBox>{error}</ErrorBox>}
@@ -157,23 +157,23 @@ export function UsersListPage({
 									className={`h-11 w-11 rounded-full object-cover ${user.status === 'disabled' ? 'opacity-40 grayscale' : ''}`}
 								/>
 								<div className="min-w-0 flex-[1_1_170px]">
-									<p className="truncate font-bold text-[#242424]">
+									<p className="break-words font-bold text-[#242424]">
 										{user.name}
 										{user.login.toLowerCase() === currentUser.login.toLowerCase() && (
 											<span className="ml-2 text-sm font-normal text-[#6b6b6b]">(kamu)</span>
 										)}
 									</p>
-									<p className="truncate text-sm text-[#6b6b6b]">@{user.login}</p>
+									<p className="break-words text-sm text-[#6b6b6b]">@{user.login}</p>
 								</div>
 								<RoleChip role={user.role} />
 								<StatusChip status={user.status} />
-								<a
-									href={`/admin/users/${encodeURIComponent(user.login)}`}
-									className="flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-[#242424] hover:bg-[#f2f2f2]"
-								>
-									Edit
-								</a>
 							</div>
+							<a
+								href={`/admin/users/${encodeURIComponent(user.login)}`}
+								className="mt-2 inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-[#242424] hover:bg-[#f2f2f2]"
+							>
+								Edit
+							</a>
 						</li>
 					))}
 				</ul>
@@ -388,11 +388,11 @@ export function UserEditPage({
 					className={`h-14 w-14 rounded-full object-cover ${user.status === 'disabled' ? 'opacity-40 grayscale' : ''}`}
 				/>
 				<div className="min-w-0 flex-[1_1_200px]">
-					<h1 className="truncate text-3xl font-bold tracking-tight text-[#242424] sm:text-4xl">
+					<h1 className="break-words text-3xl font-bold tracking-tight text-[#242424] sm:text-4xl">
 						{user.name}
 						{isSelf && <span className="ml-2 text-base font-normal text-[#6b6b6b]">(kamu)</span>}
 					</h1>
-					<p className="truncate text-sm text-[#6b6b6b]">@{user.login}</p>
+					<p className="break-words text-sm text-[#6b6b6b]">@{user.login}</p>
 				</div>
 				<RoleChip role={user.role} />
 				<StatusChip status={user.status} />
@@ -441,7 +441,7 @@ export function UserEditPage({
 						value={bio}
 						rows={3}
 						onChange={(event) => setBio(event.target.value)}
-						placeholder="Satu-dua kalimat tentang penulis ini…"
+						placeholder="Satu-dua kalimat tentang penulis ini"
 						className={`${inputClass} resize-y`}
 					/>
 				</div>

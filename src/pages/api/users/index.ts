@@ -1,12 +1,14 @@
 import type { APIRoute } from 'astro';
 import { jsonResponse, requireUser, sameOrigin } from '../../../lib/auth';
 import {
+	cmsEnv,
 	createUser,
 	getDb,
 	getUserByLogin,
 	listUsers,
 	type UserRole,
 } from '../../../lib/cms';
+import { lookupGitHubUser } from '../../../lib/githubUser';
 
 export const prerender = false;
 
@@ -42,46 +44,35 @@ export const POST: APIRoute = async ({ request }) => {
 		return jsonResponse({ error: `@${rawLogin} sudah ada di daftar pengguna.` }, 409);
 	}
 
-	// Validate against the public GitHub API and pull name/avatar/id.
-	const ghResponse = await fetch(`https://api.github.com/users/${encodeURIComponent(rawLogin)}`, {
-		headers: {
-			accept: 'application/vnd.github+json',
-			'user-agent': 'hengker-blog-cms',
-		},
-	}).catch(() => null);
-	if (!ghResponse) {
-		return jsonResponse({ error: 'GitHub tidak bisa dihubungi. Coba lagi sebentar lagi.' }, 502);
-	}
-	if (ghResponse.status === 404) {
+	// Look the account up on GitHub (authenticated with the OAuth app
+	// credentials). A rate limit or network failure never blocks the
+	// invite: lookupGitHubUser falls back to the username alone and the
+	// profile is backfilled on first login. Only a definitive 404 fails.
+	const lookup = await lookupGitHubUser(rawLogin, {
+		clientId: cmsEnv.GITHUB_CLIENT_ID,
+		clientSecret: cmsEnv.GITHUB_CLIENT_SECRET,
+	});
+	if (lookup.kind === 'not-found') {
 		return jsonResponse({ error: `Akun GitHub @${rawLogin} tidak ditemukan.` }, 404);
 	}
-	if (!ghResponse.ok) {
-		return jsonResponse({ error: `GitHub menolak permintaan (${ghResponse.status}). Coba lagi sebentar lagi.` }, 502);
-	}
-	const gh = (await ghResponse.json().catch(() => ({}))) as {
-		id?: number;
-		login?: string;
-		name?: string;
-		avatar_url?: string;
-	};
-	if (!gh.login) return jsonResponse({ error: 'Data GitHub tidak valid.' }, 502);
-	if (await getUserByLogin(gh.login)) {
-		return jsonResponse({ error: `@${gh.login} sudah ada di daftar pengguna.` }, 409);
+	const profile = lookup.profile;
+	if (profile.login.toLowerCase() !== rawLogin.toLowerCase() && (await getUserByLogin(profile.login))) {
+		return jsonResponse({ error: `@${profile.login} sudah ada di daftar pengguna.` }, 409);
 	}
 
 	try {
 		const user = await createUser({
-			login: gh.login,
-			githubId: gh.id ?? null,
-			name: gh.name ?? gh.login,
-			avatarUrl: gh.avatar_url ?? `https://github.com/${gh.login}.png`,
+			login: profile.login,
+			githubId: profile.githubId,
+			name: profile.name,
+			avatarUrl: profile.avatarUrl,
 			role,
 			createdBy: auth.user.login,
 		});
 		return jsonResponse({ user: publicUser(user) }, 201);
 	} catch (error) {
 		if (error instanceof Error && /unique/i.test(error.message)) {
-			return jsonResponse({ error: `@${gh.login} sudah ada di daftar pengguna.` }, 409);
+			return jsonResponse({ error: `@${profile.login} sudah ada di daftar pengguna.` }, 409);
 		}
 		return jsonResponse({ error: 'Pengguna gagal ditambahkan. Coba lagi.' }, 500);
 	}

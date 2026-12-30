@@ -199,8 +199,8 @@ export default function SettingsPage({
 						className="h-14 w-14 rounded-full object-cover ring-1 ring-[#e6e6e6]"
 					/>
 					<div className="min-w-0 leading-tight">
-						<p className="truncate font-bold text-[#242424]">{profile?.name ?? currentUser.name}</p>
-						<p className="truncate text-sm text-[#6b6b6b]">
+						<p className="break-words font-bold text-[#242424]">{profile?.name ?? currentUser.name}</p>
+						<p className="break-words text-sm text-[#6b6b6b]">
 							@{profile?.login ?? currentUser.login}
 							{profile && (
 								<>
@@ -235,7 +235,7 @@ export default function SettingsPage({
 							rows={3}
 							maxLength={300}
 							onChange={(event) => setBio(event.target.value)}
-							placeholder="Satu-dua kalimat tentang kamu…"
+							placeholder="Satu-dua kalimat tentang kamu"
 							className={`${inputClass} resize-y`}
 						/>
 					</div>
@@ -253,30 +253,28 @@ export default function SettingsPage({
 			</section>
 
 			<section aria-label="Sesi aktif" className="mt-12 border-t border-[#f2f2f2] pt-8">
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<h2 className="text-xl font-bold text-[#242424]">Sesi aktif</h2>
-					{otherSessions.length > 0 && (
-						<button
-							type="button"
-							disabled={busySession !== null}
-							onClick={() => void revokeOthers()}
-							className="min-h-11 rounded-full px-4 text-sm font-medium text-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
-						>
-							{busySession === 'others' ? 'Mengakhiri…' : 'Keluar dari semua sesi lain'}
-						</button>
-					)}
-				</div>
+				<h2 className="text-xl font-bold text-[#242424]">Sesi aktif</h2>
 				<p className="mt-3 max-w-xl leading-relaxed text-[#6b6b6b]">
 					Browser yang sedang masuk sebagai kamu. Akhiri sesi yang tidak kamu kenali.
 				</p>
+				{otherSessions.length > 0 && (
+					<button
+						type="button"
+						disabled={busySession !== null}
+						onClick={() => void revokeOthers()}
+						className="mt-4 min-h-11 rounded-full px-4 text-sm font-medium text-[#c0392b] ring-1 ring-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
+					>
+						{busySession === 'others' ? 'Mengakhiri…' : 'Keluar dari semua sesi lain'}
+					</button>
+				)}
 
 				{sessions === null && !error && <SkeletonRows rows={2} label="Memuat sesi" />}
 				{sessions !== null && (
 					<ul className="mt-4" ref={sessionsRef}>
 						{sessions.map((session) => (
 							<li key={session.id} className="border-b border-[#f2f2f2] py-4">
-								<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-									<div className="min-w-0 flex-[1_1_220px]">
+								<div>
+									<div className="min-w-0">
 										<p className="font-bold text-[#242424]">
 											{deviceLabel(session.userAgent)}
 											{session.current && (
@@ -296,7 +294,7 @@ export default function SettingsPage({
 											type="button"
 											disabled={busySession !== null}
 											onClick={() => void revokeSession(session)}
-											className="min-h-11 rounded-full px-3 text-sm font-medium text-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
+											className="mt-2 min-h-11 rounded-full px-3 text-sm font-medium text-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
 										>
 											{busySession === session.id ? 'Mengakhiri…' : 'Akhiri sesi'}
 										</button>

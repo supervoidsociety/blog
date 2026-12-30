@@ -59,7 +59,16 @@ feed, an article is just the article, search is its own page, Stories is
 just the list, Users is three pages (list at `/admin/users`, add at
 `/admin/users/new`, edit at `/admin/users/<login>`), Settings is just account and
 sessions, the editor is just writing. Logout lives only in the profile
-menu, never as a standalone button. Focus highlights follow each field's
+menu, never as a standalone button.
+Action buttons sit on their own line below the heading/text they belong
+to, left-aligned, at every width: never squeezed beside a heading,
+description, meta line, or list-row text. Exceptions are only the
+navbar, sidebar/bottom nav, profile menu, editor bubble toolbar, tab
+bars, and a row of buttons together below a form/text.
+Text never truncates with an ellipsis: no `truncate`, `line-clamp`, or
+`text-ellipsis` on visible text. Names, usernames, titles, and excerpts
+wrap to a new line (`break-words`, `min-w-0` on flex children); excerpts
+are kept short server-side and shown in full without a trailing "…". Focus highlights follow each field's
 border radius (pill fields get a pill ring, never a square outline).
 
 No AI-design slop: no decorative arrows (→ ↗ ← chevrons, "read more"

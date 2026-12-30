@@ -176,12 +176,12 @@ export default function ArticleEditor({
 
 	return (
 		<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
-			<div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-4">
+			<div className="py-4">
 				<span className="text-sm text-[#6b6b6b]" role="status" aria-live="polite">
 					{status === 'published' ? 'Terbit' : 'Draf'}
 					{dirty ? ' belum disimpan' : ''}
 				</span>
-				<div className="ml-auto flex items-center gap-2">
+				<div className="mt-3 flex flex-wrap items-center gap-2">
 					<button
 						type="button"
 						disabled={saving}
@@ -255,7 +255,7 @@ export default function ArticleEditor({
 								__html:
 									initial?.contentHtml && initial.contentHtml.trim() !== '<p></p>'
 										? initial.contentHtml
-										: '<p><span style="color:#b3b3b1">Ceritakan…</span></p>',
+										: '<p><span style="color:#b3b3b1">Ceritakan</span></p>',
 							}}
 						/>
 					)}

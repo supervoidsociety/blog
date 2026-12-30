@@ -27,7 +27,7 @@ const authorAvatar =
 				/>
 			)
 		}
-		<span class="truncate font-medium">{authorName}</span>
+		<span class="break-words font-medium">{authorName}</span>
 		<span class="shrink-0 text-[#6b6b6b]">{formatDateShortId(post.pubDate)}</span>
 	</div>
 
@@ -40,7 +40,7 @@ const authorAvatar =
 			</h2>
 			{
 				post.excerpt && (
-					<p class="mt-1.5 line-clamp-2 text-[15px] leading-relaxed text-[#6b6b6b] sm:text-base">
+					<p class="mt-1.5 text-[15px] leading-relaxed text-[#6b6b6b] sm:text-base">
 						{post.excerpt}
 					</p>
 				)

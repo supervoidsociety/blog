@@ -125,8 +125,8 @@ const bottomItems = user
 							class="absolute right-0 top-[calc(100%+8px)] z-50 w-64 max-w-[calc(100vw-32px)] rounded-2xl border border-[#e6e6e6] bg-white py-2 shadow-lg"
 						>
 							<div class="border-b border-[#f2f2f2] px-4 py-3 leading-tight">
-								<p class="truncate font-bold text-[#242424]">{user.name}</p>
-								<p class="truncate text-sm text-[#6b6b6b]">@{user.login}</p>
+								<p class="break-words font-bold text-[#242424]">{user.name}</p>
+								<p class="break-words text-sm text-[#6b6b6b]">@{user.login}</p>
 							</div>
 							<a
 								href="/admin/settings"
@@ -203,8 +203,8 @@ const bottomItems = user
 						class="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[#e6e6e6]"
 					/>
 					<div class="min-w-0 flex-1 leading-tight">
-						<p class="truncate text-sm font-medium text-[#242424]">{user.name}</p>
-						<p class="truncate text-[13px] text-[#6b6b6b]">@{user.login}</p>
+						<p class="break-words text-sm font-medium text-[#242424]">{user.name}</p>
+						<p class="break-words text-[13px] text-[#6b6b6b]">@{user.login}</p>
 					</div>
 				</div>
 			) : (

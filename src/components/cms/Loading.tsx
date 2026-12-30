@@ -95,6 +95,7 @@ export function SkeletonRows({ rows = 3, label = 'Memuat' }: { rows?: number; la
 							<Block className="mt-2.5 h-4 w-full max-w-lg" />
 							<Block className="mt-2 h-4 w-2/3 max-w-sm" />
 							<Block className="mt-3.5 h-3.5 w-40" />
+						<Block className="mt-3 h-9 w-24 rounded-full" />
 						</div>
 						<Block className="hidden h-[107px] w-40 shrink-0 rounded sm:block" />
 					</div>

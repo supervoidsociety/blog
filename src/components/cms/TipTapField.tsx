@@ -78,7 +78,7 @@ function SelectionToolbar({ editor }: { editor: Editor }) {
 								if (event.key === 'Enter') applyPanel();
 								if (event.key === 'Escape') setPanel(null);
 							}}
-							placeholder={panel === 'link' ? 'Tempel atau ketik tautan…' : 'URL gambar https://…'}
+							placeholder={panel === 'link' ? 'Tempel atau ketik tautan' : 'URL gambar https://'}
 							aria-label={panel === 'link' ? 'URL tautan' : 'URL gambar'}
 							className="field-inner min-h-11 w-52 min-w-0 rounded-full bg-transparent px-3 text-sm text-white outline-none placeholder:text-[#b3b3b1] sm:w-64"
 						/>
@@ -199,7 +199,7 @@ function InsertMenu({ editor }: { editor: Editor }) {
 								if (event.key === 'Enter') insertImage();
 								if (event.key === 'Escape') setImageUrl(null);
 							}}
-							placeholder="URL gambar https://…"
+							placeholder="URL gambar https://"
 							aria-label="URL gambar"
 							className="field-inner min-h-11 w-52 min-w-0 rounded-full bg-transparent px-3 text-sm text-white outline-none placeholder:text-[#b3b3b1]"
 						/>
@@ -237,7 +237,7 @@ export default function TipTapField({
 				link: { openOnClick: false, autolink: true },
 			}),
 			Image,
-			Placeholder.configure({ placeholder: 'Ceritakan…' }),
+			Placeholder.configure({ placeholder: 'Ceritakan' }),
 		],
 		content: initialContent as never,
 		immediatelyRender: false,

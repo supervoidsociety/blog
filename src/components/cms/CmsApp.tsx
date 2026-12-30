@@ -33,7 +33,7 @@ function LoginScreen({
 	error: string | null;
 }) {
 	return (
-		<main className="mx-auto flex min-h-[calc(100vh-180px)] w-full max-w-[600px] flex-col items-center justify-center px-5 py-16 text-center">
+		<main className="mx-auto flex min-h-[calc(100vh-180px)] w-full max-w-[600px] flex-col items-start justify-center px-5 py-16">
 <h1 className="text-3xl font-bold tracking-tight text-[#242424]">
 				Selamat datang kembali.
 			</h1>
@@ -154,18 +154,18 @@ function Dashboard({
 	return (
 		<>
 			<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
-				<div className="flex flex-wrap items-center justify-between gap-4 pt-8 sm:pt-12">
+				<div className="pt-8 sm:pt-12">
 					<h1 className="text-4xl font-bold tracking-tight text-[#242424] sm:text-[42px]">Cerita</h1>
+					{user.role === 'author' && (
+						<p className="mt-2 text-sm text-[#6b6b6b]">Kamu hanya melihat ceritamu sendiri.</p>
+					)}
 					<a
 						href="/admin/new"
-						className="inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]"
+						className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]"
 					>
 						Tulis cerita
 					</a>
 				</div>
-				{user.role === 'author' && (
-					<p className="mt-2 text-sm text-[#6b6b6b]">Kamu hanya melihat ceritamu sendiri.</p>
-				)}
 
 				{notice && (
 					<p role="status" aria-live="polite" className="mt-6 rounded-lg bg-[#eef7ee] px-4 py-3 text-sm text-[#156d12]">
@@ -178,7 +178,7 @@ function Dashboard({
 					</p>
 				)}
 
-				<div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-b border-[#f2f2f2]">
+				<div className="mt-8 border-b border-[#f2f2f2]">
 					<div className="flex gap-6" role="tablist" aria-label="Saring status">
 						{(
 							[
@@ -202,7 +202,8 @@ function Dashboard({
 							</button>
 						))}
 					</div>
-					<div className="pb-2">
+				</div>
+				<div className="mt-4">
 						<label className="sr-only" htmlFor="stories-search">
 							Cari cerita
 						</label>
@@ -210,17 +211,16 @@ function Dashboard({
 							id="stories-search"
 							value={query}
 							onChange={(event) => setQuery(event.target.value)}
-							placeholder="Cari judul…"
+							placeholder="Cari judul"
 							autoComplete="off"
-							className="min-h-11 w-48 rounded-full bg-[#f9f9f9] px-4 py-2 text-sm outline-none placeholder:text-[#6b6b6b]"
+							className="min-h-11 w-full rounded-full bg-[#f9f9f9] px-4 py-2 text-sm outline-none placeholder:text-[#6b6b6b] sm:w-72"
 						/>
-					</div>
 				</div>
 
 				{posts === null && !error && <SkeletonRows label="Memuat cerita" />}
 
 				{posts !== null && visible.length === 0 && (
-					<div className="py-16 text-center">
+					<div className="py-16">
 						<p className="text-2xl font-bold tracking-tight text-[#242424]">
 							{posts.length === 0
 								? 'Belum ada cerita.'
@@ -228,7 +228,7 @@ function Dashboard({
 									? 'Tidak ada draf.'
 									: 'Tidak ada yang cocok.'}
 						</p>
-						<p className="mx-auto mt-2 max-w-md leading-relaxed text-[#6b6b6b]">
+						<p className="mt-2 max-w-md leading-relaxed text-[#6b6b6b]">
 							{posts.length === 0
 								? 'Tulis cerita pertama, simpan sebagai draf, lalu terbitkan saat sudah siap.'
 								: 'Coba kata kunci lain atau pindah tab.'}
@@ -256,7 +256,7 @@ function Dashboard({
 										{post.title}
 									</a>
 									{post.excerpt && (
-										<p className="mt-1.5 line-clamp-2 leading-relaxed text-[#6b6b6b]">
+										<p className="mt-1.5 leading-relaxed text-[#6b6b6b]">
 											{post.excerpt}
 										</p>
 									)}
