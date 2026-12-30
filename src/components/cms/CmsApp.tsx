@@ -131,7 +131,7 @@ function Dashboard({ user }: { user: CmsUser }) {
 					<h1 className="text-4xl font-bold tracking-tight text-[#242424] sm:text-[42px]">Cerita</h1>
 					<a
 						href="/admin/new"
-						className="inline-flex min-h-11 items-center rounded-full bg-[#0b6e4f] px-5 text-sm font-medium text-white hover:bg-[#095c42]"
+						className="inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]"
 					>
 						Tulis cerita
 					</a>
@@ -152,7 +152,7 @@ function Dashboard({ user }: { user: CmsUser }) {
 				)}
 
 				{notice && (
-					<p role="status" aria-live="polite" className="mt-6 rounded-lg bg-[#eef7ee] px-4 py-3 text-sm text-[#095c42]">
+					<p role="status" aria-live="polite" className="mt-6 rounded-lg bg-[#eef7ee] px-4 py-3 text-sm text-[#156d12]">
 						{notice}
 					</p>
 				)}
@@ -196,7 +196,7 @@ function Dashboard({ user }: { user: CmsUser }) {
 							onChange={(event) => setQuery(event.target.value)}
 							placeholder="Cari judul…"
 							autoComplete="off"
-							className="min-h-11 w-48 rounded-full bg-[#f9f9f9] px-4 py-2 text-sm outline-none placeholder:text-[#6b6b6b] focus:ring-2 focus:ring-[#0b6e4f]"
+							className="min-h-11 w-48 rounded-full bg-[#f9f9f9] px-4 py-2 text-sm outline-none placeholder:text-[#6b6b6b] focus:ring-2 focus:ring-[#1a8917]"
 						/>
 					</div>
 				</div>
@@ -220,7 +220,7 @@ function Dashboard({ user }: { user: CmsUser }) {
 						{posts.length === 0 && (
 							<a
 								href="/admin/new"
-								className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#0b6e4f] px-5 text-sm font-medium text-white hover:bg-[#095c42]"
+								className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]"
 							>
 								Tulis cerita pertama
 							</a>
@@ -345,7 +345,7 @@ export default function CmsApp() {
 						<p className="mt-3 text-[#6b6b6b]">
 							Halaman pengguna hanya bisa dibuka admin. Peranmu saat ini {state.user.role}.
 						</p>
-						<a href="/admin" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#0b6e4f] px-5 text-sm font-medium text-white hover:bg-[#095c42]">
+						<a href="/admin" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]">
 							Kembali ke Cerita
 						</a>
 				</main>
@@ -362,7 +362,7 @@ export default function CmsApp() {
 						Artikel tidak bisa dibuka
 					</h1>
 					<p className="mt-3 text-[#6b6b6b]">{loadError}</p>
-					<a href="/admin" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#0b6e4f] px-5 text-sm font-medium text-white hover:bg-[#095c42]">
+					<a href="/admin" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]">
 						Kembali ke Cerita
 					</a>
 				</main>

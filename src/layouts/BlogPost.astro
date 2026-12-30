@@ -25,7 +25,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 <html lang="id">
 	<head>
 		<BaseHead
-			title={`${post.title} — Hengker Blog`}
+			title={`${post.title} — Hengker's Blog`}
 			description={post.excerpt || post.title}
 			image={post.imageUrl || undefined}
 		/>
@@ -34,7 +34,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 		<div
 			id="reading-progress"
 			aria-hidden="true"
-			class="fixed left-0 top-0 z-50 h-[3px] w-full origin-left bg-[#0b6e4f]"
+			class="fixed left-0 top-0 z-50 h-[3px] w-full origin-left bg-[#1a8917]"
 			style="transform: scaleX(0)"
 		>
 		</div>
@@ -133,7 +133,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 										href={`https://github.com/${post.authorLogin}`}
 										target="_blank"
 										rel="noreferrer"
-										class="mt-2 inline-block text-sm font-medium text-[#0b6e4f] hover:text-[#095c42] hover:underline"
+										class="mt-2 inline-block text-sm font-medium text-[#1a8917] hover:text-[#156d12] hover:underline"
 									>
 										@{post.authorLogin} di GitHub
 									</a>

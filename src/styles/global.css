@@ -3,9 +3,9 @@
 /*
 	Hengker direction: a clean, Medium-comfortable reading experience with
 	its own identity - white #FFFFFF, text #242424, secondary #6B6B6B,
-	hairlines #F2F2F2/#E6E6E6, deep green accent #0B6E4F (hover #095C42),
-	amber #E8A33D used sparingly (wordmark dot). Inter for UI and headlines,
-	Source Serif 4 for article body. Lowercase "hengker." wordmark, pill
+	hairlines #F2F2F2/#E6E6E6, green accent #1A8917 (hover #156D12) as the
+	only color. Inter for UI and headlines,
+	Source Serif 4 for article body. Site title Hengker's Blog, pill
 	buttons, near-zero shadows, 680px reading column. No categories/tags:
 	articles are title + content only.
 */
@@ -18,8 +18,8 @@
 	--color-faint: #757575;
 	--color-hairline: #f2f2f2;
 	--color-line: #e6e6e6;
-	--color-accent: #0b6e4f;
-	--color-accent-hover: #095c42;
+	--color-accent: #1a8917;
+	--color-accent-hover: #156d12;
 	--color-chip: #f2f2f2;
 }
 
@@ -29,8 +29,8 @@
 	--secondary: #6b6b6b;
 	--hairline: #f2f2f2;
 	--line: #e6e6e6;
-	--accent: #0b6e4f;
-	--accent-hover: #095c42;
+	--accent: #1a8917;
+	--accent-hover: #156d12;
 }
 
 html {

@@ -1,4 +1,4 @@
-# Hengker Blog
+# Hengker's Blog
 
 Blog for [blog.hengker.tech](https://blog.hengker.tech) with a built-in CMS at
 [`/admin`](https://blog.hengker.tech/admin) — the *ruang redaksi*.
@@ -22,8 +22,8 @@ Blog for [blog.hengker.tech](https://blog.hengker.tech) with a built-in CMS at
   only carry the login; role and status are re-read from D1 on every request,
   so revoking access takes effect immediately.
 - **Design: clean reading layout with its own identity** — white `#FFFFFF`
-  background, deep green `#0B6E4F` accent with an amber wordmark dot,
-  lowercase `hengker.` wordmark, Inter for UI/headlines, Source Serif 4 for
+  white background, green `#1A8917` accent as the only color,
+  site title Hengker's Blog, Inter for UI/headlines, Source Serif 4 for
   article text, 680px reading column. Skills vendored in `.claude/skills/`.
 
 The original template posts in `src/content/blog/` were migrated into D1 with

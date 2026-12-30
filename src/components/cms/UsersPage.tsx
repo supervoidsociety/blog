@@ -139,9 +139,9 @@ function UserRow({
 				<span
 					className={`rounded-full px-3 py-1 text-[13px] font-medium ${
 						user.status === 'active'
-							? 'bg-[#eef7ee] text-[#095c42]'
+							? 'bg-[#eef7ee] text-[#156d12]'
 							: user.status === 'invited'
-								? 'bg-[#fdf6e3] text-[#8a6d00]'
+								? 'bg-[#f2f2f2] text-[#6b6b6b]'
 								: 'bg-[#f2f2f2] text-[#6b6b6b]'
 					}`}
 				>
@@ -255,7 +255,7 @@ function UserRow({
 							type="button"
 							disabled={busy}
 							onClick={() => void saveEdit()}
-							className="min-h-11 rounded-full bg-[#0b6e4f] px-5 text-sm font-medium text-white hover:bg-[#095c42] disabled:opacity-50"
+							className="min-h-11 rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12] disabled:opacity-50"
 						>
 							{busy ? 'Menyimpan…' : 'Simpan'}
 						</button>
@@ -330,7 +330,7 @@ export default function UsersPage({ currentUser }: { currentUser: CmsUser }) {
 			</p>
 
 			{notice && (
-				<p role="status" aria-live="polite" className="mt-6 rounded-lg bg-[#eef7ee] px-4 py-3 text-sm text-[#095c42]">
+				<p role="status" aria-live="polite" className="mt-6 rounded-lg bg-[#eef7ee] px-4 py-3 text-sm text-[#156d12]">
 					{notice}
 				</p>
 			)}
@@ -382,7 +382,7 @@ export default function UsersPage({ currentUser }: { currentUser: CmsUser }) {
 						type="button"
 						disabled={adding || !login.trim()}
 						onClick={() => void addUser()}
-						className="min-h-11 shrink-0 rounded-full bg-[#0b6e4f] px-5 text-sm font-medium text-white hover:bg-[#095c42] disabled:opacity-50"
+						className="min-h-11 shrink-0 rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12] disabled:opacity-50"
 					>
 						{adding ? 'Memeriksa GitHub…' : 'Tambah'}
 					</button>

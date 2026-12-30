@@ -101,7 +101,7 @@ function SelectionToolbar({ editor }: { editor: Editor }) {
 							type="button"
 							onMouseDown={(event) => event.preventDefault()}
 							onClick={applyPanel}
-							className="min-h-11 shrink-0 rounded-full bg-[#0b6e4f] px-4 text-sm font-medium text-white hover:bg-[#095c42]"
+							className="min-h-11 shrink-0 rounded-full bg-[#1a8917] px-4 text-sm font-medium text-white hover:bg-[#156d12]"
 						>
 							Sisipkan
 						</button>
@@ -222,7 +222,7 @@ function InsertMenu({ editor }: { editor: Editor }) {
 							type="button"
 							onMouseDown={(event) => event.preventDefault()}
 							onClick={insertImage}
-							className="min-h-11 shrink-0 rounded-full bg-[#0b6e4f] px-4 text-sm font-medium text-white hover:bg-[#095c42]"
+							className="min-h-11 shrink-0 rounded-full bg-[#1a8917] px-4 text-sm font-medium text-white hover:bg-[#156d12]"
 						>
 							Sisipkan
 						</button>
@@ -400,7 +400,7 @@ export default function ArticleEditor({
 						type="button"
 						disabled={saving}
 						onClick={() => void save('published')}
-						className="min-h-11 rounded-full bg-[#0b6e4f] px-4 text-sm font-medium text-white hover:bg-[#095c42] disabled:opacity-50"
+						className="min-h-11 rounded-full bg-[#1a8917] px-4 text-sm font-medium text-white hover:bg-[#156d12] disabled:opacity-50"
 					>
 						{saving ? 'Menyimpan…' : status === 'published' ? 'Simpan' : 'Terbitkan'}
 					</button>
@@ -413,7 +413,7 @@ export default function ArticleEditor({
 				</p>
 			)}
 			{message && (
-				<p role="status" aria-live="polite" className="mb-4 rounded-lg bg-[#eef7ee] px-4 py-3 text-sm text-[#095c42]">
+				<p role="status" aria-live="polite" className="mb-4 rounded-lg bg-[#eef7ee] px-4 py-3 text-sm text-[#156d12]">
 					{message}
 					{status === 'published' && slug && (
 						<>

@@ -36,9 +36,10 @@ Use the skills vendored in `.claude/skills/` for UI work
 `webapp-testing`). The established direction is a clean Medium-comfortable
 reading experience with Hengker's own identity (Mark, 2026-12-31: not an
 exact Medium clone): white `#FFFFFF`, text `#242424`, secondary `#6B6B6B`,
-hairlines `#F2F2F2`/`#E6E6E6`, deep green accent `#0B6E4F` (hover
-`#095C42`), amber `#E8A33D` sparingly (wordmark dot), lowercase `hengker.`
-wordmark, Inter for UI and headlines, Source Serif 4 for article body
+hairlines `#F2F2F2`/`#E6E6E6`, green accent `#1A8917` as the only color (hover
+`#156D12`). The site title is **Hengker's Blog** everywhere (navbar
+wordmark, page titles, footer); no `~/hengker` labels. Inter for UI and
+headlines, Source Serif 4 for article body
 (~20px/1.6), 680px reading column, pill buttons, near-zero shadows.
 Fully responsive (360px up), touch targets at least 44px.
 
