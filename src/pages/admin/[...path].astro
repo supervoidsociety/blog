@@ -1,5 +1,6 @@
 ---
 import BaseHead from '../../components/BaseHead.astro';
+import Header from '../../components/Header.astro';
 import CmsApp from '../../components/cms/CmsApp.tsx';
 
 export const prerender = false;
@@ -12,25 +13,9 @@ export const prerender = false;
 		<meta name="robots" content="noindex, nofollow" />
 	</head>
 	<body>
-		<header class="sticky top-0 z-40 border-b border-[#f2f2f2] bg-white/95 backdrop-blur">
-			<div class="mx-auto flex h-[57px] w-full max-w-[1192px] items-center gap-4 px-5 lg:px-6">
-				<a href="/" class="text-[28px] font-extrabold leading-none tracking-[-0.04em] text-[#242424]" aria-label="Hengker Blog, beranda">
-					Hengker
-				</a>
-				<span class="hidden text-sm text-[#6b6b6b] sm:inline">Ruang redaksi</span>
-				<nav aria-label="Navigasi ruang redaksi" class="ml-auto flex items-center gap-1 text-sm text-[#6b6b6b]">
-					<a href="/" class="flex min-h-11 items-center rounded-full px-3 hover:text-[#242424]">Situs</a>
-					<a href="/admin" class="flex min-h-11 items-center rounded-full px-3 hover:text-[#242424]">Cerita</a>
-					<a href="/admin/new" class="flex min-h-11 items-center gap-1.5 rounded-full px-3 hover:text-[#242424]">
-						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-							<path d="M12 20h9"></path>
-							<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
-						</svg>
-						Tulis
-					</a>
-				</nav>
-			</div>
-		</header>
-		<CmsApp client:only="react" />
+		<Header />
+		<div id="konten">
+			<CmsApp client:only="react" />
+		</div>
 	</body>
 </html>

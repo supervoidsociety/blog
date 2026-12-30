@@ -24,11 +24,8 @@ function LoginScreen({ configured, database }: { configured: boolean; database: 
 	const params = new URLSearchParams(window.location.search);
 	const error = params.get('error');
 	return (
-		<main className="mx-auto flex min-h-[calc(100vh-57px)] w-full max-w-[600px] flex-col items-center justify-center px-5 py-16 text-center">
-			<p className="text-[40px] font-extrabold leading-none tracking-[-0.04em] text-[#242424]">
-				Hengker
-			</p>
-			<h1 className="mt-6 text-3xl font-bold tracking-tight text-[#242424]">
+		<main className="mx-auto flex min-h-[calc(100vh-180px)] w-full max-w-[600px] flex-col items-center justify-center px-5 py-16 text-center">
+<h1 className="text-3xl font-bold tracking-tight text-[#242424]">
 				Selamat datang kembali.
 			</h1>
 			<p className="mt-3 max-w-sm leading-relaxed text-[#6b6b6b]">
@@ -65,55 +62,6 @@ function LoginScreen({ configured, database }: { configured: boolean; database: 
 				</p>
 			)}
 		</main>
-	);
-}
-
-function CmsNav({ user, active }: { user: CmsUser; active: 'stories' | 'users' }) {
-	const logout = async () => {
-		await fetch('/api/auth/logout', { method: 'POST' });
-		window.location.replace('/admin');
-	};
-	const tabClass = (isActive: boolean) =>
-		`flex min-h-11 items-center border-b px-1 text-sm ${
-			isActive
-				? 'border-[#242424] font-medium text-[#242424]'
-				: 'border-transparent text-[#6b6b6b] hover:text-[#242424]'
-		}`;
-	return (
-		<div className="mx-auto w-full max-w-[880px] px-5">
-			<div className="flex items-center gap-6 border-b border-[#f2f2f2]">
-				<a href="/admin" className={tabClass(active === 'stories')} aria-current={active === 'stories' ? 'page' : undefined}>
-					Cerita
-				</a>
-				{user.role === 'admin' && (
-					<a href="/admin/users" className={tabClass(active === 'users')} aria-current={active === 'users' ? 'page' : undefined}>
-						Pengguna
-					</a>
-				)}
-				<div className="ml-auto flex items-center gap-2 py-1">
-					<img
-						src={user.avatarUrl}
-						alt=""
-						width="28"
-						height="28"
-						className="h-7 w-7 rounded-full object-cover"
-					/>
-					<span className="hidden text-sm text-[#242424] sm:inline">
-						{user.name}
-						<span className="ml-2 rounded-full bg-[#f2f2f2] px-2 py-0.5 text-xs capitalize text-[#6b6b6b]">
-							{user.role}
-						</span>
-					</span>
-					<button
-						type="button"
-						onClick={() => void logout()}
-						className="min-h-11 rounded-full px-3 text-sm text-[#6b6b6b] hover:text-[#242424]"
-					>
-						Keluar
-					</button>
-				</div>
-			</div>
-		</div>
 	);
 }
 
@@ -154,7 +102,7 @@ function Dashboard({ user }: { user: CmsUser }) {
 		return posts.filter((post) => {
 			if (post.status !== filter) return false;
 			if (!needle) return true;
-			return `${post.title} ${post.slug} ${post.description} ${post.tags.join(' ')}`
+			return `${post.title} ${post.excerpt}`
 				.toLowerCase()
 				.includes(needle);
 		});
@@ -178,23 +126,33 @@ function Dashboard({ user }: { user: CmsUser }) {
 
 	return (
 		<>
-			<CmsNav user={user} active="stories" />
-			<main className="mx-auto w-full max-w-[880px] px-5 pb-24">
+			<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
 				<div className="flex flex-wrap items-center justify-between gap-4 pt-8 sm:pt-12">
 					<h1 className="text-4xl font-bold tracking-tight text-[#242424] sm:text-[42px]">Cerita</h1>
 					<a
 						href="/admin/new"
-						className="inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]"
+						className="inline-flex min-h-11 items-center rounded-full bg-[#0b6e4f] px-5 text-sm font-medium text-white hover:bg-[#095c42]"
 					>
 						Tulis cerita
 					</a>
+					<button
+						type="button"
+						onClick={() => {
+							void fetch('/api/auth/logout', { method: 'POST' }).then(() =>
+								window.location.replace('/'),
+							);
+						}}
+						className="min-h-11 rounded-full px-3 text-sm text-[#6b6b6b] hover:text-[#242424] lg:hidden"
+					>
+						Keluar
+					</button>
 				</div>
 				{user.role === 'author' && (
 					<p className="mt-2 text-sm text-[#6b6b6b]">Kamu hanya melihat ceritamu sendiri.</p>
 				)}
 
 				{notice && (
-					<p role="status" aria-live="polite" className="mt-6 rounded-lg bg-[#eef7ee] px-4 py-3 text-sm text-[#156d12]">
+					<p role="status" aria-live="polite" className="mt-6 rounded-lg bg-[#eef7ee] px-4 py-3 text-sm text-[#095c42]">
 						{notice}
 					</p>
 				)}
@@ -238,7 +196,7 @@ function Dashboard({ user }: { user: CmsUser }) {
 							onChange={(event) => setQuery(event.target.value)}
 							placeholder="Cari judul…"
 							autoComplete="off"
-							className="min-h-11 w-48 rounded-full bg-[#f9f9f9] px-4 py-2 text-sm outline-none placeholder:text-[#6b6b6b] focus:ring-2 focus:ring-[#1a8917]"
+							className="min-h-11 w-48 rounded-full bg-[#f9f9f9] px-4 py-2 text-sm outline-none placeholder:text-[#6b6b6b] focus:ring-2 focus:ring-[#0b6e4f]"
 						/>
 					</div>
 				</div>
@@ -262,7 +220,7 @@ function Dashboard({ user }: { user: CmsUser }) {
 						{posts.length === 0 && (
 							<a
 								href="/admin/new"
-								className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]"
+								className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#0b6e4f] px-5 text-sm font-medium text-white hover:bg-[#095c42]"
 							>
 								Tulis cerita pertama
 							</a>
@@ -281,16 +239,15 @@ function Dashboard({ user }: { user: CmsUser }) {
 									>
 										{post.title}
 									</a>
-									{post.description && (
+									{post.excerpt && (
 										<p className="mt-1.5 line-clamp-2 leading-relaxed text-[#6b6b6b]">
-											{post.description}
+											{post.excerpt}
 										</p>
 									)}
 									<p className="mt-2.5 text-[13px] text-[#6b6b6b]">
-										{post.status === 'published' ? 'Terbit' : 'Draf'} · {formatDate(post.pubDate)} ·{' '}
+										{post.status === 'published' ? 'Terbit' : 'Draf'}, {formatDate(post.pubDate)},{' '}
 										{post.readingMinutes} mnt baca
-										{user.role !== 'author' && <> · @{post.authorLogin}</>}
-										{post.tags.length > 0 && <> · {post.tags.join(', ')}</>}
+										{user.role !== 'author' && <>, @{post.authorLogin}</>}
 									</p>
 									<div className="mt-1 flex items-center gap-1 text-sm">
 										<a
@@ -319,9 +276,9 @@ function Dashboard({ user }: { user: CmsUser }) {
 										</button>
 									</div>
 								</div>
-								{post.coverUrl && (
+								{post.imageUrl && (
 									<img
-										src={post.coverUrl}
+										src={post.imageUrl}
 										alt=""
 										width="160"
 										height="107"
@@ -374,7 +331,7 @@ export default function CmsApp() {
 
 	if (!state) {
 		return (
-			<main className="mx-auto max-w-[880px] px-5 py-16 text-[#6b6b6b]" role="status">
+			<main className="mx-auto max-w-[728px] px-5 py-16 text-[#6b6b6b]" role="status">
 				Memuat ruang redaksi…
 			</main>
 		);
@@ -383,26 +340,18 @@ export default function CmsApp() {
 	if (path === '/admin/users') {
 		if (state.user.role !== 'admin') {
 			return (
-				<>
-					<CmsNav user={state.user} active="stories" />
-					<main className="mx-auto max-w-[880px] px-5 py-16">
+				<main className="mx-auto max-w-[728px] px-5 py-16">
 						<h1 className="text-3xl font-bold tracking-tight text-[#242424]">Khusus admin</h1>
 						<p className="mt-3 text-[#6b6b6b]">
 							Halaman pengguna hanya bisa dibuka admin. Peranmu saat ini {state.user.role}.
 						</p>
-						<a href="/admin" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]">
+						<a href="/admin" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#0b6e4f] px-5 text-sm font-medium text-white hover:bg-[#095c42]">
 							Kembali ke Cerita
 						</a>
-					</main>
-				</>
+				</main>
 			);
 		}
-		return (
-			<>
-				<CmsNav user={state.user} active="users" />
-				<UsersPage currentUser={state.user} />
-			</>
-		);
+		return <UsersPage currentUser={state.user} />;
 	}
 	if (path === '/admin/new') return <ArticleEditor initial={null} user={state.user} />;
 	if (editMatch) {
@@ -413,7 +362,7 @@ export default function CmsApp() {
 						Artikel tidak bisa dibuka
 					</h1>
 					<p className="mt-3 text-[#6b6b6b]">{loadError}</p>
-					<a href="/admin" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]">
+					<a href="/admin" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#0b6e4f] px-5 text-sm font-medium text-white hover:bg-[#095c42]">
 						Kembali ke Cerita
 					</a>
 				</main>
@@ -421,7 +370,7 @@ export default function CmsApp() {
 		}
 		if (article === undefined) {
 			return (
-				<main className="mx-auto max-w-[880px] px-5 py-16 text-[#6b6b6b]" role="status">
+				<main className="mx-auto max-w-[728px] px-5 py-16 text-[#6b6b6b]" role="status">
 					Memuat editor…
 				</main>
 			);

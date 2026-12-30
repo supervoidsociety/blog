@@ -27,10 +27,7 @@ export const POST: APIRoute = async ({ request }) => {
 	try {
 		const post = await createPost(validated.input, auth.user.login);
 		return jsonResponse({ post }, 201);
-	} catch (error) {
-		if (error instanceof Error && /unique/i.test(error.message)) {
-			return jsonResponse({ error: `Slug “${validated.input.slug}” sudah dipakai artikel lain.` }, 409);
-		}
+	} catch {
 		return jsonResponse({ error: 'Artikel gagal disimpan. Coba lagi.' }, 500);
 	}
 };

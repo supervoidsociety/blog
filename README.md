@@ -10,17 +10,21 @@ Blog for [blog.hengker.tech](https://blog.hengker.tech) with a built-in CMS at
   Publishing, editing, and deleting in the CMS takes effect immediately,
   with no rebuild or redeploy. Schema: `migrations/` (applied automatically on cold start, see `ensureSchema` in `src/lib/cms.ts`).
 - **Editor: TipTap** (`src/components/cms/ArticleEditor.tsx`) with headings,
-  quotes, lists, code blocks, links, and images by URL. Drafts and scheduled
-  publication dates are supported.
+  quotes, lists, code blocks, links, and images by URL. An article is just
+  a title and content — no categories/tags, description, cover, slug, or
+  date to fill in. The slug, publish date, feed excerpt, and thumbnail
+  (first image in the content) are all derived automatically. Drafts are
+  supported.
 - **Login: GitHub OAuth** (`src/pages/api/auth/`). Who may enter lives in the
   D1 `users` table, managed in the CMS at `/admin/users` with three roles:
   admin (everything, including user management), editor (all articles), and
   author (own articles only). Sessions are HMAC-signed, HttpOnly cookies that
   only carry the login; role and status are re-read from D1 on every request,
   so revoking access takes effect immediately.
-- **Design: Medium-like**, white `#FFFFFF` background, green `#1A8917` accent,
-  Inter for UI/headlines, Source Serif 4 for article text, 680px reading
-  column. Skills vendored in `.claude/skills/`.
+- **Design: clean reading layout with its own identity** — white `#FFFFFF`
+  background, deep green `#0B6E4F` accent with an amber wordmark dot,
+  lowercase `hengker.` wordmark, Inter for UI/headlines, Source Serif 4 for
+  article text, 680px reading column. Skills vendored in `.claude/skills/`.
 
 The original template posts in `src/content/blog/` were migrated into D1 with
 `scripts/seed-from-markdown.mjs` (output: `migrations/0002_seed_posts.sql`) and

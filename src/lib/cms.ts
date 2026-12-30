@@ -59,7 +59,10 @@ export interface Post {
 	id: string;
 	slug: string;
 	title: string;
-	description: string;
+	/** Derived from the content, never entered by hand. */
+	excerpt: string;
+	/** First image inside the content, or '' when there is none. */
+	imageUrl: string;
 	contentHtml: string;
 	contentJson: string | null;
 	status: PostStatus;
@@ -67,8 +70,6 @@ export interface Post {
 	createdAt: string;
 	updatedAt: string;
 	authorLogin: string;
-	coverUrl: string;
-	tags: string[];
 	readingMinutes: number;
 }
 
@@ -76,7 +77,6 @@ interface PostRow {
 	id: string;
 	slug: string;
 	title: string;
-	description: string;
 	content_html: string;
 	content_json: string | null;
 	status: PostStatus;
@@ -84,32 +84,64 @@ interface PostRow {
 	created_at: string;
 	updated_at: string;
 	author_login: string;
-	cover_url: string | null;
-	tags: string | null;
+	// Legacy columns (description, cover_url, tags) may still exist in the
+	// database; they are intentionally not read. Articles are title +
+	// content only - everything else is derived from the content.
+}
+
+function decodeEntities(text: string): string {
+	return text
+		.replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
+			String.fromCodePoint(Number.parseInt(hex, 16)),
+		)
+		.replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number(dec)))
+		.replace(/&nbsp;/gi, ' ')
+		.replace(/&quot;/gi, '"')
+		.replace(/&#39;|&apos;/gi, "'")
+		.replace(/&lt;/gi, '<')
+		.replace(/&gt;/gi, '>')
+		.replace(/&amp;/gi, '&');
+}
+
+/** Plain text of an article body, for excerpts and search. */
+export function contentText(contentHtml: string): string {
+	return decodeEntities(
+		contentHtml
+			.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+			.replace(/<\/(p|h2|h3|h4|li|blockquote|pre|hr)>|<br\s*\/?>/gi, ' ')
+			.replace(/<[^>]*>/g, ' '),
+	)
+		.replace(/\s+/g, ' ')
+		.trim();
 }
 
 export function readingMinutes(contentHtml: string): number {
-	const text = contentHtml.replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ');
-	const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+	const text = contentText(contentHtml);
+	const words = text ? text.split(/\s+/).length : 0;
 	return Math.max(1, Math.round(words / 200));
 }
 
-export function parseTags(raw: string | null | undefined): string[] {
-	if (!raw) return [];
-	try {
-		const parsed = JSON.parse(raw) as unknown;
-		if (Array.isArray(parsed)) return parsed.filter((t): t is string => typeof t === 'string');
-	} catch {
-		/* fall through to comma list */
-	}
-	return raw.split(',').map((t) => t.trim()).filter(Boolean);
+/** Feed/SEO subtitle, derived from the first words of the content. */
+export function excerptOf(contentHtml: string, maxLength = 180): string {
+	const text = contentText(contentHtml);
+	if (text.length <= maxLength) return text;
+	const cut = text.slice(0, maxLength);
+	const lastSpace = cut.lastIndexOf(' ');
+	return `${(lastSpace > maxLength * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+}
+
+/** First image inside the content; used as feed thumbnail and og:image. */
+export function firstImageOf(contentHtml: string): string {
+	const match = contentHtml.match(/<img\b[^>]*\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+	return decodeEntities(match?.[1] ?? match?.[2] ?? '');
 }
 
 const rowToPost = (row: PostRow): Post => ({
 	id: row.id,
 	slug: row.slug,
 	title: row.title,
-	description: row.description,
+	excerpt: excerptOf(row.content_html),
+	imageUrl: firstImageOf(row.content_html),
 	contentHtml: row.content_html,
 	contentJson: row.content_json,
 	status: row.status,
@@ -117,8 +149,6 @@ const rowToPost = (row: PostRow): Post => ({
 	createdAt: row.created_at,
 	updatedAt: row.updated_at,
 	authorLogin: row.author_login,
-	coverUrl: row.cover_url ?? '',
-	tags: parseTags(row.tags),
 	readingMinutes: readingMinutes(row.content_html),
 });
 
@@ -134,9 +164,7 @@ CREATE TABLE IF NOT EXISTS posts (
 	pub_date TEXT NOT NULL,
 	created_at TEXT NOT NULL,
 	updated_at TEXT NOT NULL,
-	author_login TEXT NOT NULL DEFAULT '',
-	cover_url TEXT NOT NULL DEFAULT '',
-	tags TEXT NOT NULL DEFAULT '[]'
+	author_login TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS posts_status_pub_date_idx
 	ON posts (status, pub_date DESC);
@@ -164,17 +192,6 @@ async function ensureSchema(db: D1Database): Promise<void> {
 	if (!schemaReady) {
 		schemaReady = (async () => {
 			await db.exec(SCHEMA_SQL.replace(/\n/g, ' '));
-			// Columns added after the first release: add them to existing tables.
-			const columns = await db
-				.prepare('PRAGMA table_info(posts)')
-				.all<{ name: string }>();
-			const names = new Set((columns.results ?? []).map((c) => c.name));
-			if (!names.has('cover_url')) {
-				await db.exec("ALTER TABLE posts ADD COLUMN cover_url TEXT NOT NULL DEFAULT ''");
-			}
-			if (!names.has('tags')) {
-				await db.exec("ALTER TABLE posts ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'");
-			}
 			// Seed the first admin only when nobody exists yet, so removing a
 			// user later never resurrects them on the next cold start.
 			const count = await db
@@ -247,25 +264,10 @@ export async function searchPublishedPosts(term: string): Promise<Post[]> {
 	const needle = term.trim().toLowerCase();
 	if (!needle) return posts;
 	return posts.filter((post) =>
-		`${post.title} ${post.description} ${post.tags.join(' ')} ${post.authorLogin}`
+		`${post.title} ${post.excerpt} ${post.authorLogin} ${contentText(post.contentHtml)}`
 			.toLowerCase()
 			.includes(needle),
 	);
-}
-
-export async function listPostsByTag(tag: string): Promise<Post[]> {
-	const posts = await listPublishedPosts();
-	return posts.filter((post) => post.tags.includes(tag));
-}
-
-export function allTags(posts: Post[]): { tag: string; count: number }[] {
-	const counts = new Map<string, number>();
-	for (const post of posts) {
-		for (const tag of post.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-	}
-	return [...counts.entries()]
-		.map(([tag, count]) => ({ tag, count }))
-		.sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 }
 
 export async function getPublishedPostBySlug(slug: string): Promise<Post | null> {
@@ -291,16 +293,28 @@ export async function getPostById(id: string): Promise<Post | null> {
 	return rows[0] ? rowToPost(rows[0]) : null;
 }
 
+/** What the editor sends: title + content (+ status). Nothing else. */
 export interface PostInput {
-	slug: string;
 	title: string;
-	description: string;
 	contentHtml: string;
 	contentJson: string | null;
 	status: PostStatus;
-	pubDate: string;
-	coverUrl: string;
-	tags: string[];
+}
+
+async function uniqueSlug(db: D1Database, title: string): Promise<string> {
+	const base = slugify(title) || 'artikel';
+	const rows = await query<{ slug: string }>(
+		db,
+		'SELECT slug FROM posts WHERE slug = ? OR slug LIKE ?',
+		base,
+		`${base}-%`,
+	);
+	const taken = new Set(rows.map((r) => r.slug));
+	if (!taken.has(base)) return base;
+	for (let n = 2; ; n += 1) {
+		const candidate = `${base}-${n}`;
+		if (!taken.has(candidate)) return candidate;
+	}
 }
 
 export async function createPost(input: PostInput, authorLogin: string): Promise<Post> {
@@ -308,64 +322,62 @@ export async function createPost(input: PostInput, authorLogin: string): Promise
 	if (!db) throw new Error('Database belum terhubung.');
 	await ensureSchema(db);
 	const now = new Date().toISOString();
-	const post: Post = {
-		id: crypto.randomUUID(),
-		...input,
-		createdAt: now,
-		updatedAt: now,
-		authorLogin,
-		readingMinutes: readingMinutes(input.contentHtml),
-	};
-	await db
-		.prepare(
-			`INSERT INTO posts
-			 (id, slug, title, description, content_html, content_json, status, pub_date, created_at, updated_at, author_login, cover_url, tags)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		)
-		.bind(
-			post.id,
-			post.slug,
-			post.title,
-			post.description,
-			post.contentHtml,
-			post.contentJson,
-			post.status,
-			post.pubDate,
-			post.createdAt,
-			post.updatedAt,
-			post.authorLogin,
-			post.coverUrl,
-			JSON.stringify(post.tags),
-		)
-		.run();
-	return post;
+	// Slug is derived from the title and made unique; retry a few times in
+	// case two posts with the same title land at the same moment.
+	for (let attempt = 0; attempt < 5; attempt += 1) {
+		const slug = await uniqueSlug(db, input.title);
+		try {
+			const id = crypto.randomUUID();
+			await db
+				.prepare(
+					`INSERT INTO posts
+					 (id, slug, title, content_html, content_json, status, pub_date, created_at, updated_at, author_login)
+					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				)
+				.bind(
+					id,
+					slug,
+					input.title,
+					input.contentHtml,
+					input.contentJson,
+					input.status,
+					now,
+					now,
+					now,
+					authorLogin,
+				)
+				.run();
+			const post = await getPostById(id);
+			if (!post) throw new Error('Artikel gagal disimpan.');
+			return post;
+		} catch (error) {
+			if (attempt < 4 && error instanceof Error && /unique/i.test(error.message)) continue;
+			throw error;
+		}
+	}
+	throw new Error('Artikel gagal disimpan.');
 }
 
-export async function updatePost(id: string, input: PostInput): Promise<Post | null> {
+export async function updatePost(
+	id: string,
+	input: PostInput,
+	existing: Post,
+): Promise<Post | null> {
 	const db = getDb();
 	if (!db) throw new Error('Database belum terhubung.');
 	await ensureSchema(db);
 	const now = new Date().toISOString();
+	// Slug never changes on edit, so existing URLs keep working. The publish
+	// date is set when a draft is published and preserved after that.
+	const pubDate =
+		existing.status === 'draft' && input.status === 'published' ? now : existing.pubDate;
 	const result = await db
 		.prepare(
-			`UPDATE posts SET slug = ?, title = ?, description = ?, content_html = ?,
-			 content_json = ?, status = ?, pub_date = ?, updated_at = ?,
-			 cover_url = ?, tags = ?
+			`UPDATE posts SET title = ?, content_html = ?, content_json = ?,
+			 status = ?, pub_date = ?, updated_at = ?
 			 WHERE id = ?`,
 		)
-		.bind(
-			input.slug,
-			input.title,
-			input.description,
-			input.contentHtml,
-			input.contentJson,
-			input.status,
-			input.pubDate,
-			now,
-			input.coverUrl,
-			JSON.stringify(input.tags),
-			id,
-		)
+		.bind(input.title, input.contentHtml, input.contentJson, input.status, pubDate, now, id)
 		.run();
 	if (!result.meta.changes) return null;
 	return getPostById(id);
@@ -467,13 +479,6 @@ export function validatePostInput(body: unknown): { input: PostInput } | { error
 	if (!title) return { error: 'Judul wajib diisi.' };
 	if (title.length > 200) return { error: 'Judul maksimal 200 karakter.' };
 
-	const rawSlug = typeof data.slug === 'string' && data.slug.trim() ? data.slug : title;
-	const slug = slugify(rawSlug);
-	if (!slug) return { error: 'Slug tidak valid. Isi slug dengan huruf atau angka.' };
-
-	const description = typeof data.description === 'string' ? data.description.trim() : '';
-	if (description.length > 500) return { error: 'Deskripsi maksimal 500 karakter.' };
-
 	const contentHtml = typeof data.contentHtml === 'string' ? data.contentHtml : '';
 	if (contentHtml.length > 500_000) return { error: 'Isi artikel terlalu panjang.' };
 
@@ -484,51 +489,15 @@ export function validatePostInput(body: unknown): { input: PostInput } | { error
 
 	const status: PostStatus = data.status === 'published' ? 'published' : 'draft';
 
-	let pubDate = new Date().toISOString();
-	if (typeof data.pubDate === 'string' && data.pubDate) {
-		const parsed = new Date(data.pubDate);
-		if (Number.isNaN(parsed.getTime())) return { error: 'Tanggal terbit tidak valid.' };
-		pubDate = parsed.toISOString();
-	}
-
-	let coverUrl = '';
-	if (typeof data.coverUrl === 'string' && data.coverUrl.trim()) {
-		const safe = safeUrl(data.coverUrl.trim());
-		if (!safe || !/^https?:\/\//i.test(safe)) {
-			return { error: 'URL gambar sampul harus berupa tautan http(s) yang valid.' };
-		}
-		coverUrl = safe;
-	}
-
-	const rawTags = Array.isArray(data.tags)
-		? data.tags
-		: typeof data.tags === 'string'
-			? data.tags.split(',')
-			: [];
-	const tags = [
-		...new Set(
-			rawTags
-				.filter((t): t is string => typeof t === 'string')
-				.map((t) => slugify(t))
-				.filter(Boolean),
-		),
-	].slice(0, 5);
-
 	return {
 		input: {
-			slug,
 			title,
-			description,
 			contentHtml: sanitizeHtml(contentHtml),
 			contentJson,
 			status,
-			pubDate,
-			coverUrl,
-			tags,
 		},
 	};
 }
-
 
 // ---------------------------------------------------------------- users ---
 

@@ -33,12 +33,38 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
 
 Use the skills vendored in `.claude/skills/` for UI work
 (`frontend-design`, `web-design-guidelines`, `react-best-practices`,
-`webapp-testing`). The established direction is Medium-like, chosen by Mark
-on 2026-12-31: white `#FFFFFF`, text `#242424`, secondary `#6B6B6B`,
-hairlines `#F2F2F2`/`#E6E6E6`, green accent `#1A8917` (hover `#156D12`),
-Inter for UI and headlines, Source Serif 4 for article body (~20px/1.6),
-680px reading column, pill buttons, grey `#F2F2F2` topic chips, near-zero
-shadows. Fully responsive (360px up), touch targets at least 44px.
+`webapp-testing`). The established direction is a clean Medium-comfortable
+reading experience with Hengker's own identity (Mark, 2026-12-31: not an
+exact Medium clone): white `#FFFFFF`, text `#242424`, secondary `#6B6B6B`,
+hairlines `#F2F2F2`/`#E6E6E6`, deep green accent `#0B6E4F` (hover
+`#095C42`), amber `#E8A33D` sparingly (wordmark dot), lowercase `hengker.`
+wordmark, Inter for UI and headlines, Source Serif 4 for article body
+(~20px/1.6), 680px reading column, pill buttons, near-zero shadows.
+Fully responsive (360px up), touch targets at least 44px.
+
+One app shell everywhere (public + CMS), navigation in exactly one place:
+slim fixed top navbar (wordmark, search, Tulis, avatar/Masuk), left sidebar
+navigation on desktop (Beranda, Cari, Tulis, Tentang, plus Cerita and
+Pengguna for signed-in users), bottom navigation bar below lg. No stacked
+or duplicated navigation, no right-hand widget sidebar, no page-level tab
+bars duplicating the shell. Each page does one thing: home is just the
+feed, an article is just the article, search is its own page, Stories is
+just the list, Users is just user management, the editor is just writing.
+
+No AI-design slop: no decorative arrows (→ ↗ ← chevrons, "read more"
+suffixes, arrow icons in buttons/links/nav), no gradient washes, no emoji
+as UI icons, no tracked-out ALL-CAPS eyebrow labels, no numbered 01/02/03
+markers, no decorative separator-joined meta strings. Links and buttons
+are plain text or a genuinely functional icon (search, edit). Keep it
+plain and functional.
+
+Articles are **title + content only**. No categories/tags, no description,
+cover, slug, or date fields anywhere in the UI or API: the slug is derived
+from the title on create (unique-ified, never changed on edit), the publish
+date is set when a draft is published, the feed/SEO excerpt is derived from
+the content text, and the thumbnail/og:image is the first image inside the
+content. Legacy `description`/`cover_url`/`tags` DB columns may still exist;
+app code must not read or write them.
 
 ## Documentation
 

@@ -13,8 +13,8 @@ const users = await getUsersByLogin();
 const author = users.get(post.authorLogin.toLowerCase()) ?? null;
 const others = (await listPublishedPosts()).filter((p) => p.id !== post.id);
 const related = [
-	...others.filter((p) => p.tags.some((tag) => post.tags.includes(tag))),
-	...others.filter((p) => !p.tags.some((tag) => post.tags.includes(tag))),
+	...others.filter((p) => p.authorLogin.toLowerCase() === post.authorLogin.toLowerCase()),
+	...others.filter((p) => p.authorLogin.toLowerCase() !== post.authorLogin.toLowerCase()),
 ]
 	.slice(0, 3)
 	.map((p) => ({ post: p, author: users.get(p.authorLogin.toLowerCase()) ?? null }));

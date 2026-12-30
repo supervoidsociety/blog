@@ -1,26 +1,77 @@
 ---
 import { getSessionUser } from '../lib/auth';
 
-const path = Astro.url.pathname;
+// One app shell for the whole site (public + CMS):
+// slim top navbar, left sidebar navigation on desktop, bottom navigation
+// bar below lg. Pages themselves do one thing; navigation lives here only.
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const user = await getSessionUser(Astro.request).catch(() => null);
-const avatarUrl = user?.avatarUrl ?? 'https://github.com/supervoidsociety.png';
-const avatarAlt = user ? `Profil ${user.name}` : 'Masuk ke ruang redaksi';
+
+const icons = {
+	home: '<path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+	search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+	pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+	user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>',
+	stories: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 4.5Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+	users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.1"/><path d="M17.8 14.9c2.2.7 3.7 2.5 3.7 5.1"/>',
+};
+
+interface NavItem {
+	href: string;
+	label: string;
+	icon: keyof typeof icons;
+	active: boolean;
+}
+
+const items: NavItem[] = [
+	{ href: '/', label: 'Beranda', icon: 'home', active: path === '/' || path === '/blog' },
+	{ href: '/search', label: 'Cari', icon: 'search', active: path === '/search' },
+	{
+		href: '/admin/new',
+		label: 'Tulis',
+		icon: 'pen',
+		active: path === '/admin/new' || path.startsWith('/admin/edit'),
+	},
+	{ href: '/about', label: 'Tentang', icon: 'user', active: path === '/about' },
+];
+if (user) {
+	items.push({
+		href: '/admin',
+		label: 'Cerita',
+		icon: 'stories',
+		active: path === '/admin',
+	});
+	if (user.role === 'admin') {
+		items.push({
+			href: '/admin/users',
+			label: 'Pengguna',
+			icon: 'users',
+			active: path === '/admin/users',
+		});
+	}
+}
+
+// Bottom bar keeps the five most useful destinations.
+const bottomItems = user
+	? items.filter((item) => item.label !== 'Tentang')
+	: items;
 ---
 
 <a href="#konten" class="skip-link">Lewati ke konten</a>
-<header class="sticky top-0 z-40 border-b border-[#f2f2f2] bg-white/95 backdrop-blur">
-	<div class="mx-auto flex h-[57px] w-full max-w-[1192px] items-center gap-4 px-5 lg:px-6">
+
+<header class="fixed inset-x-0 top-0 z-40 border-b border-[#f2f2f2] bg-white/95 backdrop-blur">
+	<div class="flex h-14 items-center gap-4 px-4 sm:px-5">
 		<a
 			href="/"
-			class="shrink-0 text-[28px] font-extrabold leading-none tracking-[-0.04em] text-[#242424]"
+			class="shrink-0 text-[26px] font-extrabold lowercase leading-none tracking-[-0.04em] text-[#242424]"
 			aria-label="Hengker Blog, beranda"
 		>
-			Hengker
+			hengker<span class="text-[#e8a33d]" aria-hidden="true">.</span>
 		</a>
 
-		<form action="/search" method="get" role="search" class="hidden min-w-0 sm:block">
+		<form action="/search" method="get" role="search" class="hidden min-w-0 md:block">
 			<label class="sr-only" for="site-search">Cari artikel</label>
-			<div class="flex h-10 items-center gap-2 rounded-full bg-[#f9f9f9] px-3.5 focus-within:ring-2 focus-within:ring-[#1a8917]">
+			<div class="flex h-10 items-center gap-2 rounded-full bg-[#f9f9f9] px-3.5 focus-within:ring-2 focus-within:ring-[#0b6e4f]">
 				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="2" aria-hidden="true" class="shrink-0">
 					<circle cx="11" cy="11" r="7"></circle>
 					<path d="m20 20-3.5-3.5"></path>
@@ -36,27 +87,10 @@ const avatarAlt = user ? `Profil ${user.name}` : 'Masuk ke ruang redaksi';
 			</div>
 		</form>
 
-		<nav aria-label="Navigasi utama" class="ml-auto flex items-center gap-1 sm:gap-2">
-			<a
-				href="/search"
-				aria-label="Cari artikel"
-				class="flex h-11 w-11 items-center justify-center rounded-full text-[#6b6b6b] hover:text-[#242424] sm:hidden"
-			>
-				<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-					<circle cx="11" cy="11" r="7"></circle>
-					<path d="m20 20-3.5-3.5"></path>
-				</svg>
-			</a>
-			<a
-				href="/about"
-				aria-current={path === '/about' ? 'page' : undefined}
-				class="hidden h-11 items-center rounded-full px-3 text-sm text-[#6b6b6b] hover:text-[#242424] md:flex"
-			>
-				Tentang
-			</a>
+		<div class="ml-auto flex items-center gap-1 sm:gap-2">
 			<a
 				href="/admin/new"
-				class="flex h-11 items-center gap-1.5 rounded-full px-3 text-sm text-[#6b6b6b] hover:text-[#242424]"
+				class="flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-[#6b6b6b] hover:text-[#242424]"
 			>
 				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
 					<path d="M12 20h9"></path>
@@ -64,15 +98,141 @@ const avatarAlt = user ? `Profil ${user.name}` : 'Masuk ke ruang redaksi';
 				</svg>
 				<span class="hidden sm:inline">Tulis</span>
 			</a>
-			<a href="/admin" aria-label={avatarAlt} class="ml-1 flex h-11 w-11 items-center justify-center">
-				<img
-					src={avatarUrl}
-					alt=""
-					width="32"
-					height="32"
-					class="h-8 w-8 rounded-full object-cover ring-1 ring-[#e6e6e6]"
-				/>
-			</a>
-		</nav>
+			{
+				user ? (
+					<a
+						href="/admin"
+						aria-label={`Ruang redaksi ${user.name}`}
+						class="flex h-11 w-11 items-center justify-center"
+					>
+						<img
+							src={user.avatarUrl}
+							alt=""
+							width="32"
+							height="32"
+							class="h-8 w-8 rounded-full object-cover ring-1 ring-[#e6e6e6]"
+						/>
+					</a>
+				) : (
+					<a
+						href="/admin"
+						class="flex min-h-11 items-center rounded-full bg-[#0b6e4f] px-4 text-sm font-medium text-white hover:bg-[#095c42]"
+					>
+						Masuk
+					</a>
+				)
+			}
+		</div>
 	</div>
 </header>
+
+<aside class="fixed bottom-0 left-0 top-14 z-30 hidden w-60 flex-col border-r border-[#f2f2f2] bg-white lg:flex">
+	<nav aria-label="Navigasi utama" class="flex flex-col gap-1 px-3 pt-4">
+		{
+			items.map((item) => (
+				<a
+					href={item.href}
+					aria-current={item.active ? 'page' : undefined}
+					class:list={[
+						'flex min-h-11 items-center gap-3 rounded-full px-3.5 text-[15px]',
+						item.active
+							? 'bg-[#eef5f1] font-semibold text-[#0b6e4f]'
+							: 'text-[#242424] hover:bg-[#f9f9f9]',
+					]}
+				>
+					<svg
+						width="22"
+						height="22"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width={item.active ? '2.2' : '1.8'}
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						class="shrink-0"
+						set:html={icons[item.icon]}
+					/>
+					{item.label}
+				</a>
+			))
+		}
+	</nav>
+
+	<div class="mt-auto border-t border-[#f2f2f2] px-5 py-4">
+		{
+			user ? (
+				<div class="flex items-center gap-3">
+					<img
+						src={user.avatarUrl}
+						alt=""
+						width="36"
+						height="36"
+						class="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[#e6e6e6]"
+					/>
+					<div class="min-w-0 flex-1 leading-tight">
+						<p class="truncate text-sm font-medium text-[#242424]">{user.name}</p>
+						<p class="text-[13px] capitalize text-[#6b6b6b]">
+							{user.role}
+							<button
+								type="button"
+								data-logout
+								class="ml-2 min-h-11 rounded-full font-normal normal-case text-[#6b6b6b] hover:text-[#242424]"
+							>
+								Keluar
+							</button>
+						</p>
+					</div>
+				</div>
+			) : (
+				<p class="text-sm leading-relaxed text-[#6b6b6b]">
+					Ruang menulis hengker.tech. Masuk untuk menulis dan mengelola cerita.
+				</p>
+			)
+		}
+	</div>
+</aside>
+
+<nav
+	aria-label="Navigasi utama"
+	class="fixed inset-x-0 bottom-0 z-40 border-t border-[#f2f2f2] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+>
+	<div class="mx-auto flex max-w-lg items-stretch">
+		{
+			bottomItems.map((item) => (
+				<a
+					href={item.href}
+					aria-current={item.active ? 'page' : undefined}
+					class:list={[
+						'flex min-h-[60px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px]',
+						item.active ? 'font-semibold text-[#0b6e4f]' : 'text-[#6b6b6b]',
+					]}
+				>
+					<svg
+						width="23"
+						height="23"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width={item.active ? '2.2' : '1.8'}
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						set:html={icons[item.icon]}
+					/>
+					{item.label}
+				</a>
+			))
+		}
+	</div>
+</nav>
+
+<script is:inline>
+	document.querySelectorAll('[data-logout]').forEach(function (button) {
+		button.addEventListener('click', function () {
+			fetch('/api/auth/logout', { method: 'POST' }).then(function () {
+				window.location.replace('/');
+			});
+		});
+	});
+</script>

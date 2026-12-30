@@ -118,7 +118,7 @@ function UserRow({
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-3">
 				<img
 					src={user.avatarUrl}
-					alt={`Foto ${user.name}`}
+					alt=""
 					width="44"
 					height="44"
 					loading="lazy"
@@ -130,7 +130,7 @@ function UserRow({
 						{isSelf && <span className="ml-2 text-sm font-normal text-[#6b6b6b]">(kamu)</span>}
 					</p>
 					<p className="truncate text-sm text-[#6b6b6b]">
-						@{user.login} · login terakhir {formatDate(user.lastLoginAt)}
+						@{user.login}, login terakhir {formatDate(user.lastLoginAt)}
 					</p>
 				</div>
 				<span className="rounded-full bg-[#f2f2f2] px-3 py-1 text-[13px] font-medium text-[#242424]">
@@ -139,7 +139,7 @@ function UserRow({
 				<span
 					className={`rounded-full px-3 py-1 text-[13px] font-medium ${
 						user.status === 'active'
-							? 'bg-[#eef7ee] text-[#156d12]'
+							? 'bg-[#eef7ee] text-[#095c42]'
 							: user.status === 'invited'
 								? 'bg-[#fdf6e3] text-[#8a6d00]'
 								: 'bg-[#f2f2f2] text-[#6b6b6b]'
@@ -255,7 +255,7 @@ function UserRow({
 							type="button"
 							disabled={busy}
 							onClick={() => void saveEdit()}
-							className="min-h-11 rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12] disabled:opacity-50"
+							className="min-h-11 rounded-full bg-[#0b6e4f] px-5 text-sm font-medium text-white hover:bg-[#095c42] disabled:opacity-50"
 						>
 							{busy ? 'Menyimpan…' : 'Simpan'}
 						</button>
@@ -320,7 +320,7 @@ export default function UsersPage({ currentUser }: { currentUser: CmsUser }) {
 	};
 
 	return (
-		<main className="mx-auto w-full max-w-[880px] px-5 pb-24">
+		<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
 			<h1 className="pt-8 text-4xl font-bold tracking-tight text-[#242424] sm:pt-12 sm:text-[42px]">
 				Pengguna
 			</h1>
@@ -330,7 +330,7 @@ export default function UsersPage({ currentUser }: { currentUser: CmsUser }) {
 			</p>
 
 			{notice && (
-				<p role="status" aria-live="polite" className="mt-6 rounded-lg bg-[#eef7ee] px-4 py-3 text-sm text-[#156d12]">
+				<p role="status" aria-live="polite" className="mt-6 rounded-lg bg-[#eef7ee] px-4 py-3 text-sm text-[#095c42]">
 					{notice}
 				</p>
 			)}
@@ -382,7 +382,7 @@ export default function UsersPage({ currentUser }: { currentUser: CmsUser }) {
 						type="button"
 						disabled={adding || !login.trim()}
 						onClick={() => void addUser()}
-						className="min-h-11 shrink-0 rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12] disabled:opacity-50"
+						className="min-h-11 shrink-0 rounded-full bg-[#0b6e4f] px-5 text-sm font-medium text-white hover:bg-[#095c42] disabled:opacity-50"
 					>
 						{adding ? 'Memeriksa GitHub…' : 'Tambah'}
 					</button>

@@ -39,13 +39,10 @@ export const PUT: APIRoute = async ({ request, params }) => {
 	if ('error' in validated) return jsonResponse({ error: validated.error }, 400);
 
 	try {
-		const post = await updatePost(loaded.post.id, validated.input);
+		const post = await updatePost(loaded.post.id, validated.input, loaded.post);
 		if (!post) return jsonResponse({ error: 'Artikel tidak ditemukan.' }, 404);
 		return jsonResponse({ post });
-	} catch (error) {
-		if (error instanceof Error && /unique/i.test(error.message)) {
-			return jsonResponse({ error: `Slug “${validated.input.slug}” sudah dipakai artikel lain.` }, 409);
-		}
+	} catch {
 		return jsonResponse({ error: 'Artikel gagal disimpan. Coba lagi.' }, 500);
 	}
 };
