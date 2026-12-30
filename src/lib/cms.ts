@@ -90,11 +90,13 @@ interface PostRow {
 }
 
 function decodeEntities(text: string): string {
+	const fromCode = (code: number) =>
+		code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
 	return text
 		.replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
-			String.fromCodePoint(Number.parseInt(hex, 16)),
+			fromCode(Number.parseInt(hex, 16)),
 		)
-		.replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number(dec)))
+		.replace(/&#(\d+);/g, (_, dec: string) => fromCode(Number(dec)))
 		.replace(/&nbsp;/gi, ' ')
 		.replace(/&quot;/gi, '"')
 		.replace(/&#39;|&apos;/gi, "'")
@@ -238,7 +240,8 @@ export async function listPublishedPosts(): Promise<Post[]> {
 			new Date().toISOString(),
 		);
 		return rows.map(rowToPost);
-	} catch {
+	} catch (error) {
+		console.error('listPublishedPosts failed', error);
 		return [];
 	}
 }
@@ -281,7 +284,8 @@ export async function getPublishedPostBySlug(slug: string): Promise<Post | null>
 			new Date().toISOString(),
 		);
 		return rows[0] ? rowToPost(rows[0]) : null;
-	} catch {
+	} catch (error) {
+		console.error('getPublishedPostBySlug failed', error);
 		return null;
 	}
 }
