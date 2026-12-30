@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import ArticleEditor, { type Article, type CmsUser } from './ArticleEditor';
 import UsersPage from './UsersPage';
+import SettingsPage from './SettingsPage';
 
 const ERROR_MESSAGES: Record<string, string> = {
 	'belum-dikonfigurasi':
@@ -135,17 +136,6 @@ function Dashboard({ user }: { user: CmsUser }) {
 					>
 						Tulis cerita
 					</a>
-					<button
-						type="button"
-						onClick={() => {
-							void fetch('/api/auth/logout', { method: 'POST' }).then(() =>
-								window.location.replace('/'),
-							);
-						}}
-						className="min-h-11 rounded-full px-3 text-sm text-[#6b6b6b] hover:text-[#242424] lg:hidden"
-					>
-						Keluar
-					</button>
 				</div>
 				{user.role === 'author' && (
 					<p className="mt-2 text-sm text-[#6b6b6b]">Kamu hanya melihat ceritamu sendiri.</p>
@@ -196,7 +186,7 @@ function Dashboard({ user }: { user: CmsUser }) {
 							onChange={(event) => setQuery(event.target.value)}
 							placeholder="Cari judul…"
 							autoComplete="off"
-							className="min-h-11 w-48 rounded-full bg-[#f9f9f9] px-4 py-2 text-sm outline-none placeholder:text-[#6b6b6b] focus:ring-2 focus:ring-[#1a8917]"
+							className="min-h-11 w-48 rounded-full bg-[#f9f9f9] px-4 py-2 text-sm outline-none placeholder:text-[#6b6b6b]"
 						/>
 					</div>
 				</div>
@@ -353,6 +343,7 @@ export default function CmsApp() {
 		}
 		return <UsersPage currentUser={state.user} />;
 	}
+	if (path === '/admin/settings') return <SettingsPage currentUser={state.user} />;
 	if (path === '/admin/new') return <ArticleEditor initial={null} user={state.user} />;
 	if (editMatch) {
 		if (loadError) {

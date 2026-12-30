@@ -1,6 +1,5 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
-import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import StoryRow from '../components/StoryRow.astro';
 import { formatDateShortId, type BlogUser, type Post } from '../lib/cms';
@@ -157,7 +156,6 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 				)
 			}
 		</main>
-		<Footer />
 		<script is:inline>
 			(function () {
 				var bar = document.getElementById('reading-progress');

@@ -1,6 +1,5 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
-import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import StoryRow from '../components/StoryRow.astro';
 import { getUsersByLogin, searchPublishedPosts } from '../lib/cms';
@@ -34,7 +33,7 @@ const users = await getUsersByLogin();
 						value={q}
 						placeholder="Cari artikel…"
 						autocomplete="off"
-						class="min-w-0 flex-1 bg-transparent text-2xl font-medium text-[#242424] outline-none placeholder:text-[#b3b3b1] sm:text-[32px]"
+						class="field-inner min-w-0 flex-1 bg-transparent text-2xl font-medium text-[#242424] outline-none placeholder:text-[#b3b3b1] sm:text-[32px]"
 					/>
 					<button
 						type="submit"
@@ -68,6 +67,5 @@ const users = await getUsersByLogin();
 				)
 			}
 		</main>
-		<Footer />
 	</body>
 </html>

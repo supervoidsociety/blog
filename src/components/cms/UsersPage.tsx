@@ -14,7 +14,6 @@ interface BlogUser {
 	status: Status;
 	createdBy: string;
 	createdAt: string;
-	lastLoginAt: string | null;
 }
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -35,15 +34,6 @@ const STATUS_LABEL: Record<Status, string> = {
 	disabled: 'Nonaktif',
 };
 
-function formatDate(iso: string | null): string {
-	if (!iso) return 'belum pernah';
-	return new Intl.DateTimeFormat('id-ID', {
-		day: 'numeric',
-		month: 'short',
-		year: 'numeric',
-		timeZone: 'Asia/Jakarta',
-	}).format(new Date(iso));
-}
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
 	const response = await fetch(url, {
@@ -111,7 +101,7 @@ function UserRow({
 		});
 
 	const inputClass =
-		'mt-1.5 min-h-11 w-full rounded-lg border border-[#e6e6e6] bg-white px-3 py-2.5 text-sm text-[#242424] outline-none focus:border-[#242424]';
+		'mt-1.5 min-h-11 w-full rounded-lg border border-[#e6e6e6] bg-white px-3 py-2.5 text-sm text-[#242424] outline-none';
 
 	return (
 		<li className="border-b border-[#f2f2f2] py-5">
@@ -130,7 +120,7 @@ function UserRow({
 						{isSelf && <span className="ml-2 text-sm font-normal text-[#6b6b6b]">(kamu)</span>}
 					</p>
 					<p className="truncate text-sm text-[#6b6b6b]">
-						@{user.login}, login terakhir {formatDate(user.lastLoginAt)}
+						@{user.login}
 					</p>
 				</div>
 				<span className="rounded-full bg-[#f2f2f2] px-3 py-1 text-[13px] font-medium text-[#242424]">
@@ -359,7 +349,7 @@ export default function UsersPage({ currentUser }: { currentUser: CmsUser }) {
 									if (event.key === 'Enter') void addUser();
 								}}
 								placeholder="username-github"
-								className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-sm outline-none placeholder:text-[#b3b3b1]"
+								className="field-inner min-w-0 flex-1 bg-transparent px-1 py-2.5 text-sm outline-none placeholder:text-[#b3b3b1]"
 							/>
 						</div>
 					</div>
@@ -371,7 +361,7 @@ export default function UsersPage({ currentUser }: { currentUser: CmsUser }) {
 							id="new-user-role"
 							value={role}
 							onChange={(event) => setRole(event.target.value as Role)}
-							className="min-h-11 w-full rounded-full border border-[#e6e6e6] bg-white px-4 py-2.5 text-sm text-[#242424] outline-none focus:border-[#242424] sm:w-auto"
+							className="min-h-11 w-full rounded-full border border-[#e6e6e6] bg-white px-4 py-2.5 text-sm text-[#242424] outline-none sm:w-auto"
 						>
 							<option value="author">Author</option>
 							<option value="editor">Editor</option>

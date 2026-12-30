@@ -10,13 +10,19 @@ import {
 
 export const prerender = false;
 
+/** lastLoginAt stays in the database; it is not surfaced in the UI or API. */
+function publicUser<T extends { lastLoginAt: string | null }>(user: T) {
+	const { lastLoginAt: _lastLoginAt, ...rest } = user;
+	return rest;
+}
+
 const ROLES: UserRole[] = ['admin', 'editor', 'author'];
 
 export const GET: APIRoute = async ({ request }) => {
 	const auth = await requireUser(request, ['admin']);
 	if (!auth.ok) return auth.error;
 	if (!getDb()) return jsonResponse({ error: 'Database belum terhubung.' }, 503);
-	return jsonResponse({ users: await listUsers() });
+	return jsonResponse({ users: (await listUsers()).map(publicUser) });
 };
 
 export const POST: APIRoute = async ({ request }) => {
@@ -72,7 +78,7 @@ export const POST: APIRoute = async ({ request }) => {
 			role,
 			createdBy: auth.user.login,
 		});
-		return jsonResponse({ user }, 201);
+		return jsonResponse({ user: publicUser(user) }, 201);
 	} catch (error) {
 		if (error instanceof Error && /unique/i.test(error.message)) {
 			return jsonResponse({ error: `@${gh.login} sudah ada di daftar pengguna.` }, 409);

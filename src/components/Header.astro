@@ -82,7 +82,7 @@ const bottomItems = user
 					type="search"
 					placeholder="Cari"
 					autocomplete="off"
-					class="w-36 bg-transparent text-sm text-[#242424] outline-none placeholder:text-[#6b6b6b] lg:w-44"
+					class="field-inner w-36 bg-transparent text-sm text-[#242424] outline-none placeholder:text-[#6b6b6b] lg:w-44"
 				/>
 			</div>
 		</form>
@@ -100,19 +100,51 @@ const bottomItems = user
 			</a>
 			{
 				user ? (
-					<a
-						href="/admin"
-						aria-label={`Ruang redaksi ${user.name}`}
-						class="flex h-11 w-11 items-center justify-center"
-					>
-						<img
-							src={user.avatarUrl}
-							alt=""
-							width="32"
-							height="32"
-							class="h-8 w-8 rounded-full object-cover ring-1 ring-[#e6e6e6]"
-						/>
-					</a>
+					<div class="relative" data-profile-menu>
+						<button
+							type="button"
+							data-profile-button
+							aria-haspopup="menu"
+							aria-expanded="false"
+							aria-label={`Menu akun ${user.name}`}
+							class="flex h-11 w-11 items-center justify-center rounded-full"
+						>
+							<img
+								src={user.avatarUrl}
+								alt=""
+								width="32"
+								height="32"
+								class="h-8 w-8 rounded-full object-cover ring-1 ring-[#e6e6e6]"
+							/>
+						</button>
+						<div
+							data-profile-panel
+							role="menu"
+							aria-label="Menu akun"
+							hidden
+							class="absolute right-0 top-[calc(100%+8px)] z-50 w-64 max-w-[calc(100vw-32px)] rounded-2xl border border-[#e6e6e6] bg-white py-2 shadow-lg"
+						>
+							<div class="border-b border-[#f2f2f2] px-4 py-3 leading-tight">
+								<p class="truncate font-bold text-[#242424]">{user.name}</p>
+								<p class="truncate text-sm text-[#6b6b6b]">@{user.login}</p>
+							</div>
+							<a
+								href="/admin/settings"
+								role="menuitem"
+								class="flex min-h-11 items-center px-4 text-[15px] text-[#242424] hover:bg-[#f9f9f9]"
+							>
+								Pengaturan
+							</a>
+							<button
+								type="button"
+								role="menuitem"
+								data-logout
+								class="flex min-h-11 w-full items-center px-4 text-left text-[15px] text-[#242424] hover:bg-[#f9f9f9]"
+							>
+								Keluar
+							</button>
+						</div>
+					</div>
 				) : (
 					<a
 						href="/admin"
@@ -172,16 +204,7 @@ const bottomItems = user
 					/>
 					<div class="min-w-0 flex-1 leading-tight">
 						<p class="truncate text-sm font-medium text-[#242424]">{user.name}</p>
-						<p class="text-[13px] capitalize text-[#6b6b6b]">
-							{user.role}
-							<button
-								type="button"
-								data-logout
-								class="ml-2 min-h-11 rounded-full font-normal normal-case text-[#6b6b6b] hover:text-[#242424]"
-							>
-								Keluar
-							</button>
-						</p>
+						<p class="truncate text-[13px] text-[#6b6b6b]">@{user.login}</p>
 					</div>
 				</div>
 			) : (
@@ -228,11 +251,34 @@ const bottomItems = user
 </nav>
 
 <script is:inline>
-	document.querySelectorAll('[data-logout]').forEach(function (button) {
-		button.addEventListener('click', function () {
-			fetch('/api/auth/logout', { method: 'POST' }).then(function () {
-				window.location.replace('/');
+	(function () {
+		var menu = document.querySelector('[data-profile-menu]');
+		if (menu) {
+			var button = menu.querySelector('[data-profile-button]');
+			var panel = menu.querySelector('[data-profile-panel]');
+			var setOpen = function (open) {
+				panel.hidden = !open;
+				button.setAttribute('aria-expanded', open ? 'true' : 'false');
+			};
+			button.addEventListener('click', function () {
+				setOpen(panel.hidden);
+			});
+			document.addEventListener('click', function (event) {
+				if (!panel.hidden && !menu.contains(event.target)) setOpen(false);
+			});
+			document.addEventListener('keydown', function (event) {
+				if (event.key === 'Escape' && !panel.hidden) {
+					setOpen(false);
+					button.focus();
+				}
+			});
+		}
+		document.querySelectorAll('[data-logout]').forEach(function (button) {
+			button.addEventListener('click', function () {
+				fetch('/api/auth/logout', { method: 'POST' }).then(function () {
+					window.location.replace('/');
+				});
 			});
 		});
-	});
+	})();
 </script>

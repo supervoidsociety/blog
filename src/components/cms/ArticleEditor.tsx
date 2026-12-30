@@ -95,7 +95,7 @@ function SelectionToolbar({ editor }: { editor: Editor }) {
 							}}
 							placeholder={panel === 'link' ? 'Tempel atau ketik tautan…' : 'URL gambar https://…'}
 							aria-label={panel === 'link' ? 'URL tautan' : 'URL gambar'}
-							className="min-h-11 w-52 min-w-0 rounded-full bg-transparent px-3 text-sm text-white outline-none placeholder:text-[#b3b3b1] sm:w-64"
+							className="field-inner min-h-11 w-52 min-w-0 rounded-full bg-transparent px-3 text-sm text-white outline-none placeholder:text-[#b3b3b1] sm:w-64"
 						/>
 						<button
 							type="button"
@@ -216,7 +216,7 @@ function InsertMenu({ editor }: { editor: Editor }) {
 							}}
 							placeholder="URL gambar https://…"
 							aria-label="URL gambar"
-							className="min-h-11 w-52 min-w-0 rounded-full bg-transparent px-3 text-sm text-white outline-none placeholder:text-[#b3b3b1]"
+							className="field-inner min-h-11 w-52 min-w-0 rounded-full bg-transparent px-3 text-sm text-white outline-none placeholder:text-[#b3b3b1]"
 						/>
 						<button
 							type="button"
@@ -436,7 +436,7 @@ export default function ArticleEditor({
 					rows={2}
 					placeholder="Judul"
 					aria-label="Judul artikel"
-					className="auto-grow w-full resize-none bg-transparent text-[32px] font-bold leading-[1.15] tracking-[-0.02em] text-[#242424] outline-none placeholder:text-[#b3b3b1] sm:text-[42px]"
+					className="field-inner auto-grow w-full resize-none bg-transparent text-[32px] font-bold leading-[1.15] tracking-[-0.02em] text-[#242424] outline-none placeholder:text-[#b3b3b1] sm:text-[42px]"
 				/>
 				<div className="relative mt-8">
 					{editor && <SelectionToolbar editor={editor} />}

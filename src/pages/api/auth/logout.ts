@@ -1,10 +1,16 @@
 import type { APIRoute } from 'astro';
-import { clearSessionCookie, jsonResponse, sameOrigin } from '../../../lib/auth';
+import {
+	clearSessionCookie,
+	deleteCurrentSession,
+	jsonResponse,
+	sameOrigin,
+} from '../../../lib/auth';
 
 export const prerender = false;
 
-export const POST: APIRoute = ({ request }) => {
+export const POST: APIRoute = async ({ request }) => {
 	if (!sameOrigin(request)) return jsonResponse({ error: 'Permintaan ditolak.' }, 403);
+	await deleteCurrentSession(request);
 	return new Response(JSON.stringify({ ok: true }), {
 		headers: {
 			'content-type': 'application/json; charset=utf-8',

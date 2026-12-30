@@ -22,7 +22,12 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
 - `/admin` is the CMS (React + TipTap). Login is GitHub OAuth; who may enter
   lives in the D1 `users` table, managed at `/admin/users` (roles: admin,
   editor, author). Never hardcode allowed logins in env or code. Session
-  cookies only carry the login; role/status are re-read from D1 per request.
+  cookies carry the login plus a random token whose SHA-256 hash is a row
+  in the D1 `sessions` table; role/status and the session row are re-read
+  from D1 per request, so revoking a user or a session (in
+  `/admin/settings`) takes effect immediately. There is no blog password:
+  sign-in is GitHub OAuth, and Settings links to GitHub for password
+  changes while listing/revoking the user's own sessions.
   See `src/lib/auth.ts`, `src/lib/cms.ts`, and `src/pages/api/`.
 - Public article pages are on-demand rendered (`prerender = false`) from D1,
   so publishing in the CMS needs no redeploy.
@@ -38,19 +43,23 @@ reading experience with Hengker's own identity (Mark, 2026-12-31: not an
 exact Medium clone): white `#FFFFFF`, text `#242424`, secondary `#6B6B6B`,
 hairlines `#F2F2F2`/`#E6E6E6`, green accent `#1A8917` as the only color (hover
 `#156D12`). The site title is **Hengker's Blog** everywhere (navbar
-wordmark, page titles, footer); no `~/hengker` labels. Inter for UI and
+wordmark, page titles); no `~/hengker` labels. There is no footer. Inter for UI and
 headlines, Source Serif 4 for article body
 (~20px/1.6), 680px reading column, pill buttons, near-zero shadows.
 Fully responsive (360px up), touch targets at least 44px.
 
 One app shell everywhere (public + CMS), navigation in exactly one place:
-slim fixed top navbar (wordmark, search, Tulis, avatar/Masuk), left sidebar
+slim fixed top navbar (wordmark, search, Tulis, avatar profile menu with
+Pengaturan then Keluar, or Masuk when signed out), left sidebar
 navigation on desktop (Beranda, Cari, Tulis, Tentang, plus Cerita and
 Pengguna for signed-in users), bottom navigation bar below lg. No stacked
 or duplicated navigation, no right-hand widget sidebar, no page-level tab
 bars duplicating the shell. Each page does one thing: home is just the
 feed, an article is just the article, search is its own page, Stories is
-just the list, Users is just user management, the editor is just writing.
+just the list, Users is just user management, Settings is just account and
+sessions, the editor is just writing. Logout lives only in the profile
+menu, never as a standalone button. Focus highlights follow each field's
+border radius (pill fields get a pill ring, never a square outline).
 
 No AI-design slop: no decorative arrows (→ ↗ ← chevrons, "read more"
 suffixes, arrow icons in buttons/links/nav), no gradient washes, no emoji

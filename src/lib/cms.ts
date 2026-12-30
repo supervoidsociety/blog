@@ -182,6 +182,18 @@ CREATE TABLE IF NOT EXISTS users (
 	created_at TEXT NOT NULL,
 	last_login_at TEXT
 );
+CREATE TABLE IF NOT EXISTS sessions (
+	id TEXT PRIMARY KEY,
+	id_hash TEXT NOT NULL UNIQUE,
+	user_login TEXT NOT NULL,
+	created_at TEXT NOT NULL,
+	last_seen_at TEXT NOT NULL,
+	expires_at TEXT NOT NULL,
+	user_agent TEXT NOT NULL DEFAULT '',
+	ip TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS sessions_user_login_idx
+	ON sessions (user_login, last_seen_at DESC);
 `;
 
 let schemaReady: Promise<void> | null = null;
@@ -608,6 +620,7 @@ export async function deleteUser(login: string): Promise<boolean> {
 	const db = getDb();
 	if (!db) throw new Error('Database belum terhubung.');
 	await ensureSchema(db);
+	await db.prepare('DELETE FROM sessions WHERE lower(user_login) = lower(?)').bind(login).run();
 	const result = await db
 		.prepare('DELETE FROM users WHERE lower(github_login) = lower(?)')
 		.bind(login)
@@ -651,6 +664,146 @@ export async function recordLogin(
 		)
 		.run();
 	return getUserByLogin(login);
+}
+
+// ------------------------------------------------------------- sessions ---
+
+/**
+ * A signed-in browser session. The cookie carries a random token; only its
+ * SHA-256 hash is stored here, so a database leak does not leak usable
+ * cookies. `id` is a separate public identifier used by the settings UI.
+ */
+export interface SessionRecord {
+	id: string;
+	userLogin: string;
+	createdAt: string;
+	lastSeenAt: string;
+	expiresAt: string;
+	userAgent: string;
+	ip: string;
+}
+
+interface SessionRow {
+	id: string;
+	id_hash: string;
+	user_login: string;
+	created_at: string;
+	last_seen_at: string;
+	expires_at: string;
+	user_agent: string;
+	ip: string;
+}
+
+const rowToSession = (row: SessionRow): SessionRecord => ({
+	id: row.id,
+	userLogin: row.user_login,
+	createdAt: row.created_at,
+	lastSeenAt: row.last_seen_at,
+	expiresAt: row.expires_at,
+	userAgent: row.user_agent ?? '',
+	ip: row.ip ?? '',
+});
+
+export async function createSessionRecord(input: {
+	idHash: string;
+	userLogin: string;
+	userAgent: string;
+	ip: string;
+	expiresAt: string;
+}): Promise<SessionRecord> {
+	const db = getDb();
+	if (!db) throw new Error('Database belum terhubung.');
+	await ensureSchema(db);
+	const now = new Date().toISOString();
+	// Opportunistic cleanup of expired sessions.
+	await db.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(now).run();
+	const id = crypto.randomUUID();
+	await db
+		.prepare(
+			`INSERT INTO sessions
+			 (id, id_hash, user_login, created_at, last_seen_at, expires_at, user_agent, ip)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		)
+		.bind(id, input.idHash, input.userLogin, now, now, input.expiresAt, input.userAgent, input.ip)
+		.run();
+	return {
+		id,
+		userLogin: input.userLogin,
+		createdAt: now,
+		lastSeenAt: now,
+		expiresAt: input.expiresAt,
+		userAgent: input.userAgent,
+		ip: input.ip,
+	};
+}
+
+export async function getSessionByHash(idHash: string): Promise<SessionRecord | null> {
+	const db = getDb();
+	if (!db) return null;
+	const rows = await query<SessionRow>(db, 'SELECT * FROM sessions WHERE id_hash = ? LIMIT 1', idHash);
+	return rows[0] ? rowToSession(rows[0]) : null;
+}
+
+/** Refresh last_seen, throttled in SQL so most requests write nothing. */
+export async function touchSession(idHash: string): Promise<void> {
+	const db = getDb();
+	if (!db) return;
+	await ensureSchema(db);
+	const now = new Date();
+	const threshold = new Date(now.getTime() - 5 * 60 * 1000).toISOString();
+	await db
+		.prepare('UPDATE sessions SET last_seen_at = ? WHERE id_hash = ? AND last_seen_at < ?')
+		.bind(now.toISOString(), idHash, threshold)
+		.run();
+}
+
+export async function deleteSessionByHash(idHash: string): Promise<boolean> {
+	const db = getDb();
+	if (!db) return false;
+	await ensureSchema(db);
+	const result = await db.prepare('DELETE FROM sessions WHERE id_hash = ?').bind(idHash).run();
+	return Boolean(result.meta.changes);
+}
+
+export async function listSessionsForUser(userLogin: string): Promise<SessionRecord[]> {
+	const db = getDb();
+	if (!db) return [];
+	await ensureSchema(db);
+	await db
+		.prepare('DELETE FROM sessions WHERE expires_at <= ?')
+		.bind(new Date().toISOString())
+		.run();
+	const rows = await query<SessionRow>(
+		db,
+		`SELECT * FROM sessions WHERE lower(user_login) = lower(?)
+		 ORDER BY last_seen_at DESC, created_at DESC`,
+		userLogin,
+	);
+	return rows.map(rowToSession);
+}
+
+/** Revoke one of the user's own sessions by its public id. */
+export async function deleteSessionForUser(id: string, userLogin: string): Promise<boolean> {
+	const db = getDb();
+	if (!db) return false;
+	await ensureSchema(db);
+	const result = await db
+		.prepare('DELETE FROM sessions WHERE id = ? AND lower(user_login) = lower(?)')
+		.bind(id, userLogin)
+		.run();
+	return Boolean(result.meta.changes);
+}
+
+/** Revoke every session of the user except the current one. */
+export async function deleteOtherSessions(userLogin: string, keepId: string): Promise<number> {
+	const db = getDb();
+	if (!db) return 0;
+	await ensureSchema(db);
+	const result = await db
+		.prepare('DELETE FROM sessions WHERE lower(user_login) = lower(?) AND id != ?')
+		.bind(userLogin, keepId)
+		.run();
+	return result.meta.changes ?? 0;
 }
 
 export function formatDateShortId(iso: string): string {

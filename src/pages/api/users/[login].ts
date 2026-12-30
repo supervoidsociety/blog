@@ -13,6 +13,12 @@ import {
 
 export const prerender = false;
 
+/** lastLoginAt stays in the database; it is not surfaced in the UI or API. */
+function publicUser<T extends { lastLoginAt: string | null }>(user: T) {
+	const { lastLoginAt: _lastLoginAt, ...rest } = user;
+	return rest;
+}
+
 const ROLES: UserRole[] = ['admin', 'editor', 'author'];
 const STATUSES: UserStatus[] = ['invited', 'active', 'disabled'];
 
@@ -75,7 +81,7 @@ export const PUT: APIRoute = async ({ request, params }) => {
 
 	const user = await updateUser(target.login, patch);
 	if (!user) return jsonResponse({ error: 'Pengguna tidak ditemukan.' }, 404);
-	return jsonResponse({ user });
+	return jsonResponse({ user: publicUser(user) });
 };
 
 export const DELETE: APIRoute = async ({ request, params }) => {

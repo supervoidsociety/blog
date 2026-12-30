@@ -1,9 +1,19 @@
 // GitHub OAuth sign-in with a signed session cookie. Who may use the CMS
 // lives in the D1 `users` table (managed at /admin/users), never in env.
-// The cookie only carries the login; role and status are re-read from the
-// database on every request so revoking access takes effect immediately.
+// The cookie carries the login plus a random session token whose hash is a
+// row in the D1 `sessions` table (see /admin/settings). Role, status, and
+// the session row are re-read from the database on every request so
+// revoking access or a session takes effect immediately.
 
-import { cmsEnv, getUserByLogin, type UserRole } from './cms';
+import {
+	cmsEnv,
+	createSessionRecord,
+	deleteSessionByHash,
+	getSessionByHash,
+	getUserByLogin,
+	touchSession,
+	type UserRole,
+} from './cms';
 
 export interface SessionUser {
 	login: string;
@@ -11,6 +21,8 @@ export interface SessionUser {
 	avatarUrl: string;
 	bio: string;
 	role: UserRole;
+	/** Public id of the current session row. Never send this to clients. */
+	sessionId: string;
 }
 
 const SESSION_COOKIE = 'hengker_session';
@@ -52,10 +64,30 @@ function timingSafeEqual(a: string, b: string): boolean {
 	return diff === 0;
 }
 
-export async function createSessionCookie(login: string): Promise<string> {
+/** SHA-256 hex of the session token; only this hash is stored in D1. */
+export async function hashSessionToken(token: string): Promise<string> {
+	const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+	return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Start a new session: create the D1 row (hashed token, UA, IP, expiry) and
+ * return the signed cookie carrying the raw token.
+ */
+export async function createSessionCookie(login: string, request: Request): Promise<string> {
+	const token = randomToken();
+	const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+	await createSessionRecord({
+		idHash: await hashSessionToken(token),
+		userLogin: login,
+		userAgent: (request.headers.get('user-agent') ?? '').slice(0, 300),
+		ip: request.headers.get('cf-connecting-ip') ?? '',
+		expiresAt: expiresAt.toISOString(),
+	});
 	const payload = {
 		login,
-		exp: Math.floor(Date.now() / 1000) + SESSION_DAYS * 24 * 60 * 60,
+		sid: token,
+		exp: Math.floor(expiresAt.getTime() / 1000),
 	};
 	const encoded = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)));
 	const signature = await hmac(cmsEnv.SESSION_SECRET!, encoded);
@@ -77,7 +109,12 @@ function readCookie(request: Request, name: string): string | null {
 	return null;
 }
 
-export async function getSessionUser(request: Request): Promise<SessionUser | null> {
+interface SessionPayload {
+	login: string;
+	sid: string;
+}
+
+async function readSessionPayload(request: Request): Promise<SessionPayload | null> {
 	if (!cmsEnv.SESSION_SECRET) return null;
 	const value = readCookie(request, SESSION_COOKIE);
 	if (!value) return null;
@@ -85,26 +122,52 @@ export async function getSessionUser(request: Request): Promise<SessionUser | nu
 	if (!encoded || !signature) return null;
 	const expected = await hmac(cmsEnv.SESSION_SECRET, encoded);
 	if (!timingSafeEqual(signature, expected)) return null;
-	let login: string;
 	try {
 		const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(encoded))) as {
 			login?: string;
+			sid?: string;
 			exp: number;
 		};
-		if (!payload.login || payload.exp < Math.floor(Date.now() / 1000)) return null;
-		login = payload.login;
+		// Cookies issued before server-side sessions have no sid and are
+		// invalid; those users simply sign in once more.
+		if (!payload.login || !payload.sid) return null;
+		if (payload.exp < Math.floor(Date.now() / 1000)) return null;
+		return { login: payload.login, sid: payload.sid };
 	} catch {
 		return null;
 	}
-	const user = await getUserByLogin(login).catch(() => null);
+}
+
+export async function getSessionUser(request: Request): Promise<SessionUser | null> {
+	const payload = await readSessionPayload(request);
+	if (!payload) return null;
+	const idHash = await hashSessionToken(payload.sid);
+	const session = await getSessionByHash(idHash).catch(() => null);
+	if (!session) return null;
+	if (session.userLogin.toLowerCase() !== payload.login.toLowerCase()) return null;
+	if (new Date(session.expiresAt).getTime() <= Date.now()) {
+		await deleteSessionByHash(idHash).catch(() => false);
+		return null;
+	}
+	const user = await getUserByLogin(payload.login).catch(() => null);
 	if (!user || user.status === 'disabled') return null;
+	// Throttled in SQL; most requests write nothing.
+	await touchSession(idHash).catch(() => undefined);
 	return {
 		login: user.login,
 		name: user.name,
 		avatarUrl: user.avatarUrl,
 		bio: user.bio,
 		role: user.role,
+		sessionId: session.id,
 	};
+}
+
+/** Logout: delete the current session row so the cookie dies with it. */
+export async function deleteCurrentSession(request: Request): Promise<void> {
+	const payload = await readSessionPayload(request);
+	if (!payload) return;
+	await deleteSessionByHash(await hashSessionToken(payload.sid)).catch(() => false);
 }
 
 export function createStateCookie(state: string): string {

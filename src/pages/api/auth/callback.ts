@@ -70,6 +70,6 @@ export const GET: APIRoute = async ({ request }) => {
 		avatarUrl: user.avatar_url ?? '',
 	}).catch(() => null);
 
-	const session = await createSessionCookie(blogUser.login);
+	const session = await createSessionCookie(blogUser.login, request);
 	return backToAdmin(request, undefined, [session, clearStateCookie()]);
 };
