@@ -418,7 +418,7 @@ export default function ArticleEditor({
 					{status === 'published' && slug && (
 						<>
 							{' '}
-							<a href={`/blog/${slug}/`} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2">
+							<a href={`/posts/${slug}/`} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2">
 								Lihat artikel
 							</a>
 						</>

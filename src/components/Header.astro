@@ -24,7 +24,7 @@ interface NavItem {
 }
 
 const items: NavItem[] = [
-	{ href: '/', label: 'Beranda', icon: 'home', active: path === '/' || path === '/blog' },
+	{ href: '/', label: 'Beranda', icon: 'home', active: path === '/' || path.startsWith('/posts/') },
 	{ href: '/search', label: 'Cari', icon: 'search', active: path === '/search' },
 	{
 		href: '/admin/new',

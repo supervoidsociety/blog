@@ -14,7 +14,7 @@ export async function GET(context) {
 			title: post.title,
 			description: post.excerpt,
 			pubDate: new Date(post.pubDate),
-			link: `/blog/${post.slug}/`,
+			link: `/posts/${post.slug}/`,
 		})),
 	});
 }

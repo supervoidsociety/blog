@@ -88,3 +88,10 @@ Consult these guides before working on related tasks:
 - [Adding or managing content](https://docs.astro.build/en/guides/content-collections/)
 - [Adding styles or using Tailwind](https://docs.astro.build/en/guides/styling/)
 - [Supporting multiple languages](https://docs.astro.build/en/guides/internationalization/)
+
+## Routes and account
+
+- Article URLs are `/posts/<slug>/`. Legacy `/blog/<slug>/` 301-redirects
+  there and `/blog` redirects home; never link to `/blog/...` internally.
+- `/about` requires sign-in (redirects to `/admin` when logged out), same
+  as writing. No password settings anywhere: auth is GitHub OAuth only.

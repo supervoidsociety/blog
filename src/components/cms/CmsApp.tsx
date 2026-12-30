@@ -248,7 +248,7 @@ function Dashboard({ user }: { user: CmsUser }) {
 										</a>
 										{post.status === 'published' && (
 											<a
-												href={`/blog/${post.slug}/`}
+												href={`/posts/${post.slug}/`}
 												target="_blank"
 												rel="noreferrer"
 												className="flex min-h-11 items-center rounded-full px-2 font-medium text-[#242424] hover:bg-[#f2f2f2]"

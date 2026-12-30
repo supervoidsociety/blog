@@ -3,9 +3,15 @@ import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
 import StoryRow from '../components/StoryRow.astro';
 import { SITE_DESCRIPTION } from '../consts';
+import { getSessionUser } from '../lib/auth';
 import { getPrimaryAuthor, getUsersByLogin, listPublishedPosts } from '../lib/cms';
 
 export const prerender = false;
+
+const sessionUser = await getSessionUser(Astro.request);
+if (!sessionUser) {
+	return Astro.redirect('/admin');
+}
 
 const author = await getPrimaryAuthor();
 const users = await getUsersByLogin();

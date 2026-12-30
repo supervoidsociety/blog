@@ -245,23 +245,6 @@ export default function SettingsPage({ currentUser }: { currentUser: CmsUser }) 
 				</div>
 			</section>
 
-			<section aria-label="Kata sandi" className="mt-12 border-t border-[#f2f2f2] pt-8">
-				<h2 className="text-xl font-bold text-[#242424]">Kata sandi</h2>
-				<p className="mt-3 max-w-xl leading-relaxed text-[#6b6b6b]">
-					Blog ini tidak punya kata sandi sendiri, karena kamu masuk memakai akun GitHub. Untuk
-					mengganti kata sandi, ubah di GitHub. Sesi blog yang sudah aktif tidak ikut berubah,
-					akhiri dari daftar sesi di bawah kalau perlu.
-				</p>
-				<a
-					href="https://github.com/settings/security"
-					target="_blank"
-					rel="noreferrer"
-					className="mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-sm font-medium text-[#242424] ring-1 ring-[#242424] hover:bg-[#f2f2f2]"
-				>
-					Buka pengaturan keamanan GitHub
-				</a>
-			</section>
-
 			<section aria-label="Sesi aktif" className="mt-12 border-t border-[#f2f2f2] pt-8">
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<h2 className="text-xl font-bold text-[#242424]">Sesi aktif</h2>

@@ -15,7 +15,7 @@ const authorName = author?.name ?? `@${post.authorLogin}`;
 const authorAvatar =
 	author?.avatarUrl ?? (post.authorLogin ? `https://github.com/${post.authorLogin}.png` : '');
 const showUpdated = post.updatedAt.slice(0, 10) !== post.pubDate.slice(0, 10);
-const pageUrl = new URL(`/blog/${post.slug}/`, Astro.site ?? Astro.url).toString();
+const pageUrl = new URL(`/posts/${post.slug}/`, Astro.site ?? Astro.url).toString();
 const shareX = `https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(pageUrl)}`;
 const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageUrl}`)}`;
 ---
