@@ -175,9 +175,9 @@ One app shell everywhere (public + CMS), navigation in exactly one place:
 slim fixed top navbar (wordmark, no Write link in the top bar
 (Mark, 2026-12-31; Write lives in the sidebar/bottom nav),
 notification bell with unread badge and dropdown for
-signed-in users, avatar profile menu with Stories/Users when they
-apply, Settings, then Sign out (no Bookmarks there, Mark 2026-12-31;
-it lives in the sidebar/bottom nav), or Sign in when signed
+signed-in users, avatar profile menu with just Settings, then Sign out
+(Mark, 2026-12-31; Bookmarks/Stories/Users live in the sidebar, and
+Stories/Users have no mobile nav entry), or Sign in when signed
 out; no search bar in the navbar, search lives in the sidebar/bottom
 nav and on its own page; the three-line (hamburger) button in the
 navbar closes/opens the desktop sidebar and the choice persists in
@@ -188,8 +188,7 @@ unread badge, Bookmarks always — signed-out visitors tapping it sign
 in first and return to their saved list — then Write when shown,
 Stories for writers, Users for admins), bottom navigation bar below
 lg capped at five (Home, Search, Write when shown, Notifications
-when signed in, Bookmarks; Stories/Users live in the profile menu on
-mobile). No stacked
+when signed in, Bookmarks). No stacked
 or duplicated navigation, no right-hand widget sidebar, no page-level tab
 bars duplicating the shell. Each page does one thing: home is just the
 feed, an article is just the article (byline at the top, no author
