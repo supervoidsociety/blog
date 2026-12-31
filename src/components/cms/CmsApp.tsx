@@ -353,7 +353,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 			/>
 		);
 	}
-	const userEditMatch = path.match(/^\/stories\/users\/([^/]+)$/);
+	const userEditMatch = path.match(/^\/admin\/users\/([^/]+)$/);
 	if (path === '/admin/users' || path === '/admin/users/new' || userEditMatch) {
 		if (state.user.role !== 'admin') {
 			return (
