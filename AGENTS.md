@@ -27,7 +27,10 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
   The CMS itself is React + TipTap. Who may enter lives in the D1
   `users` table, managed at `/admin/users` (roles: admin, editor,
   author, reader; the first three are writers, readers only read,
-  comment, love, and bookmark). Never hardcode allowed logins in env or
+  comment, love, and bookmark). Admins manage role and access only
+  (change role, disable, delete the account); display name and bio
+  belong to the account owner and are edited in their own Settings,
+  never by an admin (Mark, 2026-12-31). Never hardcode allowed logins in env or
   code. Sign-in is GitHub OAuth or username/email + password
   (`/sign-in`, `/sign-up`; PBKDF2-SHA256 hashes in `users.password_hash`,
   see `src/lib/password.ts`); registering creates a reader, and a new

@@ -20,7 +20,8 @@ function publicUser<T extends { lastLoginAt: string | null }>(user: T) {
 }
 
 const ROLES: UserRole[] = ['admin', 'editor', 'author', 'reader'];
-const STATUSES: UserStatus[] = ['invited', 'active', 'disabled'];
+// Admins can only restrict or restore access; 'invited' is set at creation.
+const STATUSES: UserStatus[] = ['active', 'disabled'];
 
 async function guardLastAdmin(targetLogin: string): Promise<Response | null> {
 	const target = await getUserByLogin(targetLogin);
@@ -46,12 +47,9 @@ export const PUT: APIRoute = async ({ request, params }) => {
 
 	const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
 	if (!body) return jsonResponse({ error: 'Invalid data.' }, 400);
+	// Admins manage role and access only. Display name and bio belong to
+	// the account owner (their Settings), so they are never read here.
 	const patch: UserPatch = {};
-	if (typeof body.name === 'string') {
-		patch.name = body.name.trim().slice(0, 80);
-		if (!patch.name) return jsonResponse({ error: 'Display name is required.' }, 400);
-	}
-	if (typeof body.bio === 'string') patch.bio = body.bio.trim().slice(0, 300);
 	if (typeof body.role === 'string') {
 		if (!ROLES.includes(body.role as UserRole)) {
 			return jsonResponse({ error: 'Invalid role.' }, 400);
@@ -63,6 +61,10 @@ export const PUT: APIRoute = async ({ request, params }) => {
 			return jsonResponse({ error: 'Invalid status.' }, 400);
 		}
 		patch.status = body.status as UserStatus;
+	}
+
+	if (patch.role === undefined && patch.status === undefined) {
+		return jsonResponse({ error: 'Nothing to update.' }, 400);
 	}
 
 	const isSelf = auth.user.login.toLowerCase() === target.login.toLowerCase();
@@ -97,7 +99,7 @@ export const DELETE: APIRoute = async ({ request, params }) => {
 	}
 	const guard = await guardLastAdmin(target.login);
 	if (guard) return guard;
-	// Posts and bylines stay; only CMS access is removed.
+	// The account is deleted; posts, comments, and bylines stay.
 	const deleted = await deleteUser(target.login);
 	if (!deleted) return jsonResponse({ error: 'User not found.' }, 404);
 	return jsonResponse({ ok: true });

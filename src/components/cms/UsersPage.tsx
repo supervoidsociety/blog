@@ -5,6 +5,8 @@ import type { CmsBlogUser, CmsUser } from './types';
 
 // User management is three pages, one function each:
 // /admin/users (list), /admin/users/new (add), /admin/users/<login> (edit).
+// Admins manage role and access only; name and bio belong to the account
+// owner and are edited in their own Settings (Mark, 2026-12-31).
 
 type Role = 'admin' | 'editor' | 'author' | 'reader';
 type Status = 'invited' | 'active' | 'disabled';
@@ -281,8 +283,6 @@ export function UserEditPage({
 	const [notice, setNotice] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [confirmDelete, setConfirmDelete] = useState(false);
-	const [name, setName] = useState(initialUser?.name ?? '');
-	const [bio, setBio] = useState(initialUser?.bio ?? '');
 	const [role, setRole] = useState<Role>(initialUser?.role ?? 'author');
 	const isSelf = login.toLowerCase() === currentUser.login.toLowerCase();
 
@@ -293,8 +293,6 @@ export function UserEditPage({
 				const found = data.users.find((u) => u.login.toLowerCase() === login.toLowerCase());
 				if (!found) throw new Error('User not found.');
 				setUser(found);
-				setName(found.name);
-				setBio(found.bio);
 				setRole(found.role);
 			})
 			.catch((err: Error) => setError(err.message));
@@ -319,7 +317,7 @@ export function UserEditPage({
 		run(async () => {
 			await api<{ user: BlogUser }>(`/api/users/${login}`, {
 				method: 'PUT',
-				body: JSON.stringify({ name, bio, role }),
+				body: JSON.stringify({ role }),
 			});
 			window.location.assign(`/admin/users?saved=${encodeURIComponent(login)}`);
 		});
@@ -406,17 +404,6 @@ export function UserEditPage({
 
 			<div className="mt-8 grid max-w-xl gap-5">
 				<div>
-					<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="edit-user-name">
-						Display name
-					</label>
-					<input
-						id="edit-user-name"
-						value={name}
-						onChange={(event) => setName(event.target.value)}
-						className={inputClass}
-					/>
-				</div>
-				<div>
 					<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="edit-user-role">
 						Role
 					</label>
@@ -437,26 +424,13 @@ export function UserEditPage({
 					</p>
 				</div>
 				<div>
-					<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="edit-user-bio">
-						Bio
-					</label>
-					<textarea
-						id="edit-user-bio"
-						value={bio}
-						rows={3}
-						onChange={(event) => setBio(event.target.value)}
-						placeholder="A sentence or two about this author"
-						className={`${inputClass} resize-y`}
-					/>
-				</div>
-				<div>
 					<button
 						type="button"
-						disabled={busy || !name.trim()}
+						disabled={busy || isSelf || role === user.role}
 						onClick={() => void save()}
 						className="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 					>
-						{busy ? 'Saving…' : 'Save'}
+						{busy ? 'Saving…' : 'Save role'}
 					</button>
 				</div>
 			</div>
@@ -466,7 +440,7 @@ export function UserEditPage({
 					<h2 className="text-xl font-bold text-[#1c1b18]">Access</h2>
 					<p className="mt-2 leading-relaxed text-[#6f6a61]">
 						{user.status === 'disabled'
-							? "This user is disabled and can't sign in to the newsroom."
+							? "This account is disabled and can't sign in."
 							: 'Disable to revoke sign-in access without deleting their account. Their session ends immediately.'}
 					</p>
 					<button
@@ -479,12 +453,12 @@ export function UserEditPage({
 					</button>
 
 					<p className="mt-8 leading-relaxed text-[#6f6a61]">
-						Remove access permanently. Their stories stay published and their byline doesn't change.
+						Delete this account permanently. Their stories and comments stay published and their byline doesn't change.
 					</p>
 					{confirmDelete ? (
 						<div className="mt-4 rounded-lg bg-[#fdf3f1] px-4 py-3">
 							<p className="text-sm leading-relaxed text-[#1c1b18]">
-								Remove @{user.login}'s access to the newsroom?
+								Delete @{user.login}'s account?
 							</p>
 							<div className="mt-3 flex justify-end gap-2">
 								<button
@@ -493,7 +467,7 @@ export function UserEditPage({
 									onClick={() => void remove()}
 									className="min-h-11 rounded-full bg-[#c0392b] px-4 text-sm font-medium text-white disabled:opacity-50"
 								>
-									{busy ? 'Deleting…' : 'Yes, remove access'}
+									{busy ? 'Deleting…' : 'Yes, delete account'}
 								</button>
 								<button
 									type="button"
@@ -511,7 +485,7 @@ export function UserEditPage({
 							onClick={() => setConfirmDelete(true)}
 							className="mt-4 ml-auto block min-h-11 rounded-full px-5 text-sm font-medium text-[#c0392b] ring-1 ring-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
 						>
-							Remove access
+							Delete account
 						</button>
 					)}
 				</section>
