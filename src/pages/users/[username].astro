@@ -1,92 +1,27 @@
 ---
-import BaseHead from '../../components/BaseHead.astro';
-import Header from '../../components/Header.astro';
-import StoryRow from '../../components/StoryRow.astro';
+import AuthorProfilePage from '../../components/AuthorProfilePage.astro';
+import NotFoundPage from '../../components/NotFoundPage.astro';
 import { getUserByLogin, listPublishedPosts } from '../../lib/cms';
 
 export const prerender = false;
 
 const { username } = Astro.params;
 const user = username ? await getUserByLogin(username) : null;
-if (!user) {
-	return new Response('User not found.', { status: 404 });
-}
-const posts = (await listPublishedPosts()).filter(
-	(post) => post.authorLogin.toLowerCase() === user.login.toLowerCase(),
-);
-const profileUrl = new URL(`/users/${user.login}/`, Astro.site ?? Astro.url).toString();
-const jsonLd = {
-	'@context': 'https://schema.org',
-	'@type': 'ProfilePage',
-	url: profileUrl,
-	mainEntity: {
-		'@type': 'Person',
-		name: user.name,
-		description: user.bio || undefined,
-		image: user.avatarUrl || undefined,
-		url: profileUrl,
-	},
-};
+if (!user) Astro.response.status = 404;
+const posts = user
+	? (await listPublishedPosts()).filter(
+			(post) => post.authorLogin.toLowerCase() === user.login.toLowerCase(),
+		)
+	: [];
 ---
 
-<!doctype html>
-<html lang="en">
-	<head>
-		<BaseHead
-			title={`${user.name} — Hengker's Blog`}
-			description={user.bio || `Stories by ${user.name} on Hengker's Blog.`}
-			image={user.avatarUrl || undefined}
-			imageAlt={user.name}
-			type="profile"
-			username={user.login}
-			jsonLd={jsonLd}
+{
+	user ? (
+		<AuthorProfilePage user={user} posts={posts} />
+	) : (
+		<NotFoundPage
+			heading="Author not found."
+			message="This author does not exist, or their account has been removed."
 		/>
-	</head>
-	<body>
-		<Header />
-		<main id="content" class="mx-auto w-full max-w-[728px] px-5">
-			<section class="pt-10 sm:pt-14" aria-label={`About ${user.name}`}>
-				{
-					user.avatarUrl && (
-						<img
-							src={user.avatarUrl}
-							alt=""
-							width="88"
-							height="88"
-							class="h-[88px] w-[88px] rounded-full object-cover"
-						/>
-					)
-				}
-				<h1
-					class="mt-5 break-words font-display text-[40px] leading-[1.12] tracking-[-0.01em] text-[#1c1b18] sm:text-[48px]"
-				>
-					{user.name}
-				</h1>
-				{
-					user.bio && (
-						<p class="mt-3 max-w-[560px] whitespace-pre-line text-[17px] leading-[1.65] text-[#3a382f]">
-							{user.bio}
-						</p>
-					)
-				}
-			</section>
-
-			<section aria-label={`Stories by ${user.name}`} class="mt-12">
-				<div class="border-b border-[#f1efe9] pb-4">
-					<h2 class="font-display text-[30px] italic leading-none tracking-tight text-[#1c1b18]">
-						Stories
-					</h2>
-				</div>
-				{
-					posts.length > 0 ? (
-						posts.map((post) => <StoryRow post={post} author={user} hideAuthor />)
-					) : (
-						<p class="py-14 text-[28px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18]">
-							No stories yet.
-						</p>
-					)
-				}
-			</section>
-		</main>
-	</body>
-</html>
+	)
+}

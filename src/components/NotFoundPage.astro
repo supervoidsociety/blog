@@ -1,0 +1,55 @@
+---
+import BaseHead from './BaseHead.astro';
+import Header from './Header.astro';
+
+interface Props {
+	heading?: string;
+	message?: string;
+}
+
+const {
+	heading = 'Page not found.',
+	message = 'This page does not exist, or it has moved.',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead
+			title={`${heading} — Hengker's Blog`}
+			description={message}
+			noindex
+		/>
+	</head>
+	<body>
+		<Header />
+		<main id="content" class="mx-auto w-full max-w-[728px] px-5">
+			<section class="pt-16 sm:pt-24" aria-label="Page not found">
+				<p class="font-mono text-sm font-medium text-[#0c4a32]">404</p>
+				<h1
+					class="mt-4 text-balance font-display text-[44px] leading-[1.08] tracking-[-0.01em] text-[#1c1b18] sm:text-[64px]"
+				>
+					{heading}
+				</h1>
+				<p class="mt-4 max-w-[520px] text-[17px] leading-[1.65] text-[#6f6a61]">
+					{message}
+				</p>
+				<div class="mt-10 flex flex-wrap items-center justify-end gap-2">
+					<a
+						href="/search"
+						class="inline-flex min-h-11 items-center rounded-full px-5 text-[15px] font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]"
+					>
+						Search stories
+					</a>
+					<a
+						href="/"
+						class="inline-flex min-h-11 items-center rounded-full bg-[#171717] px-5 text-[15px] font-medium text-white hover:bg-[#262626]"
+					>
+						Back home
+					</a>
+				</div>
+			</section>
+		</main>
+	</body>
+</html>
