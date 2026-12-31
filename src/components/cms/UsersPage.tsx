@@ -135,7 +135,7 @@ export function UsersListPage({
 				</h1>
 				<a
 					href="/admin/users/new"
-					className="mt-5 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]"
+					className="mt-5 ml-auto flex w-fit min-h-9 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]"
 				>
 					Add user
 				</a>
@@ -169,7 +169,7 @@ export function UsersListPage({
 							</div>
 							<a
 								href={`/admin/users/${encodeURIComponent(user.login)}`}
-								className="mt-2 ml-auto flex w-fit min-h-11 items-center rounded-full px-3 text-sm font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
+								className="mt-2 ml-auto flex w-fit min-h-9 items-center rounded-full px-3 text-sm font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
 							>
 								Edit
 							</a>
@@ -257,7 +257,7 @@ export function UserNewPage() {
 						type="button"
 						disabled={adding || !login.trim()}
 						onClick={() => void addUser()}
-						className="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
+						className="ml-auto block min-h-9 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 					>
 						{adding ? 'Checking GitHub…' : 'Add user'}
 					</button>
@@ -428,7 +428,7 @@ export function UserEditPage({
 						type="button"
 						disabled={busy || isSelf || role === user.role}
 						onClick={() => void save()}
-						className="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
+						className="ml-auto block min-h-9 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 					>
 						{busy ? 'Saving…' : 'Save role'}
 					</button>
@@ -447,7 +447,7 @@ export function UserEditPage({
 						type="button"
 						disabled={busy}
 						onClick={() => void toggleStatus()}
-						className="mt-4 ml-auto block min-h-11 rounded-full px-5 text-sm font-medium text-[#1c1b18] ring-1 ring-[#1c1b18] hover:bg-[#f1efe9] disabled:opacity-50"
+						className="mt-4 ml-auto block min-h-9 rounded-full px-5 text-sm font-medium text-[#1c1b18] ring-1 ring-[#1c1b18] hover:bg-[#f1efe9] disabled:opacity-50"
 					>
 						{user.status === 'disabled' ? 'Enable again' : 'Disable'}
 					</button>
@@ -465,14 +465,14 @@ export function UserEditPage({
 									type="button"
 									disabled={busy}
 									onClick={() => void remove()}
-									className="min-h-11 rounded-full bg-[#c0392b] px-4 text-sm font-medium text-white disabled:opacity-50"
+									className="min-h-9 rounded-full bg-[#c0392b] px-4 text-sm font-medium text-white disabled:opacity-50"
 								>
 									{busy ? 'Deleting…' : 'Yes, delete account'}
 								</button>
 								<button
 									type="button"
 									onClick={() => setConfirmDelete(false)}
-									className="min-h-11 rounded-full bg-white px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6]"
+									className="min-h-9 rounded-full bg-white px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6]"
 								>
 									Cancel
 								</button>
@@ -483,7 +483,7 @@ export function UserEditPage({
 							type="button"
 							disabled={busy}
 							onClick={() => setConfirmDelete(true)}
-							className="mt-4 ml-auto block min-h-11 rounded-full px-5 text-sm font-medium text-[#c0392b] ring-1 ring-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
+							className="mt-4 ml-auto block min-h-9 rounded-full px-5 text-sm font-medium text-[#c0392b] ring-1 ring-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
 						>
 							Delete account
 						</button>

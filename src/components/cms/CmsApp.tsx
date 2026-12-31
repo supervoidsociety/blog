@@ -58,7 +58,7 @@ function LoginScreen({
 			)}
 			<a
 				href="/sign-in?return_to=/stories"
-				className="mt-8 inline-flex min-h-11 items-center self-end gap-3 rounded-full bg-[#0c4a32] px-6 text-[15px] font-medium text-white hover:bg-[#093a27]"
+				className="mt-8 inline-flex min-h-9 items-center self-end gap-3 rounded-full bg-[#0c4a32] px-6 text-[15px] font-medium text-white hover:bg-[#093a27]"
 			>
 				Sign in
 			</a>
@@ -150,7 +150,7 @@ function Dashboard({
 					<h1 className="text-[40px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18] sm:text-[46px]">Stories</h1>
 					<a
 						href="/stories/new"
-						className="mt-5 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]"
+						className="mt-5 ml-auto flex w-fit min-h-9 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]"
 					>
 						Write a story
 					</a>
@@ -250,7 +250,7 @@ function Dashboard({
 									<div className="mt-1 flex items-center justify-end gap-1 text-sm">
 										<a
 											href={`/stories/edit/${post.id}`}
-											className="flex min-h-11 items-center rounded-full px-2 font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
+											className="flex min-h-9 items-center rounded-full px-2 font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
 										>
 											Edit
 										</a>
@@ -259,7 +259,7 @@ function Dashboard({
 												href={`/posts/${post.slug}/`}
 												target="_blank"
 												rel="noreferrer"
-												className="flex min-h-11 items-center rounded-full px-2 font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
+												className="flex min-h-9 items-center rounded-full px-2 font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
 											>
 												View
 											</a>
@@ -268,7 +268,7 @@ function Dashboard({
 											type="button"
 											disabled={deletingId === post.id}
 											onClick={() => void remove(post)}
-											className="min-h-11 rounded-full px-2 font-medium text-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
+											className="min-h-9 rounded-full px-2 font-medium text-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
 										>
 											{deletingId === post.id ? 'Deleting…' : 'Delete'}
 										</button>
@@ -362,7 +362,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 						<p className="mt-3 text-[#6f6a61]">
 							Only admins can open the Users page. Your current role is {state.user.role}.
 						</p>
-						<a href="/stories" className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]">
+						<a href="/stories" className="mt-6 ml-auto flex w-fit min-h-9 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]">
 							Back to Stories
 						</a>
 				</main>
@@ -396,7 +396,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 						This story can't be opened
 					</h1>
 					<p className="mt-3 text-[#6f6a61]">{loadError}</p>
-					<a href="/stories" className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]">
+					<a href="/stories" className="mt-6 ml-auto flex w-fit min-h-9 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]">
 						Back to Stories
 					</a>
 				</main>

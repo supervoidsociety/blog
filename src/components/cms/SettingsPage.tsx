@@ -444,7 +444,7 @@ export default function SettingsPage({
 							type="button"
 							disabled={saving || !name.trim()}
 							onClick={() => void saveProfile()}
-							className="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
+							className="ml-auto block min-h-9 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 						>
 							{saving ? 'Saving…' : 'Save profile'}
 						</button>
@@ -508,7 +508,7 @@ export default function SettingsPage({
 								type="button"
 								disabled={resending}
 								onClick={() => void resendVerification()}
-								className="min-h-11 rounded-full px-5 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#faf9f6] disabled:opacity-50"
+								className="min-h-9 rounded-full px-5 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#faf9f6] disabled:opacity-50"
 							>
 								{resending ? 'Sending…' : 'Resend verification'}
 							</button>
@@ -521,7 +521,7 @@ export default function SettingsPage({
 								Boolean(profile?.hasPassword && !emailCurrentPassword)
 							}
 							onClick={() => void saveEmail()}
-							className="min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
+							className="min-h-9 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 						>
 							{savingEmail ? 'Saving…' : 'Save email'}
 						</button>
@@ -572,7 +572,7 @@ export default function SettingsPage({
 								type="button"
 								disabled={savingPassword || !newPassword || !currentPassword}
 								onClick={() => void savePassword()}
-								className="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
+								className="ml-auto block min-h-9 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 							>
 								{savingPassword ? 'Saving…' : 'Save password'}
 							</button>
@@ -584,7 +584,7 @@ export default function SettingsPage({
 							type="button"
 							disabled={resettingPassword}
 							onClick={() => void sendPasswordReset()}
-							className="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
+							className="ml-auto block min-h-9 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 						>
 							{resettingPassword ? 'Sending…' : 'Reset password'}
 						</button>
@@ -665,14 +665,14 @@ export default function SettingsPage({
 					<button
 						type="button"
 						onClick={() => void copyMcpUrl()}
-						className="min-h-11 shrink-0 rounded-full px-3 text-sm font-medium text-[#0c4a32] hover:bg-[#e8f0ea]"
+						className="min-h-9 shrink-0 rounded-full px-3 text-sm font-medium text-[#0c4a32] hover:bg-[#e8f0ea]"
 					>
 						{copiedMcpUrl ? 'Copied' : 'Copy'}
 					</button>
 				</div>
 				<a
 					href="/connect"
-					className="mt-2 ml-auto flex w-fit min-h-11 items-center rounded-full px-3 text-sm font-medium text-[#0c4a32] hover:bg-[#e8f0ea]"
+					className="mt-2 ml-auto flex w-fit min-h-9 items-center rounded-full px-3 text-sm font-medium text-[#0c4a32] hover:bg-[#e8f0ea]"
 				>
 					How to connect
 				</a>
@@ -714,7 +714,7 @@ export default function SettingsPage({
 									type="button"
 									disabled={busyAgent !== null}
 									onClick={() => void disconnectAgent(agent)}
-									className="mt-2 ml-auto block min-h-11 rounded-full px-3 text-sm font-medium text-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
+									className="mt-2 ml-auto block min-h-9 rounded-full px-3 text-sm font-medium text-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
 								>
 									{busyAgent === agent.id ? 'Disconnecting…' : 'Disconnect'}
 								</button>
@@ -731,7 +731,7 @@ export default function SettingsPage({
 						type="button"
 						disabled={busySession !== null}
 						onClick={() => void revokeOthers()}
-						className="mt-4 ml-auto block min-h-11 rounded-full px-4 text-sm font-medium text-[#c0392b] ring-1 ring-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
+						className="mt-4 ml-auto block min-h-9 rounded-full px-4 text-sm font-medium text-[#c0392b] ring-1 ring-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
 					>
 						{busySession === 'others' ? 'Ending…' : 'Sign out all other sessions'}
 					</button>
@@ -780,7 +780,7 @@ export default function SettingsPage({
 											type="button"
 											disabled={busySession !== null}
 											onClick={() => void revokeSession(session)}
-											className="mt-2 ml-auto block min-h-11 rounded-full px-3 text-sm font-medium text-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
+											className="mt-2 ml-auto block min-h-9 rounded-full px-3 text-sm font-medium text-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
 										>
 											{busySession === session.id ? 'Ending…' : 'End session'}
 										</button>

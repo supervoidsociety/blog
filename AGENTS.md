@@ -180,8 +180,10 @@ photo plus full name only, everywhere identity is shown — feed, article
 byline, sidebar, profile menu, CMS story list, Users, and Settings.
 No `@username` identity displays at all; the login survives only inside
 sentences that name the account being acted on (notices, confirmations), thumbnail at the right. 680px reading column,
-pill buttons, near-zero shadows. Fully responsive (360px up), touch
-targets at least 44px. No visible scrollbars anywhere
+pill buttons, near-zero shadows. Text buttons are a flatter 36px high
+(`min-h-9`, Mark, 2026-12-31 - more rectangular, less square-looking);
+icon buttons, navigation, and menu rows keep 44px touch targets.
+Fully responsive (360px up). No visible scrollbars anywhere
 (scrollbar-width: none globally; scrolling stays enabled).
 
 One app shell everywhere (public + CMS), navigation in exactly one place:

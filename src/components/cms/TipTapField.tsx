@@ -328,7 +328,7 @@ function MathView({ node, updateAttributes, deleteNode, editor }: NodeViewProps)
 					type="button"
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={apply}
-					className="min-h-11 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27]"
+					className="min-h-9 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27]"
 				>
 					Done
 				</button>
@@ -336,7 +336,7 @@ function MathView({ node, updateAttributes, deleteNode, editor }: NodeViewProps)
 					type="button"
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={cancel}
-					className="min-h-11 rounded-full px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]"
+					className="min-h-9 rounded-full px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]"
 				>
 					Cancel
 				</button>
@@ -679,7 +679,7 @@ function LinkPanel({
 				type="button"
 				onMouseDown={(event) => event.preventDefault()}
 				onClick={apply}
-				className="min-h-11 shrink-0 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27]"
+				className="min-h-9 shrink-0 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27]"
 			>
 				Apply
 			</button>
@@ -886,7 +886,7 @@ function ImageForm({
 					type="button"
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={insert}
-					className="min-h-11 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27]"
+					className="min-h-9 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27]"
 				>
 					Insert
 				</button>
@@ -894,7 +894,7 @@ function ImageForm({
 					type="button"
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={onDone}
-					className="min-h-11 rounded-full px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]"
+					className="min-h-9 rounded-full px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]"
 				>
 					Cancel
 				</button>
@@ -956,7 +956,7 @@ function MathForm({ editor, onDone }: { editor: Editor; onDone: () => void }) {
 	};
 
 	const toggleClass = (active: boolean) =>
-		`min-h-11 flex-1 rounded-full px-4 text-sm font-medium ${
+		`min-h-9 flex-1 rounded-full px-4 text-sm font-medium ${
 			active ? 'bg-[#0a2e20] text-white' : 'text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]'
 		}`;
 
@@ -994,7 +994,7 @@ function MathForm({ editor, onDone }: { editor: Editor; onDone: () => void }) {
 					type="button"
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={apply}
-					className="min-h-11 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27]"
+					className="min-h-9 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27]"
 				>
 					{existingType ? 'Apply' : 'Insert'}
 				</button>
@@ -1002,7 +1002,7 @@ function MathForm({ editor, onDone }: { editor: Editor; onDone: () => void }) {
 					type="button"
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={onDone}
-					className="min-h-11 rounded-full px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]"
+					className="min-h-9 rounded-full px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]"
 				>
 					Cancel
 				</button>

@@ -61,7 +61,7 @@ function layout(heading: string, body: string, buttonLabel: string, url: string,
 <p style="font-family:Georgia,serif;font-size:24px;margin:0 0 28px;">Hengker's Blog<span style="color:#0c4a32;">.</span></p>
 <h1 style="font-family:Georgia,serif;font-weight:400;font-size:30px;line-height:1.2;margin:0 0 16px;">${heading}</h1>
 <p style="font-size:16px;line-height:1.65;margin:0 0 24px;">${body}</p>
-<p style="margin:0 0 24px;"><a href="${url}" style="display:inline-block;background:#0c4a32;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:12px 22px;border-radius:999px;">${buttonLabel}</a></p>
+<p style="margin:0 0 24px;"><a href="${url}" style="display:inline-block;background:#0c4a32;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:9px 20px;border-radius:999px;">${buttonLabel}</a></p>
 <p style="font-size:14px;line-height:1.6;color:#6f6a61;margin:0;">${note}</p>
 </div>
 </body>

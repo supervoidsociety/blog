@@ -201,7 +201,7 @@ export function EngagementBar({
 				aria-pressed={loved}
 				aria-label={loved ? 'Remove love' : 'Love this story'}
 				title={loved ? 'Remove love' : 'Love'}
-				className={`flex min-h-11 items-center gap-1.5 rounded-full px-2 hover:bg-[#f1efe9] hover:text-[#1c1b18] ${
+				className={`flex min-h-9 items-center gap-1.5 rounded-full px-2 hover:bg-[#f1efe9] hover:text-[#1c1b18] ${
 					loved ? 'text-[#0c4a32]' : ''
 				}`}
 			>
@@ -212,7 +212,7 @@ export function EngagementBar({
 				href="#comments"
 				aria-label={`${commentCount} comments`}
 				title="Comments"
-				className="flex min-h-11 items-center gap-1.5 rounded-full px-2 hover:bg-[#f1efe9] hover:text-[#1c1b18]"
+				className="flex min-h-9 items-center gap-1.5 rounded-full px-2 hover:bg-[#f1efe9] hover:text-[#1c1b18]"
 			>
 				<CommentIcon />
 				<span className="font-mono text-[13px]">{commentCount}</span>
@@ -427,7 +427,7 @@ function Composer({
 						<button
 							type="button"
 							onClick={onCancel}
-							className="min-h-11 rounded-full px-4 text-sm font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
+							className="min-h-9 rounded-full px-4 text-sm font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
 						>
 							Cancel
 						</button>
@@ -438,7 +438,7 @@ function Composer({
 						onClick={async () => {
 							if (await onSubmit(body.trim())) setBody('');
 						}}
-						className="min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
+						className="min-h-9 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 					>
 						{busy ? 'Posting…' : submitLabel}
 					</button>
@@ -597,7 +597,7 @@ export function CommentsSection({
 									<button
 										type="button"
 										onClick={() => setEditingId(null)}
-										className="min-h-11 rounded-full px-4 text-sm font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
+										className="min-h-9 rounded-full px-4 text-sm font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
 									>
 										Cancel
 									</button>
@@ -605,7 +605,7 @@ export function CommentsSection({
 										type="button"
 										disabled={busy || !editBody.trim()}
 										onClick={() => void saveEdit(comment)}
-										className="min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
+										className="min-h-9 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 									>
 										{busy ? 'Saving…' : 'Save'}
 									</button>
@@ -620,7 +620,7 @@ export function CommentsSection({
 									<button
 										type="button"
 										onClick={() => setReplyTo(replyTo === topLevelId ? null : topLevelId)}
-										className="min-h-11 rounded-full px-3 font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
+										className="min-h-9 rounded-full px-3 font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
 									>
 										Reply
 									</button>
@@ -632,7 +632,7 @@ export function CommentsSection({
 											setEditingId(comment.id);
 											setEditBody(comment.body);
 										}}
-										className="min-h-11 rounded-full px-3 font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
+										className="min-h-9 rounded-full px-3 font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
 									>
 										Edit
 									</button>
@@ -642,7 +642,7 @@ export function CommentsSection({
 										type="button"
 										disabled={busy}
 										onClick={() => removeComment(comment)}
-										className="min-h-11 rounded-full px-3 font-medium text-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
+										className="min-h-9 rounded-full px-3 font-medium text-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
 									>
 										Delete
 									</button>
@@ -685,13 +685,13 @@ export function CommentsSection({
 					<div className="flex flex-wrap items-center justify-end gap-3">
 						<a
 							href={`/sign-up?return_to=${returnTo}`}
-							className="flex min-h-11 items-center rounded-full px-5 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#faf9f6]"
+							className="flex min-h-9 items-center rounded-full px-5 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#faf9f6]"
 						>
 							Create account
 						</a>
 						<a
 							href={`/sign-in?return_to=${returnTo}`}
-							className="flex min-h-11 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]"
+							className="flex min-h-9 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]"
 						>
 							Sign in
 						</a>

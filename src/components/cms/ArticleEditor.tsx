@@ -216,7 +216,7 @@ export default function ArticleEditor({
 						type="button"
 						disabled={saving}
 						onClick={() => void save('draft')}
-						className="min-h-11 rounded-full px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#1c1b18] hover:bg-[#f1efe9] disabled:opacity-50"
+						className="min-h-9 rounded-full px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#1c1b18] hover:bg-[#f1efe9] disabled:opacity-50"
 					>
 						{saving ? 'Saving…' : status === 'published' ? 'Move to draft' : 'Save draft'}
 					</button>
@@ -224,7 +224,7 @@ export default function ArticleEditor({
 						type="button"
 						disabled={saving}
 						onClick={() => void save('published')}
-						className="min-h-11 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
+						className="min-h-9 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 					>
 						{saving ? 'Saving…' : status === 'published' ? 'Save' : 'Publish'}
 					</button>
@@ -340,14 +340,14 @@ export default function ArticleEditor({
 										type="button"
 										disabled={deleting}
 										onClick={() => void remove()}
-										className="min-h-11 rounded-full bg-[#c0392b] px-5 text-sm font-medium text-white disabled:opacity-50"
+										className="min-h-9 rounded-full bg-[#c0392b] px-5 text-sm font-medium text-white disabled:opacity-50"
 									>
 										{deleting ? 'Deleting…' : 'Yes, delete'}
 									</button>
 									<button
 										type="button"
 										onClick={() => setConfirmDelete(false)}
-										className="min-h-11 rounded-full px-5 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]"
+										className="min-h-9 rounded-full px-5 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]"
 									>
 										Cancel
 									</button>
