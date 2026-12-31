@@ -70,7 +70,8 @@ navigation on desktop (Home, Search, Write, plus Stories and
 Users for signed-in users), bottom navigation bar below lg. No stacked
 or duplicated navigation, no right-hand widget sidebar, no page-level tab
 bars duplicating the shell. Each page does one thing: home is just the
-feed, an article is just the article, search is its own page, Stories is
+feed, an article is just the article (byline at the top, no author
+section below it), search is its own page, Stories is
 just the list, Users is three pages (list at `/admin/users`, add at
 `/admin/users/new`, edit at `/admin/users/<login>`), Settings is just account and
 sessions, the editor is just writing. Logout lives only in the profile
