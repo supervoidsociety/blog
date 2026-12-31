@@ -4,11 +4,13 @@
 // title + content markup until this mounts.
 //
 // Writing surface rules (Mark): feels like Medium - quiet page, ghost
-// placeholders, dark pill bubble toolbar with clear icons on selection,
-// a "+" insert menu in the gutter on empty lines, a real code block with
-// syntax highlighting and a language selector, and a sticky formatting
-// bar on mobile. Editor typography is the published article typography
-// (shared .article-body CSS).
+// placeholders, one dark pill toolbar with clear icons (bubble on
+// selection, sticky bar on mobile), a real code block with syntax
+// highlighting and a language selector. There is no "+" insert menu:
+// the black toolbar is the only tool surface, and it also carries copy,
+// cut, paste, and select-all because the native long-press menu is
+// suppressed inside the editor. Editor typography is the published
+// article typography (shared .article-body CSS).
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -21,11 +23,13 @@ import {
 	type Editor,
 	type NodeViewProps,
 } from '@tiptap/react';
-import { BubbleMenu, FloatingMenu } from '@tiptap/react/menus';
+import { BubbleMenu } from '@tiptap/react/menus';
 import StarterKit from '@tiptap/starter-kit';
 import {
 	Bold,
+	ClipboardPaste,
 	Code,
+	Copy,
 	Heading2,
 	Heading3,
 	Image as ImageIcon,
@@ -34,10 +38,11 @@ import {
 	List,
 	ListOrdered,
 	Minus,
-	Plus,
+	Scissors,
 	SquareCode,
 	Strikethrough,
 	TextQuote,
+	TextSelect,
 	Underline,
 	Unlink,
 	X,
@@ -238,18 +243,102 @@ function ToolbarSeparator() {
 	return <span className="mx-1 h-6 w-px shrink-0 bg-white/25" aria-hidden="true" />;
 }
 
+// Copy, cut, paste, select-all live in the black toolbar because the
+// native Android long-press menu is suppressed inside the editor (see
+// ArticleEditor). Clipboard API first, execCommand as the fallback;
+// paste degrades to a clear message when the browser blocks reading.
+function ClipboardButtons({
+	editor,
+	onNotice,
+}: {
+	editor: Editor;
+	onNotice: (message: string) => void;
+}) {
+	// Disabled state reads the selection at render (the format signature
+	// tracks empty vs non-empty), but the actions must read it at click
+	// time: the selection can move without a re-render.
+	const { empty } = editor.state.selection;
+	const selectedText = () => {
+		const { from, to } = editor.state.selection;
+		return editor.state.doc.textBetween(from, to, '\n');
+	};
+
+	const writeClipboard = async (text: string): Promise<boolean> => {
+		try {
+			await navigator.clipboard.writeText(text);
+			return true;
+		} catch {
+			editor.view.focus();
+			return document.execCommand('copy');
+		}
+	};
+
+	const copy = async () => {
+		if (editor.state.selection.empty) return;
+		const ok = await writeClipboard(selectedText());
+		onNotice(ok ? 'Teks disalin.' : 'Gagal menyalin teks.');
+		editor.chain().focus().run();
+	};
+
+	const cut = async () => {
+		if (editor.state.selection.empty) return;
+		const ok = await writeClipboard(selectedText());
+		if (!ok) {
+			onNotice('Gagal memotong teks.');
+			return;
+		}
+		editor.chain().focus().deleteSelection().run();
+		onNotice('Teks dipotong.');
+	};
+
+	const paste = async () => {
+		try {
+			const text = await navigator.clipboard.readText();
+			if (!text) {
+				onNotice('Clipboard kosong.');
+				return;
+			}
+			editor.chain().focus().insertContent(text).run();
+		} catch {
+			editor.view.focus();
+			if (!document.execCommand('paste')) {
+				onNotice(
+					'Browser memblokir tempel otomatis. Gunakan papan ketik untuk menempel.',
+				);
+			}
+		}
+	};
+
+	const selectAll = () => {
+		editor.chain().focus().selectAll().run();
+	};
+
+	return (
+		<>
+			<ToolbarButton icon={Copy} label="Salin" disabled={empty} onClick={() => void copy()} />
+			<ToolbarButton icon={Scissors} label="Potong" disabled={empty} onClick={() => void cut()} />
+			<ToolbarButton icon={ClipboardPaste} label="Tempel" onClick={() => void paste()} />
+			<ToolbarButton icon={TextSelect} label="Pilih semua" onClick={selectAll} />
+			<ToolbarSeparator />
+		</>
+	);
+}
+
 function FormatButtons({
 	editor,
 	onLink,
 	onImage,
+	onNotice,
 }: {
 	editor: Editor;
 	onLink: () => void;
-	onImage?: () => void;
+	onImage: () => void;
+	onNotice: (message: string) => void;
 }) {
 	const chain = () => editor.chain().focus();
 	return (
 		<>
+			<ClipboardButtons editor={editor} onNotice={onNotice} />
 			<ToolbarButton icon={Bold} label="Tebal" active={editor.isActive('bold')} onClick={() => chain().toggleBold().run()} />
 			<ToolbarButton icon={Italic} label="Miring" active={editor.isActive('italic')} onClick={() => chain().toggleItalic().run()} />
 			<ToolbarButton icon={Underline} label="Garis bawah" active={editor.isActive('underline')} onClick={() => chain().toggleUnderline().run()} />
@@ -266,9 +355,7 @@ function FormatButtons({
 			<ToolbarButton icon={ListOrdered} label="Daftar nomor" active={editor.isActive('orderedList')} onClick={() => chain().toggleOrderedList().run()} />
 			<ToolbarButton icon={SquareCode} label="Blok kode" active={editor.isActive('codeBlock')} onClick={() => chain().toggleCodeBlock().run()} />
 			<ToolbarButton icon={Minus} label="Pembatas" onClick={() => chain().setHorizontalRule().run()} />
-			{onImage && (
-				<ToolbarButton icon={ImageIcon} label="Sisipkan gambar" onClick={onImage} />
-			)}
+			<ToolbarButton icon={ImageIcon} label="Sisipkan gambar" onClick={onImage} />
 		</>
 	);
 }
@@ -340,40 +427,81 @@ function LinkPanel({
 	);
 }
 
+// Small status line inside the black toolbar (copy/paste feedback).
+function ToolbarNotice({ message }: { message: string }) {
+	return (
+		<p
+			role="status"
+			aria-live="polite"
+			className="px-3 pb-1 pt-2 text-center text-[13px] leading-snug text-white"
+		>
+			{message}
+		</p>
+	);
+}
+
+function useNotice(): [string | null, (message: string) => void] {
+	const [notice, setNotice] = useState<string | null>(null);
+	const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const show = (message: string) => {
+		setNotice(message);
+		if (timer.current) clearTimeout(timer.current);
+		timer.current = setTimeout(() => setNotice(null), 3000);
+	};
+	useEffect(
+		() => () => {
+			if (timer.current) clearTimeout(timer.current);
+		},
+		[],
+	);
+	return [notice, show];
+}
+
 function SelectionToolbar({ editor }: { editor: Editor }) {
-	const [linkOpen, setLinkOpen] = useState(false);
-	const linkOpenRef = useRef(false);
-	linkOpenRef.current = linkOpen;
+	const [panel, setPanel] = useState<'link' | 'image' | null>(null);
+	const panelRef = useRef(panel);
+	panelRef.current = panel;
+	const [notice, showNotice] = useNotice();
 
 	return (
 		<BubbleMenu
 			editor={editor}
 			shouldShow={({ editor: current, from, to }) =>
-				linkOpenRef.current || (current.isFocused && from !== to)
+				panelRef.current !== null || (current.isFocused && from !== to)
 			}
 			options={{ placement: 'top', offset: 10 }}
 			className="z-30"
 		>
-			<div className="max-w-[calc(100vw-16px)] overflow-x-auto rounded-full bg-[#242424] px-2 py-1 shadow-lg">
-				{linkOpen ? (
-					<LinkPanel editor={editor} onClose={() => setLinkOpen(false)} />
-				) : (
-					<div className="flex items-center" role="toolbar" aria-label="Format teks">
-						<FormatButtons editor={editor} onLink={() => setLinkOpen(true)} />
+			<div
+				className={`max-w-[calc(100vw-16px)] bg-[#242424] px-2 py-1 shadow-lg ${
+					panel ? 'rounded-3xl' : 'overflow-x-auto rounded-full'
+				}`}
+			>
+				{panel === 'link' ? (
+					<LinkPanel editor={editor} onClose={() => setPanel(null)} />
+				) : panel === 'image' ? (
+					<div className="p-1">
+						<ImageForm editor={editor} onDone={() => setPanel(null)} />
 					</div>
+				) : (
+					<>
+						{notice && <ToolbarNotice message={notice} />}
+						<div className="flex items-center" role="toolbar" aria-label="Format teks">
+							<FormatButtons
+								editor={editor}
+								onLink={() => setPanel('link')}
+								onImage={() => setPanel('image')}
+								onNotice={showNotice}
+							/>
+						</div>
+					</>
 				)}
 			</div>
 		</BubbleMenu>
 	);
 }
 
-// ------------------------------------------------------------ plus menu ---
-
-interface InsertOption {
-	icon: LucideIcon;
-	label: string;
-	action: () => void;
-}
+// ------------------------------------------------------------ image form ---
 
 function ImageForm({
 	editor,
@@ -388,9 +516,12 @@ function ImageForm({
 	const insert = () => {
 		const value = url.trim();
 		if (!value) return;
+		// The toolbar opens on a selection; collapse to its end first so
+		// inserting the image never replaces the selected text.
 		editor
 			.chain()
 			.focus()
+			.setTextSelection(editor.state.selection.to)
 			.setImage({ src: value, alt: alt.trim(), caption: caption.trim() || null } as never)
 			.run();
 		onDone();
@@ -398,7 +529,7 @@ function ImageForm({
 	const fieldClass =
 		'min-h-11 w-full rounded-lg bg-white px-3 text-sm text-[#242424] ring-1 ring-[#e6e6e6] outline-none placeholder:text-[#b3b3b1]';
 	return (
-		<div className="w-[min(320px,calc(100vw-96px))] rounded-2xl bg-white p-3 shadow-lg ring-1 ring-[#e6e6e6]">
+		<div className="w-[min(320px,calc(100vw-48px))] rounded-2xl bg-white p-3 shadow-lg ring-1 ring-[#e6e6e6]">
 			<p className="px-1 text-sm font-medium text-[#242424]">Sisipkan gambar</p>
 			<div className="mt-3 space-y-2">
 				<input
@@ -454,103 +585,11 @@ function ImageForm({
 	);
 }
 
-function InsertMenu({ editor }: { editor: Editor }) {
-	const [open, setOpen] = useState(false);
-	const [imageOpen, setImageOpen] = useState(false);
-	const close = () => {
-		setOpen(false);
-		setImageOpen(false);
-	};
-
-	const options: InsertOption[] = [
-		{
-			icon: ImageIcon,
-			label: 'Gambar',
-			action: () => setImageOpen(true),
-		},
-		{
-			icon: SquareCode,
-			label: 'Kode',
-			action: () => {
-				editor.chain().focus().toggleCodeBlock().run();
-				close();
-			},
-		},
-		{
-			icon: Minus,
-			label: 'Pembatas',
-			action: () => {
-				editor.chain().focus().setHorizontalRule().run();
-				close();
-			},
-		},
-		{
-			icon: TextQuote,
-			label: 'Kutipan',
-			action: () => {
-				editor.chain().focus().toggleBlockquote().run();
-				close();
-			},
-		},
-	];
-
-	return (
-		<FloatingMenu
-			editor={editor}
-			options={{ placement: 'left', offset: 14 }}
-			className="z-20"
-		>
-			<div className="flex items-start gap-2">
-				<button
-					type="button"
-					title="Sisipkan blok"
-					aria-label="Sisipkan blok"
-					aria-expanded={open}
-					aria-haspopup="menu"
-					onMouseDown={(event) => event.preventDefault()}
-					onClick={() => {
-						if (open) close();
-						else setOpen(true);
-					}}
-					className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border bg-white transition-transform ${
-						open
-							? 'rotate-45 border-[#242424] text-[#242424]'
-							: 'border-[#b3b3b1] text-[#6b6b6b] hover:border-[#242424] hover:text-[#242424]'
-					}`}
-				>
-					<Plus size={20} strokeWidth={2} aria-hidden="true" />
-				</button>
-				{open && !imageOpen && (
-					<div
-						role="menu"
-						aria-label="Sisipkan blok"
-						className="w-52 rounded-2xl bg-white p-1.5 shadow-lg ring-1 ring-[#e6e6e6]"
-					>
-						{options.map((option) => (
-							<button
-								key={option.label}
-								type="button"
-								role="menuitem"
-								onMouseDown={(event) => event.preventDefault()}
-								onClick={option.action}
-								className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-[#242424] hover:bg-[#f2f2f2]"
-							>
-								<option.icon size={19} strokeWidth={2} aria-hidden="true" className="text-[#6b6b6b]" />
-								{option.label}
-							</button>
-						))}
-					</div>
-				)}
-				{open && imageOpen && <ImageForm editor={editor} onDone={close} />}
-			</div>
-		</FloatingMenu>
-	);
-}
-
 // ------------------------------------------------------------- mobile bar ---
 
 function MobileBar({ editor, visible }: { editor: Editor; visible: boolean }) {
 	const [panel, setPanel] = useState<'link' | 'image' | null>(null);
+	const [notice, showNotice] = useNotice();
 	if (!visible && !panel) return null;
 	return (
 		<div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 px-3 pb-2 lg:hidden">
@@ -562,17 +601,21 @@ function MobileBar({ editor, visible }: { editor: Editor; visible: boolean }) {
 						<ImageForm editor={editor} onDone={() => setPanel(null)} />
 					</div>
 				) : (
-					<div
-						className="flex items-center overflow-x-auto"
-						role="toolbar"
-						aria-label="Format teks"
-					>
-						<FormatButtons
-							editor={editor}
-							onLink={() => setPanel('link')}
-							onImage={() => setPanel('image')}
-						/>
-					</div>
+					<>
+						{notice && <ToolbarNotice message={notice} />}
+						<div
+							className="flex items-center overflow-x-auto"
+							role="toolbar"
+							aria-label="Format teks"
+						>
+							<FormatButtons
+								editor={editor}
+								onLink={() => setPanel('link')}
+								onImage={() => setPanel('image')}
+								onNotice={showNotice}
+							/>
+						</div>
+					</>
 				)}
 			</div>
 		</div>
@@ -646,6 +689,8 @@ export default function TipTapField({
 				.concat(
 					current.isActive('heading', { level: 2 }) ? '2' : '',
 					current.isActive('heading', { level: 3 }) ? '3' : '',
+					// Copy/cut disabled state follows the selection.
+					current.state.selection.empty ? 'e' : 's',
 				);
 			if (signature !== formatSignature.current) {
 				formatSignature.current = signature;
@@ -665,7 +710,6 @@ export default function TipTapField({
 	return (
 		<>
 			{editor && <SelectionToolbar editor={editor} />}
-			{editor && <InsertMenu editor={editor} />}
 			<EditorContent editor={editor} />
 			{editor && <MobileBar editor={editor} visible={focused} />}
 		</>

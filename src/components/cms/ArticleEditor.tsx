@@ -220,7 +220,23 @@ export default function ArticleEditor({
 				</p>
 			)}
 
-			<section aria-label="Editor artikel" className="mx-auto max-w-[680px] pt-4 sm:pt-8">
+			<section
+				aria-label="Editor artikel"
+				className="editor-surface mx-auto max-w-[680px] pt-4 sm:pt-8"
+				onContextMenu={(event) => {
+					// The black toolbar owns copy/cut/paste/select-all here, so
+					// the native long-press / right-click menu is suppressed
+					// on the title and body. Form fields (caption, language
+					// selector, link and image panels) keep native behavior:
+					// pasting a URL into them is exactly where the native
+					// menu is useful and our toolbar does not reach.
+					const target = event.target as HTMLElement;
+					if (target.closest('input, textarea:not([aria-label="Judul artikel"]), select')) {
+						return;
+					}
+					event.preventDefault();
+				}}
+			>
 				<textarea
 					value={title}
 					onChange={(event) => {

@@ -65,6 +65,15 @@ to, left-aligned, at every width: never squeezed beside a heading,
 description, meta line, or list-row text. Exceptions are only the
 navbar, sidebar/bottom nav, profile menu, editor bubble toolbar, tab
 bars, and a row of buttons together below a form/text.
+The editor has exactly one tool surface: the black toolbar (bubble on
+selection, sticky bar on mobile). No "+" insert menu; image, code block,
+divider, and quote all live in that toolbar, alongside Salin, Potong,
+Tempel, and Pilih semua. The native long-press/right-click menu is
+suppressed on the editor title and body (`contextmenu` prevented,
+`-webkit-touch-callout: none`) so Android's copy/paste/select-all UI
+does not fight the toolbar; text selection itself stays enabled, and
+form fields (caption, language selector, link/image panels) keep
+native behavior.
 Text never truncates with an ellipsis: no `truncate`, `line-clamp`, or
 `text-ellipsis` on visible text. Names, usernames, titles, and excerpts
 wrap to a new line (`break-words`, `min-w-0` on flex children); excerpts

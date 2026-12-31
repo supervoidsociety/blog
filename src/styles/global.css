@@ -446,6 +446,16 @@ main {
 	outline: none;
 	caret-color: var(--accent);
 }
+
+/* Inside the editor the black toolbar owns copy/cut/paste/select-all:
+   suppress the native touch callout and tap flash on the title and body
+   (the contextmenu event itself is prevented in ArticleEditor). Text
+   selection stays fully enabled - handles and our toolbar need it. */
+.editor-surface,
+.editor-surface .ProseMirror {
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+}
 .article-body .ProseMirror-selectednode {
 	outline: 2px solid var(--accent);
 	outline-offset: 3px;
