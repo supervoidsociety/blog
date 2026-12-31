@@ -84,6 +84,9 @@ description, meta line, or list-row text. Search boxes that are narrower
 than the column (e.g. the stories search) also sit on the right.
 Exceptions are only the navbar, sidebar/bottom nav, profile menu,
 editor toolbar, and tab bars.
+Never two buttons for the same action in one view: an empty state
+("No stories yet.") does not repeat the header's primary action
+("Write a story") with a second CTA.
 The editor has exactly one tool surface: the very dark green
 (`#0A2E20`) multifunction toolbar. No "+" insert menu and no selection bubble: selecting text
 summons no floating toolbar from us, because Android already shows

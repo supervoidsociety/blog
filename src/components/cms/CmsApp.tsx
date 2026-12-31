@@ -221,14 +221,6 @@ function Dashboard({
 									? 'No drafts.'
 									: 'No matches.'}
 						</p>
-						{posts.length === 0 && (
-							<a
-								href="/dashboard/new"
-								className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
-							>
-								Write your first story
-							</a>
-						)}
 					</div>
 				)}
 
