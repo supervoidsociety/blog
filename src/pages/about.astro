@@ -42,21 +42,16 @@ const name = author?.name ?? 'Hengker';
 					}
 					<div class="min-w-0">
 						<h1 class="text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">{name}</h1>
-						{author && <p class="mt-1 font-mono text-[13px] text-[#6f6a61]">@{author.login}</p>}
 					</div>
 				</div>
 
-				<div class="article-body mt-8 max-w-[680px]">
-					<p>{author?.bio || SITE_DESCRIPTION}</p>
-					<p>
-						Hengker's Blog adalah ruang menulis untuk hengker.tech. Artikel ditulis di ruang
-						redaksi, diterbitkan langsung, dan dibaca di sini tanpa perantara.
-					</p>
-					<p>
-						Situs ini dibangun dengan Astro dan React, disimpan di Cloudflare D1, dan berjalan
-						di Cloudflare Workers. Editornya memakai TipTap, dan penulis masuk dengan akun GitHub.
-					</p>
-				</div>
+				{
+					author?.bio && (
+						<div class="article-body mt-8 max-w-[680px]">
+							<p>{author.bio}</p>
+						</div>
+					)
+				}
 
 				{
 					author && (

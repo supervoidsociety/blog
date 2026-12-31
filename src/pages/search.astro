@@ -57,14 +57,10 @@ const users = await getUsersByLogin();
 								))}
 							</div>
 						) : (
-							<p class="py-14 text-center text-[#6f6a61]">
-								Tidak ada artikel yang cocok. Coba kata kunci lain.
-							</p>
+							<p class="py-14 text-center text-[#6f6a61]">Tidak ada hasil.</p>
 						)}
 					</>
-				) : (
-					<p class="py-14 text-center text-[#6f6a61]">Ketik kata kunci untuk mencari artikel.</p>
-				)
+				) : null
 			}
 		</main>
 	</body>

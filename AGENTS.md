@@ -51,14 +51,17 @@ Newsreader for the wordmark, headlines, and article titles; Inter for
 UI; Source Serif 4 for article body (~20px/1.58); IBM Plex Mono for
 meta (dates, usernames, status) as the quiet hengker signature. The
 feed is a journal list, not Medium rows: date in a narrow left rail
-(serif day, mono month), serif title, excerpt below, author as plain
-text, no avatar per row, thumbnail at the right. 680px reading column,
+(serif day, mono month), serif title, excerpt below, author as profile
+photo plus full name only (no `@username` in public identity displays,
+the sidebar, or the profile menu; usernames appear only where account
+management needs the identifier), thumbnail at the right. 680px reading column,
 pill buttons, near-zero shadows. Fully responsive (360px up), touch
 targets at least 44px.
 
 One app shell everywhere (public + CMS), navigation in exactly one place:
-slim fixed top navbar (wordmark, search, Tulis, avatar profile menu with
-Pengaturan then Keluar, or Masuk when signed out), left sidebar
+slim fixed top navbar (wordmark, Tulis, avatar profile menu with
+Pengaturan then Keluar, or Masuk when signed out; no search bar in the
+navbar, search lives in the sidebar/bottom nav and on its own page), left sidebar
 navigation on desktop (Beranda, Cari, Tulis, Tentang, plus Cerita and
 Pengguna for signed-in users), bottom navigation bar below lg. No stacked
 or duplicated navigation, no right-hand widget sidebar, no page-level tab
@@ -99,6 +102,12 @@ wrap to a new line (`break-words`, `min-w-0` on flex children); excerpts
 are kept short server-side and shown in full without a trailing "…". Focus highlights follow each field's
 border radius (pill fields get a pill ring, never a square outline).
 
+No long explanatory copy in the UI: no helper paragraphs under headings
+explaining what a page or button obviously does ("Ruang menulis
+hengker.tech. Masuk untuk menulis dan mengelola cerita." is the kind of
+text Mark rejected). Headings, labels, and buttons speak for themselves.
+Keep only errors, confirmations, role hints, and the consequences of
+destructive actions.
 No AI-design slop: no decorative arrows (→ ↗ ← chevrons, "read more"
 suffixes, arrow icons in buttons/links/nav), no gradient washes, no emoji
 as UI icons, no tracked-out ALL-CAPS eyebrow labels, no numbered 01/02/03

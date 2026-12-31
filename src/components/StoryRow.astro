@@ -7,10 +7,12 @@ interface Props {
 }
 
 const { post, author } = Astro.props;
-const authorName = author?.name ?? `@${post.authorLogin}`;
+const authorName = author?.name ?? post.authorLogin;
+const authorAvatar =
+	author?.avatarUrl ?? (post.authorLogin ? `https://github.com/${post.authorLogin}.png` : '');
 
 // Jurnal hijau tua feed: the date sits in a narrow left rail (mono meta,
-// serif day), title and excerpt in the main column, no avatar row.
+// serif day), title and excerpt in the main column, author as avatar + name.
 const date = new Date(post.pubDate);
 const valid = !Number.isNaN(date.getTime());
 const parts = valid
@@ -57,13 +59,20 @@ const showYear = valid && date.getFullYear() !== new Date().getFullYear();
 							</p>
 						)
 					}
-					<p class="mt-3 flex flex-wrap items-baseline gap-x-3 text-sm">
+					<p class="mt-3 flex items-center gap-2 text-sm">
+						{
+							authorAvatar && (
+								<img
+									src={authorAvatar}
+									alt=""
+									width="24"
+									height="24"
+									loading="lazy"
+									class="h-6 w-6 shrink-0 rounded-full object-cover"
+								/>
+							)
+						}
 						<span class="break-words font-medium text-[#1c1b18]">{authorName}</span>
-						{post.authorLogin && (
-							<span class="break-words font-mono text-[12px] text-[#6f6a61]">
-								@{post.authorLogin}
-							</span>
-						)}
 					</p>
 				</div>
 				{

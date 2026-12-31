@@ -128,9 +128,6 @@ export function UsersListPage({
 				<h1 className="text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">
 					Pengguna
 				</h1>
-				<p className="mt-3 max-w-xl leading-relaxed text-[#6f6a61]">
-					Siapa saja yang bisa masuk ruang redaksi dan apa yang boleh mereka lakukan.
-				</p>
 				<a
 					href="/admin/users/new"
 					className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
@@ -212,10 +209,6 @@ export function UserNewPage() {
 			<h1 className="mt-2 text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">
 				Tambah pengguna
 			</h1>
-			<p className="mt-3 max-w-xl leading-relaxed text-[#6f6a61]">
-				Masukkan username GitHub orangnya. Nama dan avatar diambil dari GitHub, lalu dia bisa
-				login ke ruang redaksi.
-			</p>
 
 			{error && <ErrorBox>{error}</ErrorBox>}
 

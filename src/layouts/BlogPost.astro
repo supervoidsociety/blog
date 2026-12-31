@@ -11,7 +11,7 @@ interface Props {
 }
 
 const { post, author, related } = Astro.props;
-const authorName = author?.name ?? `@${post.authorLogin}`;
+const authorName = author?.name ?? post.authorLogin;
 const authorAvatar =
 	author?.avatarUrl ?? (post.authorLogin ? `https://github.com/${post.authorLogin}.png` : '');
 const showUpdated = post.updatedAt.slice(0, 10) !== post.pubDate.slice(0, 10);
@@ -136,7 +136,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 										rel="noreferrer"
 										class="mt-2 inline-block font-mono text-[13px] font-medium text-[#0c4a32] hover:text-[#093a27] hover:underline"
 									>
-										@{post.authorLogin} di GitHub
+										Lihat di GitHub
 									</a>
 								)
 							}

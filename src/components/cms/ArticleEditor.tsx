@@ -300,7 +300,6 @@ export default function ArticleEditor({
 
 				<p className="mt-10 border-t border-[#f1efe9] pt-4 text-sm text-[#6f6a61]">
 					{wordCount.toLocaleString('id-ID')} kata
-					<span className="hidden sm:inline">. Ctrl/⌘ + S untuk menyimpan, toolbar format selalu ada di atas.</span>
 				</p>
 				{initial && (
 					<div className="mt-10 border-t border-[#f1efe9] pt-5">

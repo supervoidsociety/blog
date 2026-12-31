@@ -254,9 +254,6 @@ export default function SettingsPage({
 
 			<section aria-label="Sesi aktif" className="mt-12 border-t border-[#f1efe9] pt-8">
 				<h2 className="text-xl font-bold text-[#1c1b18]">Sesi aktif</h2>
-				<p className="mt-3 max-w-xl leading-relaxed text-[#6f6a61]">
-					Browser yang sedang masuk sebagai kamu. Akhiri sesi yang tidak kamu kenali.
-				</p>
 				{otherSessions.length > 0 && (
 					<button
 						type="button"

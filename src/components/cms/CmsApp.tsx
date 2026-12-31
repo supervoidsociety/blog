@@ -37,10 +37,6 @@ function LoginScreen({
 <h1 className="text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">
 				Selamat datang kembali.
 			</h1>
-			<p className="mt-3 max-w-sm leading-relaxed text-[#6f6a61]">
-				Masuk dengan akun GitHub untuk menulis dan mengelola artikel. Artikel terbit langsung
-				tampil di blog, tanpa menunggu deploy.
-			</p>
 			{error && ERROR_MESSAGES[error] && (
 				<p role="alert" className="mt-6 w-full rounded-lg bg-[#fdf3f1] px-4 py-3 text-left text-sm leading-relaxed text-[#8c2b1f]">
 					{ERROR_MESSAGES[error]}
@@ -156,9 +152,6 @@ function Dashboard({
 			<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
 				<div className="pt-8 sm:pt-12">
 					<h1 className="text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">Cerita</h1>
-					{user.role === 'author' && (
-						<p className="mt-2 text-sm text-[#6f6a61]">Kamu hanya melihat ceritamu sendiri.</p>
-					)}
 					<a
 						href="/admin/new"
 						className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
@@ -227,11 +220,6 @@ function Dashboard({
 								: filter === 'draft'
 									? 'Tidak ada draf.'
 									: 'Tidak ada yang cocok.'}
-						</p>
-						<p className="mt-2 max-w-md leading-relaxed text-[#6f6a61]">
-							{posts.length === 0
-								? 'Tulis cerita pertama, simpan sebagai draf, lalu terbitkan saat sudah siap.'
-								: 'Coba kata kunci lain atau pindah tab.'}
 						</p>
 						{posts.length === 0 && (
 							<a
