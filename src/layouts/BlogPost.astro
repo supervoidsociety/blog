@@ -114,39 +114,6 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 					<slot />
 				</div>
 
-				<section aria-label="About the author" class="mt-14 border-t border-[#f1efe9] pt-8">
-					<div class="flex items-start gap-4">
-						{
-							authorAvatar && (
-								<img
-									src={authorAvatar}
-									alt=""
-									width="72"
-									height="72"
-									loading="lazy"
-									class="h-[72px] w-[72px] shrink-0 rounded-full object-cover"
-								/>
-							)
-						}
-						<div class="min-w-0">
-							<p class="text-sm text-[#6f6a61]">Written by</p>
-							<h2 class="mt-0.5 font-display text-[22px] font-semibold tracking-[-0.01em] text-[#1c1b18]">{authorName}</h2>
-							{author?.bio && <p class="mt-2 leading-relaxed text-[#1c1b18]">{author.bio}</p>}
-							{
-								post.authorLogin && (
-									<a
-										href={`https://github.com/${post.authorLogin}`}
-										target="_blank"
-										rel="noreferrer"
-										class="mt-2 inline-block font-mono text-[13px] font-medium text-[#0c4a32] hover:text-[#093a27] hover:underline"
-									>
-										View on GitHub
-									</a>
-								)
-							}
-						</div>
-					</div>
-				</section>
 			</article>
 
 			{
