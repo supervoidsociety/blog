@@ -8,6 +8,10 @@ export interface Article {
 	excerpt: string;
 	imageUrl: string;
 	contentHtml: string;
+	/** Server-rendered preview (highlighted code, rendered math) for the
+	 *  editor's first paint only. contentHtml stays the storage form the
+	 *  editor parses and saves; never send the preview back. */
+	contentHtmlPreview?: string;
 	contentJson: string | null;
 	status: 'draft' | 'published';
 	pubDate: string;
@@ -76,6 +80,8 @@ export interface CmsInitialData {
 	path: string;
 	/** OAuth error code from ?error=, login screen only. */
 	loginError: string | null;
+	/** GitHub login rejected by ?error=account-not-allowed, when known. */
+	loginErrorAccount: string | null;
 	/** True when arriving with ?deleted=1 after deleting a story. */
 	deletedNotice: boolean;
 	/** True when arriving with ?saved=1 after first save in the editor. */

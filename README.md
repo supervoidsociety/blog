@@ -10,7 +10,9 @@ Blog for [blog.hengker.tech](https://blog.hengker.tech) with a built-in CMS at
   Publishing, editing, and deleting in the CMS takes effect immediately,
   with no rebuild or redeploy. Schema: `migrations/` (applied automatically on cold start, see `ensureSchema` in `src/lib/cms.ts`).
 - **Editor: TipTap** (`src/components/cms/ArticleEditor.tsx`) with headings,
-  quotes, lists, code blocks, links, and images by URL. An article is just
+  quotes, lists, code blocks, links, images by URL, and LaTeX math
+  (`$...$` inline, `$$...$$` display, rendered with KaTeX; MCP Markdown
+  supports the same syntax). An article is just
   a title and content — no categories/tags, description, cover, slug, or
   date to fill in. The slug, publish date, feed excerpt, and thumbnail
   (first image in the content) are all derived automatically. Drafts are

@@ -3,8 +3,19 @@
 
 import { env } from 'cloudflare:workers';
 import { highlightCodeBlocks } from './codeHighlight';
+import { hasMath, MATH_DISPLAY_CLASS, MATH_INLINE_CLASS, renderMath } from './math';
 
-export { highlightCodeBlocks };
+export { hasMath, highlightCodeBlocks, renderMath };
+
+/**
+ * Stored article HTML ready to read: code blocks highlighted and LaTeX
+ * math rendered with KaTeX, both server-side so readers need no
+ * JavaScript. Used by the public article page and the dashboard
+ * editor's server-rendered preview.
+ */
+export function renderArticleHtml(contentHtml: string): string {
+	return renderMath(highlightCodeBlocks(contentHtml));
+}
 
 export interface CmsEnv {
 	DB?: D1Database;
@@ -112,12 +123,22 @@ function decodeEntities(text: string): string {
 		.replace(/&amp;/gi, '&');
 }
 
-/** Plain text of an article body, for excerpts and search. */
+/** Plain text of an article body, for excerpts and search. Math reads
+ *  as its LaTeX source with delimiters ($...$ inline, $$...$$ display),
+ *  the same form authors and MCP Markdown write. */
 export function contentText(contentHtml: string): string {
 	return decodeEntities(
 		contentHtml
 			.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, ' ')
-			.replace(/<\/(p|h2|h3|h4|li|blockquote|pre|hr)>|<br\s*\/?>/gi, ' ')
+			.replace(
+				new RegExp(`<div class="${MATH_DISPLAY_CLASS}">([\\s\\S]*?)</div>`, 'g'),
+				' $$$$$1$$$$ ',
+			)
+			.replace(
+				new RegExp(`<span class="${MATH_INLINE_CLASS}">([\\s\\S]*?)</span>`, 'g'),
+				'$$$1$$',
+			)
+			.replace(/<\/(p|h2|h3|h4|li|blockquote|pre|hr|div)>|<br\s*\/?>/gi, ' ')
 			// Inline tags vanish without a space so a partly-bolded word
 			// stays one word in excerpts and search.
 			.replace(/<[^>]*>/g, ''),
@@ -128,10 +149,12 @@ export function contentText(contentHtml: string): string {
 
 
 /** Feed/SEO subtitle, derived from the first words of the content.
- *  Code blocks and image captions never leak into the excerpt. */
+ *  Code blocks, display math, and image captions never leak into the
+ *  excerpt; inline math stays as its $...$ source. */
 export function excerptOf(contentHtml: string, maxLength = 160): string {
 	const prose = contentHtml
 		.replace(/<pre\b[\s\S]*?<\/pre\s*>/gi, ' ')
+		.replace(new RegExp(`<div class="${MATH_DISPLAY_CLASS}">[\\s\\S]*?</div>`, 'g'), ' ')
 		.replace(/<figure\b[\s\S]*?<\/figure\s*>/gi, ' ');
 	const text = contentText(prose);
 	if (text.length <= maxLength) return text;
@@ -286,13 +309,32 @@ async function ensureSchema(db: D1Database): Promise<void> {
 
 export { ensureSchema };
 
+/**
+ * Read-only D1 query with retries. A transient D1 failure must never
+ * reach readers disguised as an empty feed, a missing story, a logout,
+ * or a rejected login - exactly the cluster Mark hit on 2026-12-31
+ * while requests from another network succeeded. Callers let the final
+ * failure throw instead of masking it as "nothing there".
+ */
 async function query<T>(db: D1Database, sql: string, ...params: unknown[]): Promise<T[]> {
-	await ensureSchema(db);
-	const result = await db
-		.prepare(sql)
-		.bind(...params)
-		.all<T>();
-	return result.results ?? [];
+	let lastError: unknown;
+	for (let attempt = 0; attempt < 3; attempt += 1) {
+		try {
+			await ensureSchema(db);
+			const result = await db
+				.prepare(sql)
+				.bind(...params)
+				.all<T>();
+			return result.results ?? [];
+		} catch (error) {
+			lastError = error;
+			console.error(`D1 query failed (attempt ${attempt + 1}/3)`, error);
+			if (attempt < 2) {
+				await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 150 : 400));
+			}
+		}
+	}
+	throw lastError;
 }
 
 const POST_SELECT = `SELECT posts.*, u.display_name AS author_name, u.avatar_url AS author_avatar_url
@@ -301,18 +343,14 @@ const POST_SELECT = `SELECT posts.*, u.display_name AS author_name, u.avatar_url
 export async function listPublishedPosts(): Promise<Post[]> {
 	const db = getDb();
 	if (!db) return [];
-	try {
-		const rows = await query<PostRow>(
-			db,
-			`${POST_SELECT} WHERE posts.status = 'published' AND posts.pub_date <= ?
-			 ORDER BY posts.pub_date DESC, posts.created_at DESC`,
-			new Date().toISOString(),
-		);
-		return rows.map(rowToPost);
-	} catch (error) {
-		console.error('listPublishedPosts failed', error);
-		return [];
-	}
+	// No catch-to-empty: a database outage is a 500, not an empty feed.
+	const rows = await query<PostRow>(
+		db,
+		`${POST_SELECT} WHERE posts.status = 'published' AND posts.pub_date <= ?
+		 ORDER BY posts.pub_date DESC, posts.created_at DESC`,
+		new Date().toISOString(),
+	);
+	return rows.map(rowToPost);
 }
 
 export async function listAllPosts(authorLogin?: string): Promise<Post[]> {
@@ -345,18 +383,14 @@ export async function searchPublishedPosts(term: string): Promise<Post[]> {
 export async function getPublishedPostBySlug(slug: string): Promise<Post | null> {
 	const db = getDb();
 	if (!db) return null;
-	try {
-		const rows = await query<PostRow>(
-			db,
-			`${POST_SELECT} WHERE posts.slug = ? AND posts.status = 'published' AND posts.pub_date <= ? LIMIT 1`,
-			slug,
-			new Date().toISOString(),
-		);
-		return rows[0] ? rowToPost(rows[0]) : null;
-	} catch (error) {
-		console.error('getPublishedPostBySlug failed', error);
-		return null;
-	}
+	// No catch-to-null: a database outage is a 500, not "Story not found."
+	const rows = await query<PostRow>(
+		db,
+		`${POST_SELECT} WHERE posts.slug = ? AND posts.status = 'published' AND posts.pub_date <= ? LIMIT 1`,
+		slug,
+		new Date().toISOString(),
+	);
+	return rows[0] ? rowToPost(rows[0]) : null;
 }
 
 export async function getPostById(id: string): Promise<Post | null> {
@@ -479,6 +513,9 @@ const ALLOWED_TAGS = new Set([
 	'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'a', 'ul', 'ol', 'li',
 	'blockquote', 'h2', 'h3', 'h4', 'pre', 'code', 'hr', 'img',
 	'figure', 'figcaption',
+	// Math storage only: span/div survive solely as the exact math
+	// elements below, never with author-chosen classes or attributes.
+	'span', 'div',
 ]);
 
 function escapeAttr(value: string): string {
@@ -513,12 +550,22 @@ export function sanitizeHtml(html: string): string {
 		.replace(/<(script|style|iframe|object|embed|form|svg|math)\b[\s\S]*?<\/\1\s*>/gi, '')
 		.replace(/<(script|style|iframe|object|embed|form|svg|math)\b[^>]*\/?>/gi, '');
 
-	return withoutBlocks.replace(
+	// Open math elements, so a stray </span> or </div> from dropped
+	// markup never survives and math never nests inside math.
+	const mathStack: string[] = [];
+
+	const sanitised = withoutBlocks.replace(
 		/<\/?([a-zA-Z][a-zA-Z0-9]*)((?:\s+[a-zA-Z-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*\/?>/g,
 		(match, rawTag: string, rawAttrs: string) => {
 			const tag = rawTag.toLowerCase();
 			if (!ALLOWED_TAGS.has(tag)) return '';
-			if (match.startsWith('</')) return `</${tag}>`;
+			if (match.startsWith('</')) {
+				if (tag === 'span' || tag === 'div') {
+					if (mathStack[mathStack.length - 1] !== tag) return '';
+					mathStack.pop();
+				}
+				return `</${tag}>`;
+			}
 			if (tag === 'br' || tag === 'hr') return `<${tag}>`;
 
 			const attrs = new Map<string, string>();
@@ -528,6 +575,17 @@ export function sanitizeHtml(html: string): string {
 				attrs.set(attrMatch[1].toLowerCase(), attrMatch[2] ?? attrMatch[3] ?? attrMatch[4] ?? '');
 			}
 
+			if (tag === 'span' || tag === 'div') {
+				// Only the two math storage elements survive, with exactly
+				// their class and no other attributes; every other span/div
+				// is unwrapped. The LaTeX source is the element's text.
+				const mathClass = tag === 'span' ? MATH_INLINE_CLASS : MATH_DISPLAY_CLASS;
+				if ((attrs.get('class') ?? '').trim() !== mathClass) return '';
+				if (mathStack.length > 0) return '';
+				if (match.endsWith('/>')) return `<${tag} class="${mathClass}"></${tag}>`;
+				mathStack.push(tag);
+				return `<${tag} class="${mathClass}">`;
+			}
 			if (tag === 'a') {
 				const href = attrs.get('href') ? safeUrl(attrs.get('href')!, true) : null;
 				if (!href) return '<a>';
@@ -551,6 +609,9 @@ export function sanitizeHtml(html: string): string {
 			return `<${tag}>`;
 		},
 	);
+
+	// Close any math element the author left unclosed.
+	return sanitised + mathStack.reverse().map((tag) => `</${tag}>`).join('');
 }
 
 export function validatePostInput(body: unknown): { input: PostInput } | { error: string } {

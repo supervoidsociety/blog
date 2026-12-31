@@ -13,7 +13,14 @@
 // bottom bar above the bottom nav on mobile, and it also carries copy,
 // cut, paste, and select-all because the native long-press menu is
 // suppressed inside the editor. Editor typography is the published
-// article typography (shared .article-body CSS).
+// article typography (shared .article-body CSS). LaTeX math is two
+// custom atom nodes (inline + display) storing the source in a latex
+// attribute; the official mathematics extension's storage and click
+// handling did not match this blog's sanitised-HTML form, so the nodes
+// render KaTeX themselves and edit in place. KaTeX CSS is imported
+// here so it rides the lazy editor chunk, never the CMS shell.
+import 'katex/dist/katex.min.css';
+import { InputRule, Node as TipTapNode, PasteRule } from '@tiptap/core';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -41,6 +48,7 @@ import {
 	ListOrdered,
 	Minus,
 	Scissors,
+	Sigma,
 	SquareCode,
 	Strikethrough,
 	TextQuote,
@@ -50,9 +58,10 @@ import {
 	X,
 	type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CODE_LANGUAGES, lowlight, normalizeLanguage } from '../../lib/codeHighlight';
+import { MATH_DISPLAY_CLASS, MATH_INLINE_CLASS, renderLatex } from '../../lib/math';
 
 export interface EditorHandle {
 	getHTML: () => string;
@@ -211,6 +220,268 @@ const ArticleImage = Image.extend({
 	},
 });
 
+// ------------------------------------------------------------------ math ---
+
+// LaTeX math: inline $...$ and display $$...$$ as atom nodes. The
+// latex attribute is the only state; stored HTML is the source inside
+// span.math-inline / div.math-display (see lib/math.ts), contentJson
+// round-trips the attribute, and MCP Markdown writes the same HTML so
+// the editor opens agent-written math through the HTML fallback.
+// Clicking a formula edits its source in place with a live preview;
+// the toolbar Sigma button inserts and edits through a panel.
+
+function MathView({ node, updateAttributes, deleteNode, editor }: NodeViewProps) {
+	const display = node.type.name === 'displayMath';
+	const latex = (node.attrs.latex as string) ?? '';
+	const [editing, setEditing] = useState(() => !latex.trim());
+	const [draft, setDraft] = useState(latex);
+	const wrapperRef = useRef<HTMLElement | null>(null);
+
+	useEffect(() => {
+		if (!editing) setDraft(latex);
+	}, [latex, editing]);
+
+	const preview = useMemo(() => renderLatex(draft, display), [draft, display]);
+	const rendered = useMemo(() => renderLatex(latex, display), [latex, display]);
+
+	const apply = () => {
+		const value = draft.trim();
+		setEditing(false);
+		if (!value) {
+			deleteNode();
+		} else if (value !== latex) {
+			updateAttributes({ latex: value });
+		}
+		editor.chain().focus().run();
+	};
+	const cancel = () => {
+		setDraft(latex);
+		setEditing(false);
+		if (!latex.trim()) deleteNode();
+		editor.chain().focus().run();
+	};
+
+	if (!editing) {
+		return (
+			<NodeViewWrapper
+				as={display ? 'div' : 'span'}
+				className={`math-node ${display ? 'math-node-display' : 'math-node-inline'}`}
+				contentEditable={false}
+				title="Edit math"
+				onClick={() => {
+					setDraft(latex);
+					setEditing(true);
+				}}
+			>
+				<span dangerouslySetInnerHTML={{ __html: rendered }} />
+			</NodeViewWrapper>
+		);
+	}
+
+	const fieldClass =
+		'w-full rounded-lg bg-white px-3 py-2 font-mono text-sm text-[#1c1b18] ring-1 ring-[#e3e0d6] outline-none placeholder:text-[#b5b0a4]';
+	const card = (
+		<span
+			ref={wrapperRef as never}
+			className="math-edit-card"
+			contentEditable={false}
+			onMouseDown={(event) => event.stopPropagation()}
+			onBlur={(event) => {
+				if (!event.currentTarget.contains(event.relatedTarget as Node | null)) apply();
+			}}
+		>
+			{display ? (
+				<textarea
+					autoFocus
+					value={draft}
+					rows={Math.min(6, Math.max(2, draft.split('\n').length))}
+					onChange={(event) => setDraft(event.target.value)}
+					onKeyDown={(event) => {
+						if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) apply();
+						if (event.key === 'Escape') cancel();
+					}}
+					placeholder={'\\frac{a}{b}'}
+					aria-label="LaTeX source"
+					className={fieldClass}
+				/>
+			) : (
+				<input
+					autoFocus
+					value={draft}
+					onChange={(event) => setDraft(event.target.value)}
+					onKeyDown={(event) => {
+						if (event.key === 'Enter') apply();
+						if (event.key === 'Escape') cancel();
+					}}
+					placeholder={'\\frac{a}{b}'}
+					aria-label="LaTeX source"
+					className={fieldClass}
+				/>
+			)}
+			<span
+				className={`math-edit-preview ${display ? 'math-edit-preview-display' : ''}`}
+				aria-hidden="true"
+				dangerouslySetInnerHTML={{ __html: preview }}
+			/>
+			<span className="mt-2 flex justify-end gap-2">
+				<button
+					type="button"
+					onMouseDown={(event) => event.preventDefault()}
+					onClick={apply}
+					className="min-h-11 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27]"
+				>
+					Done
+				</button>
+				<button
+					type="button"
+					onMouseDown={(event) => event.preventDefault()}
+					onClick={cancel}
+					className="min-h-11 rounded-full px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]"
+				>
+					Cancel
+				</button>
+			</span>
+		</span>
+	);
+
+	return (
+		<NodeViewWrapper
+			as={display ? 'div' : 'span'}
+			className={`math-node math-node-editing ${display ? 'math-node-display' : 'math-node-inline'}`}
+			contentEditable={false}
+		>
+			{card}
+		</NodeViewWrapper>
+	);
+}
+
+// Typing and pasting $...$ / $$...$$ converts to math, with the same
+// price guards as MCP Markdown: no space inside the delimiters, and a
+// closing $ followed by a digit is a price, not a formula. Never
+// inside code blocks or inline code.
+function inCode(state: { selection: { $from: { parent: { type: { spec: { code?: boolean } } }; marks: () => readonly { type: { name: string } }[] } } }): boolean {
+	const { $from } = state.selection;
+	return Boolean($from.parent.type.spec.code) || $from.marks().some((mark) => mark.type.name === 'code');
+}
+
+const InlineMath = TipTapNode.create({
+	name: 'inlineMath',
+	group: 'inline',
+	inline: true,
+	atom: true,
+	selectable: true,
+	addAttributes() {
+		return {
+			latex: {
+				default: '',
+				parseHTML: (element: HTMLElement) => element.textContent?.trim() ?? '',
+				renderHTML: () => ({}),
+			},
+		};
+	},
+	parseHTML() {
+		return [{ tag: `span.${MATH_INLINE_CLASS}` }];
+	},
+	renderHTML({ node }) {
+		return ['span', { class: MATH_INLINE_CLASS }, node.attrs.latex as string];
+	},
+	renderText({ node }) {
+		return `$${node.attrs.latex as string}$`;
+	},
+	addNodeView() {
+		return ReactNodeViewRenderer(MathView);
+	},
+	addInputRules() {
+		return [
+			new InputRule({
+				find: /(?:^|\s)\$(?![\s$])((?:\\.|[^$\\\n])+?)(?<!\s)\$$/,
+				handler: ({ state, range, match, chain }) => {
+					if (inCode(state)) return null;
+					const latex = match[1].trim();
+					if (!latex) return null;
+					const prefix = match[0].startsWith('$') ? '' : match[0][0];
+					chain()
+						.insertContentAt(range, [
+							...(prefix ? [{ type: 'text', text: prefix }] : []),
+							{ type: this.name, attrs: { latex } },
+						])
+						.run();
+				},
+			}),
+		];
+	},
+	addPasteRules() {
+		return [
+			new PasteRule({
+				find: /(?<![\w$\\])\$(?![\s$])((?:\\.|[^$\\\n])+?)(?<!\s)\$(?!\d)/g,
+				handler: ({ state, range, match, chain }) => {
+					if (inCode(state)) return null;
+					const latex = match[1].trim();
+					if (!latex) return null;
+					chain().insertContentAt(range, { type: this.name, attrs: { latex } }).run();
+				},
+			}),
+		];
+	},
+});
+
+const DisplayMath = TipTapNode.create({
+	name: 'displayMath',
+	group: 'block',
+	atom: true,
+	selectable: true,
+	addAttributes() {
+		return {
+			latex: {
+				default: '',
+				parseHTML: (element: HTMLElement) => element.textContent?.trim() ?? '',
+				renderHTML: () => ({}),
+			},
+		};
+	},
+	parseHTML() {
+		return [{ tag: `div.${MATH_DISPLAY_CLASS}` }];
+	},
+	renderHTML({ node }) {
+		return ['div', { class: MATH_DISPLAY_CLASS }, node.attrs.latex as string];
+	},
+	renderText({ node }) {
+		return `$$${node.attrs.latex as string}$$`;
+	},
+	addNodeView() {
+		return ReactNodeViewRenderer(MathView);
+	},
+	addInputRules() {
+		return [
+			new InputRule({
+				find: /(?:^|\s)\$\$([^$\n]+?)\$\$$/,
+				handler: ({ state, range, match, chain }) => {
+					if (inCode(state)) return null;
+					const latex = match[1].trim();
+					if (!latex) return null;
+					chain()
+						.deleteRange(range)
+						.insertContent({ type: this.name, attrs: { latex } })
+						.run();
+				},
+			}),
+		];
+	},
+	addPasteRules() {
+		return [
+			new PasteRule({
+				find: /\$\$([\s\S]+?)\$\$/g,
+				handler: ({ state, range, match, chain }) => {
+					if (inCode(state)) return null;
+					const latex = match[1].trim();
+					if (!latex) return null;
+					chain().insertContentAt(range, { type: this.name, attrs: { latex } }).run();
+				},
+			}),
+		];
+	},
+});
+
 // --------------------------------------------------------------- toolbar ---
 
 interface ToolbarButtonProps {
@@ -331,11 +602,13 @@ function FormatButtons({
 	editor,
 	onLink,
 	onImage,
+	onMath,
 	onNotice,
 }: {
 	editor: Editor;
 	onLink: () => void;
 	onImage: () => void;
+	onMath: () => void;
 	onNotice: (message: string) => void;
 }) {
 	const chain = () => editor.chain().focus();
@@ -357,6 +630,12 @@ function FormatButtons({
 			<ToolbarButton icon={List} label="Bulleted list" active={editor.isActive('bulletList')} onClick={() => chain().toggleBulletList().run()} />
 			<ToolbarButton icon={ListOrdered} label="Numbered list" active={editor.isActive('orderedList')} onClick={() => chain().toggleOrderedList().run()} />
 			<ToolbarButton icon={SquareCode} label="Code block" active={editor.isActive('codeBlock')} onClick={() => chain().toggleCodeBlock().run()} />
+			<ToolbarButton
+				icon={Sigma}
+				label="Math"
+				active={editor.isActive('inlineMath') || editor.isActive('displayMath')}
+				onClick={onMath}
+			/>
 			<ToolbarButton icon={Minus} label="Divider" onClick={() => chain().setHorizontalRule().run()} />
 			<ToolbarButton icon={ImageIcon} label="Insert image" onClick={onImage} />
 		</>
@@ -464,7 +743,7 @@ function useNotice(): [string | null, (message: string) => void] {
 	return [notice, show];
 }
 
-type ToolbarPanel = 'link' | 'image' | null;
+type ToolbarPanel = 'link' | 'image' | 'math' | null;
 
 // The one multifunction toolbar. Same tools in both placements; only
 // the anchor differs. Selecting text never summons a floating bubble:
@@ -500,6 +779,8 @@ function Toolbar({
 						<div className="overflow-x-auto rounded-full bg-[#0a2e20] px-2 py-1 shadow-lg">
 							<LinkPanel editor={editor} onClose={closePanel} />
 						</div>
+					) : panel === 'math' ? (
+						<MathForm editor={editor} onDone={closePanel} />
 					) : (
 						<ImageForm editor={editor} onDone={closePanel} />
 					)}
@@ -516,6 +797,7 @@ function Toolbar({
 						editor={editor}
 						onLink={() => setPanel('link')}
 						onImage={() => setPanel('image')}
+						onMath={() => setPanel('math')}
 						onNotice={showNotice}
 					/>
 				</div>
@@ -621,6 +903,114 @@ function ImageForm({
 	);
 }
 
+// -------------------------------------------------------------- math form ---
+
+// Toolbar math panel, anchored to the bar like the image form. Opens
+// prefilled from a selected formula (Apply edits it, Inline/Display
+// converts it) or from selected text; otherwise it inserts at the
+// cursor. The preview is the same KaTeX rendering readers get.
+function MathForm({ editor, onDone }: { editor: Editor; onDone: () => void }) {
+	const selection = editor.state.selection as unknown as {
+		from: number;
+		to: number;
+		empty: boolean;
+		node?: { type: { name: string }; attrs: { latex?: string } };
+	};
+	const existingType =
+		selection.node && (selection.node.type.name === 'inlineMath' || selection.node.type.name === 'displayMath')
+			? selection.node.type.name
+			: null;
+	const selectedText = selection.empty
+		? ''
+		: editor.state.doc.textBetween(selection.from, selection.to, '\n').trim();
+	const [display, setDisplay] = useState(existingType === 'displayMath');
+	const [latex, setLatex] = useState(() =>
+		existingType
+			? (selection.node?.attrs.latex ?? '')
+			: selectedText.replace(/^\$\$?|\$\$?$/g, '').trim(),
+	);
+	const preview = useMemo(() => renderLatex(latex, display), [latex, display]);
+
+	const apply = () => {
+		const value = latex.trim();
+		const type = display ? 'displayMath' : 'inlineMath';
+		if (!value) {
+			if (existingType) editor.chain().focus().deleteSelection().run();
+			onDone();
+			return;
+		}
+		if (existingType === type) {
+			editor.chain().focus().updateAttributes(type, { latex: value }).run();
+		} else if (existingType) {
+			const pos = selection.from;
+			editor
+				.chain()
+				.focus()
+				.deleteSelection()
+				.insertContentAt(pos, { type, attrs: { latex: value } })
+				.run();
+		} else {
+			editor.chain().focus().insertContent({ type, attrs: { latex: value } }).run();
+		}
+		onDone();
+	};
+
+	const toggleClass = (active: boolean) =>
+		`min-h-11 flex-1 rounded-full px-4 text-sm font-medium ${
+			active ? 'bg-[#0a2e20] text-white' : 'text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]'
+		}`;
+
+	return (
+		<div className="w-[min(340px,calc(100vw-48px))] rounded-2xl bg-white p-3 shadow-lg ring-1 ring-[#e3e0d6]">
+			<p className="px-1 text-sm font-medium text-[#1c1b18]">Math</p>
+			<div className="mt-3 flex gap-2" role="group" aria-label="Math type">
+				<button type="button" aria-pressed={!display} onMouseDown={(event) => event.preventDefault()} onClick={() => setDisplay(false)} className={toggleClass(!display)}>
+					Inline
+				</button>
+				<button type="button" aria-pressed={display} onMouseDown={(event) => event.preventDefault()} onClick={() => setDisplay(true)} className={toggleClass(display)}>
+					Display
+				</button>
+			</div>
+			<textarea
+				autoFocus
+				value={latex}
+				rows={display ? 3 : 2}
+				onChange={(event) => setLatex(event.target.value)}
+				onKeyDown={(event) => {
+					if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) apply();
+					if (event.key === 'Escape') onDone();
+				}}
+				placeholder={'\\frac{a}{b}'}
+				aria-label="LaTeX source"
+				className="mt-2 min-h-11 w-full rounded-lg bg-white px-3 py-2 font-mono text-sm text-[#1c1b18] ring-1 ring-[#e3e0d6] outline-none placeholder:text-[#b5b0a4]"
+			/>
+			<div
+				className={`math-edit-preview ${display ? 'math-edit-preview-display' : ''}`}
+				aria-hidden="true"
+				dangerouslySetInnerHTML={{ __html: preview }}
+			/>
+			<div className="mt-3 flex justify-end gap-2">
+				<button
+					type="button"
+					onMouseDown={(event) => event.preventDefault()}
+					onClick={apply}
+					className="min-h-11 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27]"
+				>
+					{existingType ? 'Apply' : 'Insert'}
+				</button>
+				<button
+					type="button"
+					onMouseDown={(event) => event.preventDefault()}
+					onClick={onDone}
+					className="min-h-11 rounded-full px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]"
+				>
+					Cancel
+				</button>
+			</div>
+		</div>
+	);
+}
+
 // ------------------------------------------------------------- mobile bar ---
 
 // Mobile: the single multifunction bar, fixed above the bottom nav
@@ -673,6 +1063,8 @@ export default function TipTapField({
 				codeBlock: false,
 			}),
 			CodeBlock.configure({ lowlight, defaultLanguage: null }),
+			DisplayMath,
+			InlineMath,
 			ArticleImage,
 			Placeholder.configure({ placeholder: 'Tell your story' }),
 		],
@@ -706,6 +1098,8 @@ export default function TipTapField({
 				'bulletList',
 				'orderedList',
 				'codeBlock',
+				'inlineMath',
+				'displayMath',
 			]
 				.map((name) => (current.isActive(name) ? '1' : '0'))
 				.join('')

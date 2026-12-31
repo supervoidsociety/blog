@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { canManagePost, jsonResponse, requireUser, sameOrigin } from '../../../lib/auth';
-import { deletePost, getDb, getPostById, updatePost, validatePostInput } from '../../../lib/cms';
+import { deletePost, getDb, getPostById, renderArticleHtml, updatePost, validatePostInput } from '../../../lib/cms';
 
 export const prerender = false;
 
@@ -26,7 +26,11 @@ async function loadManageablePost(request: Request, id: string | undefined) {
 export const GET: APIRoute = async ({ request, params }) => {
 	const loaded = await loadManageablePost(request, params.id);
 	if (!loaded.ok) return loaded.error;
-	return jsonResponse({ post: loaded.post });
+	// contentHtmlPreview is the rendered form for the editor's first
+	// paint; contentHtml stays the storage form (see types.ts).
+	return jsonResponse({
+		post: { ...loaded.post, contentHtmlPreview: renderArticleHtml(loaded.post.contentHtml) },
+	});
 };
 
 export const PUT: APIRoute = async ({ request, params }) => {

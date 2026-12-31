@@ -143,14 +143,22 @@ export async function getSessionUser(request: Request): Promise<SessionUser | nu
 	const payload = await readSessionPayload(request);
 	if (!payload) return null;
 	const idHash = await hashSessionToken(payload.sid);
-	const session = await getSessionByHash(idHash).catch(() => null);
+	const session = await getSessionByHash(idHash).catch((error) => {
+		// A database failure here looks like a logout to the user; at
+		// least leave evidence in the Worker logs (2026-12-31 cluster).
+		console.error('session lookup failed', error);
+		return null;
+	});
 	if (!session) return null;
 	if (session.userLogin.toLowerCase() !== payload.login.toLowerCase()) return null;
 	if (new Date(session.expiresAt).getTime() <= Date.now()) {
 		await deleteSessionByHash(idHash).catch(() => false);
 		return null;
 	}
-	const user = await getUserByLogin(payload.login).catch(() => null);
+	const user = await getUserByLogin(payload.login).catch((error) => {
+		console.error('session user lookup failed', error);
+		return null;
+	});
 	if (!user || user.status === 'disabled') return null;
 	// Throttled in SQL; most requests write nothing.
 	await touchSession(idHash).catch(() => undefined);

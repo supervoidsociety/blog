@@ -34,6 +34,31 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
 - Secrets (`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_SECRET`) are
   Worker secrets / `.dev.vars` locally. Never commit real values.
 
+## Math (LaTeX)
+
+Articles support LaTeX math: `$...$` inline, `$$...$$` display. Storage
+keeps the source, never rendered markup: `<span class="math-inline">`
+and `<div class="math-display">` with the escaped LaTeX as text
+(`src/lib/math.ts`); the sanitiser allows exactly those two elements
+and nothing else span/div-shaped. The editor has custom TipTap atom
+nodes (`inlineMath`/`displayMath`, latex attribute, click to edit with
+live preview, Sigma toolbar panel, `$...$`/`$$...$$` input and paste
+rules with price guards so "$5 and $10" stays prose); MCP Markdown
+converts the same delimiters to the same storage form, so the editor
+opens agent-written math through the HTML fallback. Rendering is
+KaTeX, server-side via `renderArticleHtml` in `src/lib/cms.ts` for the
+article page and the dashboard preview (`contentHtmlPreview` in
+types.ts - `contentHtml` stays the storage form, rendered markup must
+never round-trip into storage). Invalid LaTeX shows its source in
+quiet mono gray (`.math-error`), never KaTeX's red error. The KaTeX
+stylesheet is imported by `TipTapField` so it rides the lazy editor
+chunk with Vite-processed fonts; the article layout and dashboard
+link that same asset via `katex/dist/katex.min.css?url` only when the
+story has math - keep both imports, the `?url` asset alone is an
+unprocessed copy with broken relative font URLs. Display math is
+stripped from excerpts like code blocks; inline math reads as `$...$`
+in excerpts, search, and plain text.
+
 ## MCP and OAuth
 
 The blog is a remote MCP server at `/mcp` (Streamable HTTP, stateless,

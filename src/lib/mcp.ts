@@ -4,7 +4,8 @@
 // profile is always the approving user's own. Scope checks happen before
 // a tool runs; tools/list only advertises what the grant allows.
 
-import { marked } from 'marked';
+import { Marked } from 'marked';
+import { mathDisplayHtml, mathInlineHtml } from './math';
 import {
 	contentText,
 	createPost,
@@ -36,7 +37,7 @@ const storyStatusSchema = {
 };
 
 const markdownNote =
-	'Content is Markdown. Supported: paragraphs, ## and ### headings, bold, italic, links, images by URL, lists, blockquotes, horizontal rules, and fenced code blocks with a language. Tables and raw HTML are not kept.';
+	'Content is Markdown. Supported: paragraphs, ## and ### headings, bold, italic, links, images by URL, lists, blockquotes, horizontal rules, fenced code blocks with a language, and LaTeX math ($...$ inline, $$...$$ on its own lines for display). Tables and raw HTML are not kept.';
 
 export const MCP_TOOLS: McpTool[] = [
 	{
@@ -173,8 +174,64 @@ function storySummary(post: Post, origin: string) {
 	};
 }
 
-function markdownToHtml(markdown: string): string {
-	const html = marked.parse(markdown, { async: false }) as string;
+// LaTeX math in Markdown: $$...$$ is a display block, $...$ is inline.
+// Both land in the same storage form the editor writes (see math.ts).
+// The inline rules follow the usual TeX-in-Markdown guards so prices in
+// prose stay prose: the opening $ is not followed by a space, the
+// closing $ is not preceded by one and not followed by a digit, so
+// "$5 and $10" never becomes a formula. Code spans and fenced blocks
+// are tokenised by marked itself and never reach these tokenizers.
+interface MathToken {
+	type: string;
+	raw: string;
+	latex: string;
+}
+
+const markdownParser = new Marked({
+	extensions: [
+		{
+			name: 'mathDisplay',
+			level: 'block',
+			start(src: string) {
+				const index = src.indexOf('$$');
+				return index === -1 ? undefined : index;
+			},
+			tokenizer(src: string) {
+				const match = /^\$\$([\s\S]+?)\$\$/.exec(src);
+				if (!match || !match[1].trim()) return undefined;
+				return { type: 'mathDisplay', raw: match[0], latex: match[1].trim() } as MathToken;
+			},
+			renderer(token) {
+				return mathDisplayHtml((token as MathToken).latex);
+			},
+		},
+		{
+			name: 'mathInline',
+			level: 'inline',
+			start(src: string) {
+				const index = src.indexOf('$');
+				return index === -1 ? undefined : index;
+			},
+			tokenizer(src: string) {
+				// $$...$$ that reaches the inline lexer (inside a heading or
+				// emphasis, say) renders inline rather than breaking the block.
+				const display = /^\$\$([\s\S]+?)\$\$/.exec(src);
+				if (display && display[1].trim()) {
+					return { type: 'mathInline', raw: display[0], latex: display[1].trim() } as MathToken;
+				}
+				const match = /^\$(?![\s$])((?:\\.|[^$\\\n])+?)(?<!\s)\$(?!\d)/.exec(src);
+				if (!match || !match[1].trim()) return undefined;
+				return { type: 'mathInline', raw: match[0], latex: match[1].trim() } as MathToken;
+			},
+			renderer(token) {
+				return mathInlineHtml((token as MathToken).latex);
+			},
+		},
+	],
+});
+
+export function markdownToHtml(markdown: string): string {
+	const html = markdownParser.parse(markdown, { async: false }) as string;
 	return sanitizeHtml(html);
 }
 

@@ -289,11 +289,14 @@ export default function ArticleEditor({
 							className="article-body min-h-[46vh]"
 							aria-label="Story body"
 							aria-busy="true"
-							// Stored content is sanitised server-side on save.
+							// Stored content is sanitised server-side on save. The
+							// preview is the server-rendered form (highlighted code,
+							// KaTeX math); contentHtml itself stays the storage form
+							// TipTap parses, so rendered markup never round-trips.
 							dangerouslySetInnerHTML={{
 								__html:
 									initial?.contentHtml && initial.contentHtml.trim() !== '<p></p>'
-										? initial.contentHtml
+										? (initial.contentHtmlPreview ?? initial.contentHtml)
 										: '<p><span style="color:#b5b0a4">Tell your story</span></p>',
 							}}
 						/>

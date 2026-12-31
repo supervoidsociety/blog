@@ -2,7 +2,8 @@
 import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
 import StoryRow from '../components/StoryRow.astro';
-import { formatDateShort, type BlogUser, type Post } from '../lib/cms';
+import { formatDateShort, hasMath, type BlogUser, type Post } from '../lib/cms';
+import katexCssUrl from 'katex/dist/katex.min.css?url';
 
 interface Props {
 	post: Post;
@@ -58,6 +59,9 @@ const jsonLd = {
 			modifiedTime={post.updatedAt}
 			jsonLd={jsonLd}
 		/>
+		{/* KaTeX styles only on articles that actually contain math;
+		    the math itself is rendered server-side, no JS needed. */}
+		{hasMath(post.contentHtml) && <link rel="stylesheet" href={katexCssUrl} />}
 	</head>
 	<body>
 		<div

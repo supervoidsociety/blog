@@ -14,6 +14,13 @@ const ERROR_MESSAGES: Record<string, string> = {
 		'That GitHub account is not on this blog\'s user list, so newsroom access was denied. Ask an admin to add your GitHub username on the Users page.',
 };
 
+function loginErrorMessage(error: string, account: string | null): string | null {
+	if (error === 'account-not-allowed' && account) {
+		return `The GitHub account ${account} is not on this blog's user list, so newsroom access was denied. Sign in with an account an admin has added on the Users page.`;
+	}
+	return ERROR_MESSAGES[error] ?? null;
+}
+
 function formatDate(iso: string): string {
 	return new Intl.DateTimeFormat('en-US', {
 		day: 'numeric',
@@ -27,19 +34,22 @@ function LoginScreen({
 	configured,
 	database,
 	error,
+	errorAccount,
 }: {
 	configured: boolean;
 	database: boolean;
 	error: string | null;
+	errorAccount: string | null;
 }) {
+	const errorMessage = error ? loginErrorMessage(error, errorAccount) : null;
 	return (
 		<main className="mx-auto flex min-h-[calc(100vh-180px)] w-full max-w-[600px] flex-col items-start justify-center px-5 py-16">
 <h1 className="text-[34px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18]">
 				Welcome back.
 			</h1>
-			{error && ERROR_MESSAGES[error] && (
+			{errorMessage && (
 				<p role="alert" className="mt-6 w-full rounded-lg bg-[#fdf3f1] px-4 py-3 text-left text-sm leading-relaxed text-[#8c2b1f]">
-					{ERROR_MESSAGES[error]}
+					{errorMessage}
 				</p>
 			)}
 			{!database && (
@@ -363,6 +373,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 				configured={state.configured}
 				database={state.database}
 				error={initial.loginError}
+				errorAccount={initial.loginErrorAccount}
 			/>
 		);
 	}

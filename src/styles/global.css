@@ -403,6 +403,100 @@ main {
 	color: #b91c1c;
 }
 
+/* LaTeX math (KaTeX, rendered server-side for readers and in the
+   editor node views while writing). Display math is centered and
+   scrolls sideways when a formula is wider than the column; inline
+   math sits on the text baseline. Invalid LaTeX shows its source in
+   quiet mono gray, never KaTeX's red error text. */
+.article-body .math-display {
+	margin: 1.6em 0;
+	overflow-x: auto;
+	overflow-y: hidden;
+	text-align: center;
+}
+.article-body .math-display .katex-display {
+	margin: 0;
+	padding: 0.2em 0;
+}
+.article-body .math-inline .katex {
+	font-size: 1.05em;
+}
+.article-body .math-error {
+	font-family: var(--font-mono);
+	font-size: 0.85em;
+	color: var(--secondary);
+	overflow-wrap: anywhere;
+}
+.article-body .math-display .math-error {
+	font-size: 0.9rem;
+}
+
+/* Editor math nodes: the published rendering, click to edit. Hover and
+   selection get a quiet deep-green outline, no box at rest. */
+.article-body .math-node {
+	cursor: pointer;
+	border-radius: 4px;
+}
+.article-body .math-node-inline {
+	padding: 0 0.1em;
+}
+.article-body .math-node-display {
+	display: block;
+	margin: 1.6em 0;
+	overflow-x: auto;
+	overflow-y: hidden;
+	text-align: center;
+}
+.article-body .math-node:hover {
+	outline: 1px solid #cfe3d8;
+	outline-offset: 2px;
+}
+.article-body .math-node.ProseMirror-selectednode {
+	outline: 2px solid var(--accent);
+	outline-offset: 3px;
+}
+.article-body .math-node-editing {
+	cursor: default;
+	outline: none;
+}
+.article-body .math-node-inline.math-node-editing {
+	display: inline-block;
+	vertical-align: middle;
+	min-width: min(320px, 100%);
+}
+
+/* Source field + live preview while editing a formula, in the editor
+   node view and the toolbar math panel. */
+.math-edit-card {
+	display: block;
+	text-align: left;
+}
+.math-edit-preview {
+	display: block;
+	margin-top: 0.5rem;
+	min-height: 2.75rem;
+	padding: 0.5rem 0.75rem;
+	border-radius: 8px;
+	background: #f2f4f0;
+	overflow-x: auto;
+	overflow-y: hidden;
+	font-size: 1rem;
+	line-height: 1.5;
+	color: #1c1b18;
+}
+.math-edit-preview-display {
+	text-align: center;
+}
+.math-edit-preview .katex-display {
+	margin: 0;
+}
+.math-edit-preview .math-error {
+	font-family: var(--font-mono);
+	font-size: 0.85em;
+	color: var(--secondary);
+	overflow-wrap: anywhere;
+}
+
 .article-body figure {
 	margin: 1.8em 0;
 }

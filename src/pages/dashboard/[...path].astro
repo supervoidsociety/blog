@@ -5,10 +5,12 @@ import CmsApp from '../../components/cms/CmsApp.tsx';
 import type { CmsInitialData } from '../../components/cms/types';
 import { authConfigured, canManagePost, getSessionUser } from '../../lib/auth';
 import { listAgentConnections } from '../../lib/oauth';
+import katexCssUrl from 'katex/dist/katex.min.css?url';
 import {
 	getDb,
 	getPostById,
-	highlightCodeBlocks,
+	hasMath,
+	renderArticleHtml,
 	getUserByLogin,
 	listAllPosts,
 	listSessionsForUser,
@@ -28,6 +30,7 @@ const sessionUser = await getSessionUser(Astro.request).catch(() => null);
 const initial: CmsInitialData = {
 	path,
 	loginError: Astro.url.searchParams.get('error'),
+	loginErrorAccount: Astro.url.searchParams.get('account'),
 	deletedNotice: Astro.url.searchParams.has('deleted'),
 	savedNotice: Astro.url.searchParams.has('saved'),
 	user: sessionUser
@@ -117,9 +120,12 @@ if (sessionUser && getDb()) {
 			} else if (!canManagePost(sessionUser, post.authorLogin)) {
 				initial.articleError = 'You can only manage your own stories.';
 			} else {
-				// Highlight code in the server-rendered preview so first paint
-				// matches the editor; contentJson still drives TipTap itself.
-				initial.article = { ...post, contentHtml: highlightCodeBlocks(post.contentHtml) };
+				// Render code highlighting and math in the server-rendered
+				// preview so first paint matches the editor. contentHtml
+				// itself stays the storage form TipTap parses (contentJson
+				// still drives it when present), so rendered markup never
+				// round-trips into storage.
+				initial.article = { ...post, contentHtmlPreview: renderArticleHtml(post.contentHtml) };
 			}
 		} else if (path !== '/dashboard/new') {
 			initial.posts =
@@ -139,6 +145,12 @@ if (sessionUser && getDb()) {
 	<head>
 		<BaseHead title="Newsroom — Hengker's Blog" description="Hengker's Blog CMS" noindex />
 		<meta name="robots" content="noindex, nofollow" />
+		{/* KaTeX styles for the editor preview, only when the story
+		    being edited actually contains math. The editor chunk brings
+		    its own copy for formulas inserted while writing. */}
+		{initial.article && hasMath(initial.article.contentHtml) && (
+			<link rel="stylesheet" href={katexCssUrl} />
+		)}
 	</head>
 	<body>
 		<Header />
