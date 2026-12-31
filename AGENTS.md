@@ -61,7 +61,10 @@ targets at least 44px.
 One app shell everywhere (public + CMS), navigation in exactly one place:
 slim fixed top navbar (wordmark, Tulis, avatar profile menu with
 Pengaturan then Keluar, or Masuk when signed out; no search bar in the
-navbar, search lives in the sidebar/bottom nav and on its own page), left sidebar
+navbar, search lives in the sidebar/bottom nav and on its own page;
+the panel button in the navbar closes/opens the desktop sidebar and the
+choice persists in `localStorage` across pages, content recentering when
+closed), left sidebar
 navigation on desktop (Beranda, Cari, Tulis, Tentang, plus Cerita and
 Pengguna for signed-in users), bottom navigation bar below lg. No stacked
 or duplicated navigation, no right-hand widget sidebar, no page-level tab

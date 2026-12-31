@@ -516,5 +516,21 @@ body {
 	body {
 		padding-left: 240px;
 		padding-bottom: 0;
+		transition: padding-left 0.2s ease;
+	}
+	[data-sidebar-panel] {
+		transition:
+			transform 0.2s ease,
+			visibility 0s;
+	}
+	html[data-sidebar='closed'] body {
+		padding-left: 0;
+	}
+	html[data-sidebar='closed'] [data-sidebar-panel] {
+		transform: translateX(-100%);
+		visibility: hidden;
+		transition:
+			transform 0.2s ease,
+			visibility 0s linear 0.2s;
 	}
 }

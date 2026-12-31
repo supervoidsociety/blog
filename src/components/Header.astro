@@ -57,10 +57,33 @@ const bottomItems = user
 	: items;
 ---
 
+<script is:inline>
+	// Restore the desktop sidebar choice before first paint.
+	try {
+		if (localStorage.getItem('hengker-sidebar') === 'closed') {
+			document.documentElement.dataset.sidebar = 'closed';
+		}
+	} catch (e) {}
+</script>
+
 <a href="#konten" class="skip-link">Lewati ke konten</a>
 
 <header class="fixed inset-x-0 top-0 z-40 border-b border-[#f1efe9] bg-white/95 backdrop-blur">
-	<div class="flex h-14 items-center gap-4 px-4 sm:px-5">
+	<div class="flex h-14 items-center gap-2 px-4 sm:px-5">
+		<button
+			type="button"
+			data-sidebar-toggle
+			aria-controls="sidebar"
+			aria-expanded="true"
+			aria-label="Tutup sidebar"
+			title="Tutup sidebar"
+			class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#6f6a61] hover:bg-[#faf9f6] hover:text-[#1c1b18] lg:flex"
+		>
+			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<rect x="3" y="3" width="18" height="18" rx="2"></rect>
+				<path d="M9 3v18"></path>
+			</svg>
+		</button>
 		<a
 			href="/"
 			class="shrink-0 font-display text-[24px] font-semibold leading-none tracking-[-0.01em] text-[#1c1b18]"
@@ -146,7 +169,11 @@ const bottomItems = user
 	</div>
 </header>
 
-<aside class="fixed bottom-0 left-0 top-14 z-30 hidden w-60 flex-col border-r border-[#f1efe9] bg-white lg:flex">
+<aside
+	id="sidebar"
+	data-sidebar-panel
+	class="fixed bottom-0 left-0 top-14 z-30 hidden w-60 flex-col border-r border-[#f1efe9] bg-white lg:flex"
+>
 	<nav aria-label="Navigasi utama" class="flex flex-col gap-1 px-3 pt-4">
 		{
 			items.map((item) => (
@@ -235,6 +262,28 @@ const bottomItems = user
 
 <script is:inline>
 	(function () {
+		var sidebarToggle = document.querySelector('[data-sidebar-toggle]');
+		if (sidebarToggle) {
+			var syncSidebarToggle = function () {
+				var closed = document.documentElement.dataset.sidebar === 'closed';
+				sidebarToggle.setAttribute('aria-expanded', closed ? 'false' : 'true');
+				sidebarToggle.setAttribute('aria-label', closed ? 'Buka sidebar' : 'Tutup sidebar');
+				sidebarToggle.setAttribute('title', closed ? 'Buka sidebar' : 'Tutup sidebar');
+			};
+			syncSidebarToggle();
+			sidebarToggle.addEventListener('click', function () {
+				var closed = document.documentElement.dataset.sidebar === 'closed';
+				if (closed) {
+					delete document.documentElement.dataset.sidebar;
+				} else {
+					document.documentElement.dataset.sidebar = 'closed';
+				}
+				try {
+					localStorage.setItem('hengker-sidebar', closed ? 'open' : 'closed');
+				} catch (e) {}
+				syncSidebarToggle();
+			});
+		}
 		var menu = document.querySelector('[data-profile-menu]');
 		if (menu) {
 			var button = menu.querySelector('[data-profile-button]');
