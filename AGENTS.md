@@ -19,7 +19,8 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
 
 - Articles live in Cloudflare D1 (`blog-cms`, binding `DB`); the Markdown files
   in `src/content/blog/` are an archive of the original template posts only.
-- `/dashboard` is content only (Mark, 2026-12-31): Stories, Write,
+- `/stories` is content only (Mark, 2026-12-31; renamed from
+  `/dashboard`, which redirects): Stories, Write,
   and Edit. Anything not editor/author related lives outside it:
   Settings at `/settings`, user management at `/admin/users`
   (old `/dashboard/settings` and `/dashboard/users*` redirect).
@@ -36,8 +37,8 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
   (`src/lib/turnstile.ts`; `TURNSTILE_SITE_KEY` +
   `TURNSTILE_SECRET_KEY` are dashboard secrets Mark sets, read from
   env, not declared in `cloudflare.config.ts`; until both exist no
-  widget renders and the server skips verification). Writers land on `/dashboard` after sign-in, readers on `/`;
-  readers hitting `/dashboard*` redirect to `/bookmarks`. Settings is
+  widget renders and the server skips verification). Writers land on `/stories` after sign-in, readers on `/`;
+  readers hitting `/stories*` redirect to `/bookmarks`. Settings is
   `/settings` for every role (Mark, 2026-12-31; `/dashboard/settings`
   redirects there). Session cookies carry the login plus a random token
   whose SHA-256 hash is a row in the D1 `sessions` table; role/status
@@ -104,12 +105,12 @@ rules with price guards so "$5 and $10" stays prose); MCP Markdown
 converts the same delimiters to the same storage form, so the editor
 opens agent-written math through the HTML fallback. Rendering is
 KaTeX, server-side via `renderArticleHtml` in `src/lib/cms.ts` for the
-article page and the dashboard preview (`contentHtmlPreview` in
+article page and the editor preview (`contentHtmlPreview` in
 types.ts - `contentHtml` stays the storage form, rendered markup must
 never round-trip into storage). Invalid LaTeX shows its source in
 quiet mono gray (`.math-error`), never KaTeX's red error. The KaTeX
 stylesheet is imported by `TipTapField` so it rides the lazy editor
-chunk with Vite-processed fonts; the article layout and dashboard
+chunk with Vite-processed fonts; the article layout and editor
 link that same asset via `katex/dist/katex.min.css?url` only when the
 story has math - keep both imports, the `?url` asset alone is an
 unprocessed copy with broken relative font URLs. Display math is
@@ -156,7 +157,7 @@ a Medium clone. White `#FFFFFF` dominant, warm ink `#1C1B18`, warm gray
 states, quote rule, selection, focus rings. Buttons mix two fills
 (Mark, 2026-12-31 - not everything green): near-black `#171717`
 (hover `#262626`) for navigation/start actions (navbar Sign in,
-Write a story, the Users header Add user, Search, back-to-dashboard),
+Write a story, the Users header Add user, Search, back-to-stories),
 deep green only for commit actions (Publish/Save in the editor,
 Save in Settings and user edit, the Add user form submit, the
 password Sign in / Create account submit, Post comment, editor insert
@@ -310,7 +311,7 @@ Consult these guides before working on related tasks:
 ## SEO and sharing
 
 Every page renders through `BaseHead`: canonical URL, robots meta
-(`noindex` on `/search` and the dashboard), Open Graph (site name,
+(`noindex` on `/search` and the newsroom), Open Graph (site name,
 locale, type website/article/profile, image with alt; articles also
 published/modified times and author profile URL) and Twitter
 `summary_large_image` tags. Pages without their own image (article
@@ -319,13 +320,13 @@ first image, profile avatar) fall back to `public/og-default.png`
 ProfilePage on author profiles. `/sitemap.xml` is a dynamic endpoint
 (home, published posts with lastmod, writer profiles) because content
 lives in D1; `public/robots.txt` allows everything except
-`/dashboard` and `/api/` and points at that sitemap. No twitter:site/
+`/stories` and `/api/` and points at that sitemap. No twitter:site/
 creator handles - none are known, never invent one.
 
 ## Rendering and loading
 
 Full SSR everywhere: every route is `prerender = false`, including the CMS.
-`src/pages/dashboard/[...path].astro` resolves the session and the route's
+`src/pages/stories/[...path].astro` resolves the session and the route's
 initial data on the server and passes it as props to `CmsApp`
 (`client:load`, never `client:only`), so the first paint is real content
 or the login screen and hydration only adds interactivity. Permissions in

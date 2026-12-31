@@ -57,7 +57,7 @@ function LoginScreen({
 				</p>
 			)}
 			<a
-				href="/sign-in?return_to=/dashboard"
+				href="/sign-in?return_to=/stories"
 				className="mt-8 inline-flex min-h-11 items-center self-end gap-3 rounded-full bg-[#0c4a32] px-6 text-[15px] font-medium text-white hover:bg-[#093a27]"
 			>
 				Sign in
@@ -149,7 +149,7 @@ function Dashboard({
 				<div className="pt-8 sm:pt-12">
 					<h1 className="text-[40px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18] sm:text-[46px]">Stories</h1>
 					<a
-						href="/dashboard/new"
+						href="/stories/new"
 						className="mt-5 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]"
 					>
 						Write a story
@@ -226,7 +226,7 @@ function Dashboard({
 							<div className="flex items-start justify-between gap-5 sm:gap-8">
 								<div className="min-w-0 flex-1">
 									<a
-										href={`/dashboard/edit/${post.id}`}
+										href={`/stories/edit/${post.id}`}
 										className="font-display text-[24px] leading-snug tracking-[-0.01em] text-[#1c1b18] hover:underline hover:decoration-[#e3e0d6] hover:underline-offset-4 sm:text-[28px]"
 									>
 										{post.title}
@@ -249,7 +249,7 @@ function Dashboard({
 									)}
 									<div className="mt-1 flex items-center justify-end gap-1 text-sm">
 										<a
-											href={`/dashboard/edit/${post.id}`}
+											href={`/stories/edit/${post.id}`}
 											className="flex min-h-11 items-center rounded-full px-2 font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
 										>
 											Edit
@@ -310,7 +310,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 	);
 	const [loadError, setLoadError] = useState<string | null>(initial.articleError);
 	const path = initial.path;
-	const editMatch = path.match(/^\/dashboard\/edit\/([^/]+)$/);
+	const editMatch = path.match(/^\/stories\/edit\/([^/]+)$/);
 
 	useEffect(() => {
 		if (state) return;
@@ -353,7 +353,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 			/>
 		);
 	}
-	const userEditMatch = path.match(/^\/dashboard\/users\/([^/]+)$/);
+	const userEditMatch = path.match(/^\/stories\/users\/([^/]+)$/);
 	if (path === '/admin/users' || path === '/admin/users/new' || userEditMatch) {
 		if (state.user.role !== 'admin') {
 			return (
@@ -362,7 +362,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 						<p className="mt-3 text-[#6f6a61]">
 							Only admins can open the Users page. Your current role is {state.user.role}.
 						</p>
-						<a href="/dashboard" className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]">
+						<a href="/stories" className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]">
 							Back to Stories
 						</a>
 				</main>
@@ -387,7 +387,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 			/>
 		);
 	}
-	if (path === '/dashboard/new') return <ArticleEditor initial={null} user={state.user} />;
+	if (path === '/stories/new') return <ArticleEditor initial={null} user={state.user} />;
 	if (editMatch) {
 		if (loadError) {
 			return (
@@ -396,7 +396,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 						This story can't be opened
 					</h1>
 					<p className="mt-3 text-[#6f6a61]">{loadError}</p>
-					<a href="/dashboard" className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]">
+					<a href="/stories" className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]">
 						Back to Stories
 					</a>
 				</main>

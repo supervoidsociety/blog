@@ -173,7 +173,7 @@ function storySummary(post: Post, origin: string) {
 		title: post.title,
 		excerpt: post.excerpt,
 		status: post.status,
-		url: post.status === 'published' ? `${origin}/posts/${post.slug}/` : `${origin}/dashboard/edit/${post.id}`,
+		url: post.status === 'published' ? `${origin}/posts/${post.slug}/` : `${origin}/stories/edit/${post.id}`,
 		author: { name: post.authorName || post.authorLogin, login: post.authorLogin },
 		publishedAt: post.status === 'published' ? post.pubDate : null,
 		createdAt: post.createdAt,

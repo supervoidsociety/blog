@@ -261,7 +261,7 @@ const labelClass = 'block text-sm font-medium text-[#1c1b18]';
 							throw new Error(payload.error || 'Sign-in failed. Try again.');
 						}
 						var role = payload.user && payload.user.role;
-						var landing = role && role !== 'reader' ? '/dashboard' : '/';
+						var landing = role && role !== 'reader' ? '/stories' : '/';
 						if (mode === 'sign-up' && payload.emailVerified === false) {
 							window.location.assign('/verify-email');
 							return;

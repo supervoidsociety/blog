@@ -27,7 +27,7 @@ function backToAdmin(
 	const destination = error
 		? returnTo
 			? '/sign-in'
-			: '/dashboard'
+			: '/stories'
 		: (returnTo ?? defaultLanding(role ?? 'reader'));
 	const url = new URL(destination, request.url);
 	if (error) url.searchParams.set('error', error);

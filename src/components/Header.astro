@@ -71,19 +71,19 @@ items.push({
 });
 if (showWrite) {
 	items.push({
-		href: '/dashboard/new',
+		href: '/stories/new',
 		label: 'Write',
 		icon: 'pen',
-		active: path === '/dashboard/new' || path.startsWith('/dashboard/edit'),
+		active: path === '/stories/new' || path.startsWith('/stories/edit'),
 		divider: true,
 	});
 }
 if (user && isWriter) {
 	items.push({
-		href: '/dashboard',
+		href: '/stories',
 		label: 'Stories',
 		icon: 'stories',
-		active: path === '/dashboard',
+		active: path === '/stories',
 	});
 }
 if (user?.role === 'admin') {
@@ -99,7 +99,7 @@ if (user?.role === 'admin') {
 // Bookmarks. Stories and Users are sidebar-only (Mark, 2026-12-31:
 // the profile menu is just Settings and Sign out).
 const bottomItems = items.filter(
-	(item) => item.href !== '/dashboard' && !item.href.startsWith('/admin/users'),
+	(item) => item.href !== '/stories' && !item.href.startsWith('/admin/users'),
 );
 ---
 

@@ -95,6 +95,7 @@ export const USERNAME_PATTERN = /^[a-z0-9][a-z0-9_-]{2,29}$/;
 export const RESERVED_USERNAMES = new Set([
 	'admin',
 	'dashboard',
+	'stories',
 	'sign-in',
 	'sign-up',
 	'verify-email',

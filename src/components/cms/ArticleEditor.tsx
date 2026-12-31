@@ -159,7 +159,7 @@ export default function ArticleEditor({
 			setBodyHtml(contentHtml);
 			if (!initial) {
 				navigatingRef.current = true;
-				window.location.replace(`/dashboard/edit/${data.post.id}?saved=1`);
+				window.location.replace(`/stories/edit/${data.post.id}?saved=1`);
 				return;
 			}
 			setMessage(
@@ -195,7 +195,7 @@ export default function ArticleEditor({
 			const data = (await response.json().catch(() => ({}))) as { error?: string };
 			if (!response.ok) throw new Error(data.error ?? 'Failed to delete the story.');
 			navigatingRef.current = true;
-			window.location.replace('/dashboard?deleted=1');
+			window.location.replace('/stories?deleted=1');
 		} catch (deleteError) {
 			setError(deleteError instanceof Error ? deleteError.message : 'Failed to delete the story.');
 			setDeleting(false);

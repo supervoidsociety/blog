@@ -9,7 +9,7 @@ import { getDb, getUserByLogin, listUsers } from '../../lib/cms';
 
 export const prerender = false;
 
-// Admin-only area outside /dashboard (Mark, 2026-12-31: the dashboard
+// Admin-only area outside /stories (Mark, 2026-12-31: the dashboard
 // is content only). User management lives at /admin/users.
 const path = Astro.url.pathname.replace(/\/$/, '') || '/admin';
 if (path === '/admin') return Astro.redirect('/admin/users');

@@ -1,0 +1,131 @@
+---
+import AuthForm from '../../components/AuthForm.astro';
+import BaseHead from '../../components/BaseHead.astro';
+import Header from '../../components/Header.astro';
+import CmsApp from '../../components/cms/CmsApp.tsx';
+import type { CmsInitialData } from '../../components/cms/types';
+import { authConfigured, canManagePost, getSessionUser, isWriterRole } from '../../lib/auth';
+import { listAgentConnections } from '../../lib/oauth';
+import katexCssUrl from 'katex/dist/katex.min.css?url';
+import {
+	getDb,
+	getPostById,
+	hasMath,
+	renderArticleHtml,
+	getUserByLogin,
+	listAllPosts,
+	listSessionsForUser,
+	listUsers,
+	selfProfile,
+} from '../../lib/cms';
+
+export const prerender = false;
+
+// Full SSR for the CMS: resolve the session and the route's initial data
+// here, so the first paint is real content (or the login screen) and React
+// hydration only adds interactivity. The API routes remain the mutation
+// and refetch path. Permissions are enforced exactly as in the APIs, and
+// no session token is ever serialized into props.
+const path = Astro.url.pathname.replace(/\/$/, '') || '/stories';
+const sessionUser = await getSessionUser(Astro.request).catch(() => null);
+
+// /stories is content only (Mark, 2026-12-31): Settings lives at
+// /settings and user management at /admin/users.
+
+// Readers have no newsroom.
+if (sessionUser && !isWriterRole(sessionUser.role)) {
+	return Astro.redirect('/bookmarks');
+}
+
+const initial: CmsInitialData = {
+	path,
+	loginError: Astro.url.searchParams.get('error'),
+	loginErrorAccount: Astro.url.searchParams.get('account'),
+	deletedNotice: Astro.url.searchParams.has('deleted'),
+	savedNotice: Astro.url.searchParams.has('saved'),
+	user: sessionUser
+		? {
+				login: sessionUser.login,
+				name: sessionUser.name,
+				avatarUrl: sessionUser.avatarUrl,
+				bio: sessionUser.bio,
+				role: sessionUser.role,
+			}
+		: null,
+	configured: authConfigured(),
+	database: Boolean(getDb()),
+	posts: null,
+	users: null,
+	editedUser: null,
+	userError: null,
+	usersNotice: null,
+	profile: null,
+	sessions: null,
+	agents: null,
+	mcpUrl: `${Astro.url.origin}/mcp`,
+	article: null,
+	articleError: null,
+};
+
+if (sessionUser && getDb()) {
+	try {
+		const editMatch = path.match(/^\/stories\/edit\/([^/]+)$/);
+		if (editMatch) {
+			const post = await getPostById(editMatch[1]);
+			if (!post) {
+				initial.articleError = 'Story not found.';
+			} else if (!canManagePost(sessionUser, post.authorLogin)) {
+				initial.articleError = 'You can only manage your own stories.';
+			} else {
+				// Render code highlighting and math in the server-rendered
+				// preview so first paint matches the editor. contentHtml
+				// itself stays the storage form TipTap parses (contentJson
+				// still drives it when present), so rendered markup never
+				// round-trips into storage.
+				initial.article = { ...post, contentHtmlPreview: renderArticleHtml(post.contentHtml) };
+			}
+		} else if (path !== '/stories/new' && isWriterRole(sessionUser.role)) {
+			initial.posts =
+				sessionUser.role === 'author'
+					? await listAllPosts(sessionUser.login)
+					: await listAllPosts();
+		}
+	} catch (error) {
+		// Leave the fields null: the client falls back to the API + skeleton.
+		console.error('admin SSR initial data failed', error);
+	}
+}
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title="Newsroom — Hengker's Blog" description="Hengker's Blog CMS" noindex />
+		<meta name="robots" content="noindex, nofollow" />
+		{/* KaTeX styles for the editor preview, only when the story
+		    being edited actually contains math. The editor chunk brings
+		    its own copy for formulas inserted while writing. */}
+		{initial.article && hasMath(initial.article.contentHtml) && (
+			<link rel="stylesheet" href={katexCssUrl} />
+		)}
+	</head>
+	<body>
+		<Header />
+		<div id="content">
+			{
+				sessionUser ? (
+					<CmsApp client:load initial={initial} />
+				) : (
+					<AuthForm
+						mode="sign-in"
+						returnTo={path}
+						error={initial.loginError}
+						errorAccount={initial.loginErrorAccount}
+						githubConfigured={initial.configured}
+						database={initial.database}
+					/>
+				)
+			}
+		</div>
+	</body>
+</html>

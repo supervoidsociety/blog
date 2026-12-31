@@ -279,5 +279,5 @@ export function canManagePost(user: SessionUser, authorLogin: string): boolean {
 
 /** Where an account lands after sign-in when no return_to was given. */
 export function defaultLanding(role: UserRole): string {
-	return isWriterRole(role) ? '/dashboard' : '/';
+	return isWriterRole(role) ? '/stories' : '/';
 }
