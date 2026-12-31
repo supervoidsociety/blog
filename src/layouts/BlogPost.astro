@@ -139,6 +139,7 @@ const jsonLd = {
 							href={shareX}
 							target="_blank"
 							rel="noreferrer"
+							data-share="X"
 							aria-label="Share on X"
 							title="Share on X"
 							class="flex h-11 w-11 items-center justify-center rounded-full text-[#6f6a61] hover:bg-[#f1efe9] hover:text-[#1c1b18]"
@@ -151,6 +152,7 @@ const jsonLd = {
 							href={shareWa}
 							target="_blank"
 							rel="noreferrer"
+							data-share="WhatsApp"
 							aria-label="Share on WhatsApp"
 							title="Share on WhatsApp"
 							class="flex h-11 w-11 items-center justify-center rounded-full text-[#6f6a61] hover:bg-[#f1efe9] hover:text-[#1c1b18]"
@@ -162,8 +164,6 @@ const jsonLd = {
 						</div>
 					</div>
 				</div>
-				<p id="copy-status" role="status" aria-live="polite" class="sr-only"></p>
-
 				<div class="article-body mt-10">
 					<slot />
 				</div>
@@ -204,6 +204,41 @@ const jsonLd = {
 				)
 			}
 		</main>
+		<div
+			id="copy-toast"
+			role="status"
+			aria-live="polite"
+			class="pointer-events-none invisible fixed bottom-[calc(76px+env(safe-area-inset-bottom))] left-1/2 z-50 flex -translate-x-1/2 translate-y-2 items-center gap-2 rounded-full bg-[#0c4a32] px-4 py-2.5 text-sm font-medium text-white opacity-0 transition duration-200 lg:bottom-6"
+		>
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M20 6 9 17l-5-5"></path>
+			</svg>
+			<span id="copy-toast-text"></span>
+		</div>
+		<dialog
+			id="share-dialog"
+			aria-labelledby="share-dialog-title"
+			class="m-auto w-[calc(100%-40px)] max-w-[400px] rounded-2xl border border-[#e3e0d6] bg-white p-6 text-[#1c1b18] backdrop:bg-[#1c1b18]/40"
+		>
+			<h2 id="share-dialog-title" class="font-display text-[26px] leading-tight">Share this story?</h2>
+			<p class="mt-2 break-words text-[15px] leading-relaxed text-[#6f6a61]">{post.title}</p>
+			<div class="mt-6 flex justify-end gap-2">
+				<button
+					type="button"
+					id="share-cancel"
+					class="min-h-11 rounded-full px-4 text-sm font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
+				>
+					Cancel
+				</button>
+				<button
+					type="button"
+					id="share-confirm"
+					class="min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
+				>
+					Share
+				</button>
+			</div>
+		</dialog>
 		<BookmarkScript />
 		<script is:inline>
 			(function () {
@@ -269,18 +304,104 @@ const jsonLd = {
 					wrap.appendChild(copy);
 				});
 
+				// Copy link: a visible toast confirms it (the old title-only
+				// change was invisible), and the icon swaps to a check.
 				var button = document.getElementById('copy-link');
-				var status = document.getElementById('copy-status');
+				var toast = document.getElementById('copy-toast');
+				var toastText = document.getElementById('copy-toast-text');
+				var toastTimer = null;
+				function showToast(message) {
+					if (!toast || !toastText) return;
+					toastText.textContent = message;
+					toast.classList.remove('invisible', 'opacity-0', 'translate-y-2');
+					toast.classList.add('opacity-100', 'translate-y-0');
+					clearTimeout(toastTimer);
+					toastTimer = setTimeout(function () {
+						toast.classList.add('invisible', 'opacity-0', 'translate-y-2');
+						toast.classList.remove('opacity-100', 'translate-y-0');
+					}, 2600);
+				}
 				if (button) {
+					var linkIcon = button.innerHTML;
+					var checkIcon =
+						'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>';
+					var iconTimer = null;
 					button.addEventListener('click', function () {
 						var url = button.getAttribute('data-url') || window.location.href;
 						function done() {
-							if (status) status.textContent = 'Link copied.';
+							showToast('Link copied');
+							button.innerHTML = checkIcon;
 							button.setAttribute('title', 'Link copied');
+							button.setAttribute('aria-label', 'Link copied');
+							clearTimeout(iconTimer);
+							iconTimer = setTimeout(function () {
+								button.innerHTML = linkIcon;
+								button.setAttribute('title', 'Copy link');
+								button.setAttribute('aria-label', 'Copy story link');
+							}, 2600);
+						}
+						function failed() {
+							showToast('Could not copy the link');
+						}
+						function fallback() {
+							var area = document.createElement('textarea');
+							area.value = url;
+							area.setAttribute('readonly', '');
+							area.style.position = 'fixed';
+							area.style.opacity = '0';
+							document.body.appendChild(area);
+							area.select();
+							var ok = false;
+							try {
+								ok = document.execCommand('copy');
+							} catch (e) {}
+							area.remove();
+							if (ok) done();
+							else failed();
 						}
 						if (navigator.clipboard && navigator.clipboard.writeText) {
-							navigator.clipboard.writeText(url).then(done, function () {});
+							navigator.clipboard.writeText(url).then(done, fallback);
+						} else {
+							fallback();
 						}
+					});
+				}
+
+				// Share on X / WhatsApp: confirm in a popup first, then open
+				// the share page in a new tab. Modified clicks keep the
+				// browser's own open-in-new-tab behavior.
+				var dialog = document.getElementById('share-dialog');
+				var dialogTitle = document.getElementById('share-dialog-title');
+				var shareConfirm = document.getElementById('share-confirm');
+				var shareCancel = document.getElementById('share-cancel');
+				var pendingShareUrl = '';
+				var shareTrigger = null;
+				if (dialog && dialogTitle && shareConfirm && shareCancel) {
+					document.querySelectorAll('[data-share]').forEach(function (link) {
+						link.addEventListener('click', function (event) {
+							if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+							event.preventDefault();
+							pendingShareUrl = link.href;
+							shareTrigger = link;
+							dialogTitle.textContent = 'Share on ' + link.getAttribute('data-share') + '?';
+							if (!dialog.open) dialog.showModal();
+							shareConfirm.focus();
+						});
+					});
+					shareCancel.addEventListener('click', function () {
+						dialog.close();
+					});
+					shareConfirm.addEventListener('click', function () {
+						var url = pendingShareUrl;
+						dialog.close();
+						if (url) window.open(url, '_blank', 'noopener,noreferrer');
+					});
+					dialog.addEventListener('click', function (event) {
+						if (event.target === dialog) dialog.close();
+					});
+					dialog.addEventListener('close', function () {
+						pendingShareUrl = '';
+						if (shareTrigger) shareTrigger.focus();
 					});
 				}
 			})();

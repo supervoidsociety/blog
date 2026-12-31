@@ -272,7 +272,12 @@ anywhere in the UI. Links and buttons
 are plain text or a genuinely functional icon (search, edit). Keep it
 plain and functional. The code-block copy control is the plain copy icon
 (two overlapping sheets) at the top-right, no card and no "Copy" text;
-it swaps to a check icon briefly after copying.
+it swaps to a check icon briefly after copying. Article sharing
+(Mark, 2026-12-31): copying the story link shows a visible toast
+("Link copied", above the mobile bottom nav) plus the check swap, and
+Share on X / WhatsApp first opens a confirmation dialog naming the
+platform and the story; only confirming opens the share page in a new
+tab (modified clicks keep native behavior).
 
 Articles are **title + content only**. No categories/tags, no description,
 cover, slug, or date fields anywhere in the UI or API: the slug is derived
