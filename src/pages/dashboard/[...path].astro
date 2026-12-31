@@ -4,6 +4,7 @@ import Header from '../../components/Header.astro';
 import CmsApp from '../../components/cms/CmsApp.tsx';
 import type { CmsInitialData } from '../../components/cms/types';
 import { authConfigured, canManagePost, getSessionUser } from '../../lib/auth';
+import { listAgentConnections } from '../../lib/oauth';
 import {
 	getDb,
 	getPostById,
@@ -47,6 +48,8 @@ const initial: CmsInitialData = {
 	usersNotice: null,
 	profile: null,
 	sessions: null,
+	agents: null,
+	mcpUrl: `${Astro.url.origin}/mcp`,
 	article: null,
 	articleError: null,
 };
@@ -96,6 +99,7 @@ if (sessionUser && getDb()) {
 					role: user.role,
 					status: user.status,
 				};
+				initial.agents = await listAgentConnections(sessionUser.login).catch(() => null);
 				initial.sessions = (await listSessionsForUser(sessionUser.login)).map((session) => ({
 					id: session.id,
 					createdAt: session.createdAt,

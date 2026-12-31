@@ -30,6 +30,32 @@ The original template posts in `src/content/blog/` were migrated into D1 with
 `scripts/seed-from-markdown.mjs` (output: `migrations/0002_seed_posts.sql`) and
 are kept only as an archive.
 
+## Connect an agent (MCP)
+
+Every blog user can connect an AI agent to their own account over the
+[Model Context Protocol](https://modelcontextprotocol.io). The remote MCP
+server (Streamable HTTP) lives at `https://blog.hengker.tech/mcp`; the
+human-readable instructions are at
+[`/connect`](https://blog.hengker.tech/connect).
+
+- **Auth: OAuth 2.1** with dynamic client registration (RFC 7591), PKCE
+  S256, protected-resource and authorization-server discovery
+  (`/.well-known/oauth-protected-resource/mcp`,
+  `/.well-known/oauth-authorization-server`), and the conventional
+  endpoints `/oauth/authorize`, `/oauth/token`, `/oauth/register`,
+  `/oauth/revoke`. In Claude, ChatGPT, Cursor, or another MCP client, add
+  a custom connector with the server URL and the client runs the flow.
+- **Scopes:** `stories:read`, `stories:write`, `profile:read`,
+  `profile:write` - chosen on the consent page, per connection.
+- **Tools:** `get_profile`, `update_profile`, `list_stories`,
+  `get_story`, `create_story`, `update_story`, `delete_story`. Story
+  content is Markdown; new stories default to drafts. Permissions mirror
+  the CMS roles (authors only their own stories, editors/admins all).
+- **Manage:** connected agents are listed in `/dashboard/settings` with
+  their access and last use, and can be disconnected there; revocation
+  takes effect immediately. Only token hashes are stored in D1
+  (`src/lib/oauth.ts`, `src/lib/mcp.ts`, `migrations/0005_mcp_oauth.sql`).
+
 ## Configuration
 
 Worker bindings are declared in `cloudflare.config.ts`. These secrets must be

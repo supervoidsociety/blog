@@ -205,6 +205,49 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS sessions_user_login_idx
 	ON sessions (user_login, last_seen_at DESC);
+CREATE TABLE IF NOT EXISTS oauth_clients (
+	client_id TEXT PRIMARY KEY,
+	client_name TEXT NOT NULL DEFAULT '',
+	client_uri TEXT NOT NULL DEFAULT '',
+	logo_uri TEXT NOT NULL DEFAULT '',
+	redirect_uris TEXT NOT NULL DEFAULT '[]',
+	grant_types TEXT NOT NULL DEFAULT '["authorization_code","refresh_token"]',
+	response_types TEXT NOT NULL DEFAULT '["code"]',
+	token_endpoint_auth_method TEXT NOT NULL DEFAULT 'none',
+	client_secret_hash TEXT,
+	scope TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS oauth_authorization_codes (
+	code_hash TEXT PRIMARY KEY,
+	client_id TEXT NOT NULL,
+	user_login TEXT NOT NULL,
+	redirect_uri TEXT NOT NULL,
+	scope TEXT NOT NULL DEFAULT '',
+	resource TEXT NOT NULL DEFAULT '',
+	code_challenge TEXT NOT NULL,
+	created_at TEXT NOT NULL,
+	expires_at TEXT NOT NULL,
+	used_at TEXT
+);
+CREATE TABLE IF NOT EXISTS oauth_tokens (
+	id TEXT PRIMARY KEY,
+	token_hash TEXT NOT NULL UNIQUE,
+	kind TEXT NOT NULL CHECK (kind IN ('access', 'refresh')),
+	family_id TEXT NOT NULL,
+	client_id TEXT NOT NULL,
+	user_login TEXT NOT NULL,
+	scope TEXT NOT NULL DEFAULT '',
+	resource TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL,
+	expires_at TEXT NOT NULL,
+	last_used_at TEXT,
+	revoked_at TEXT
+);
+CREATE INDEX IF NOT EXISTS oauth_tokens_family_idx
+	ON oauth_tokens (family_id);
+CREATE INDEX IF NOT EXISTS oauth_tokens_user_idx
+	ON oauth_tokens (user_login, created_at DESC);
 `;
 
 let schemaReady: Promise<void> | null = null;
@@ -634,6 +677,12 @@ export async function deleteUser(login: string): Promise<boolean> {
 	if (!db) throw new Error('Database is not connected.');
 	await ensureSchema(db);
 	await db.prepare('DELETE FROM sessions WHERE lower(user_login) = lower(?)').bind(login).run();
+	// Connected agents die with the account.
+	await db.prepare('DELETE FROM oauth_tokens WHERE lower(user_login) = lower(?)').bind(login).run();
+	await db
+		.prepare('DELETE FROM oauth_authorization_codes WHERE lower(user_login) = lower(?)')
+		.bind(login)
+		.run();
 	const result = await db
 		.prepare('DELETE FROM users WHERE lower(github_login) = lower(?)')
 		.bind(login)

@@ -34,6 +34,32 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
 - Secrets (`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_SECRET`) are
   Worker secrets / `.dev.vars` locally. Never commit real values.
 
+## MCP and OAuth
+
+The blog is a remote MCP server at `/mcp` (Streamable HTTP, stateless,
+JSON replies, GET/DELETE 405) so every user can connect an agent to their
+own account; `/connect` is the human instructions page. Auth is OAuth 2.1
+with the conventional endpoint names - `/oauth/authorize` (consent page),
+`/oauth/token`, `/oauth/register` (dynamic client registration, RFC 7591),
+`/oauth/revoke` - plus discovery at
+`/.well-known/oauth-protected-resource` (+ `/mcp` suffix form) and
+`/.well-known/oauth-authorization-server`. PKCE S256 is required; access
+tokens last 1h, refresh tokens rotate and last 90d; only SHA-256 hashes
+of codes/tokens are stored in D1 (`oauth_clients`,
+`oauth_authorization_codes`, `oauth_tokens`, applied by `ensureSchema`
+like the rest). Each approval is a token family, listed as a connected
+agent in `/dashboard/settings` and revocable there with immediate effect.
+Scopes are `stories:read`, `stories:write`, `profile:read`,
+`profile:write` (`src/lib/scopes.ts`); consent checkboxes may narrow the
+request. Tools (`src/lib/mcp.ts`) mirror CMS permissions exactly (author
+own stories only, editor/admin all, profile always the approving user's)
+and take Markdown content, stored as sanitised HTML with `contentJson`
+null so the editor falls back to HTML. `tools/list` only advertises
+tools the grant covers. The GitHub sign-in flow supports a validated
+local `return_to` so consent can send users to sign in and come back.
+Never log or serialize raw codes/tokens; CORS is wildcard only on `/mcp`
+and the OAuth machine endpoints, never on consent or CMS APIs.
+
 ## Design
 
 Use the skills vendored in `.claude/skills/` for UI work
@@ -85,8 +111,8 @@ avatar, full name, bio, and that author's published stories (linked
 from the feed and article bylines; no `@username` shown on the page),
 search is its own page, Stories is
 just the list, Users is three pages (list at `/dashboard/users`, add at
-`/dashboard/users/new`, edit at `/dashboard/users/<login>`), Settings is just account and
-sessions, the editor is just writing. Logout lives only in the profile
+`/dashboard/users/new`, edit at `/dashboard/users/<login>`), Settings is just account,
+connected agents, and sessions, the editor is just writing. Logout lives only in the profile
 menu, never as a standalone button.
 Action buttons sit on their own line below the heading/text they belong
 to, right-aligned, at every width: never squeezed beside a heading,

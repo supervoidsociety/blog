@@ -1,8 +1,10 @@
 import type { APIRoute } from 'astro';
 import {
 	authConfigured,
+	clearReturnToCookie,
 	clearStateCookie,
 	createSessionCookie,
+	readReturnToCookie,
 	readStateCookie,
 } from '../../../lib/auth';
 import { cmsEnv, getUserByLogin, recordLogin } from '../../../lib/cms';
@@ -10,7 +12,9 @@ import { cmsEnv, getUserByLogin, recordLogin } from '../../../lib/cms';
 export const prerender = false;
 
 function backToAdmin(request: Request, error?: string, cookies: string[] = []): Response {
-	const url = new URL('/dashboard', request.url);
+	// A successful sign-in may owe the user a return trip (MCP consent page).
+	const returnTo = error ? null : readReturnToCookie(request);
+	const url = new URL(returnTo ?? '/dashboard', request.url);
 	if (error) url.searchParams.set('error', error);
 	const headers = new Headers({ location: url.toString(), 'cache-control': 'no-store' });
 	for (const cookie of cookies) headers.append('set-cookie', cookie);
@@ -71,5 +75,5 @@ export const GET: APIRoute = async ({ request }) => {
 	}).catch(() => null);
 
 	const session = await createSessionCookie(blogUser.login, request);
-	return backToAdmin(request, undefined, [session, clearStateCookie()]);
+	return backToAdmin(request, undefined, [session, clearStateCookie(), clearReturnToCookie()]);
 };

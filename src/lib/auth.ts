@@ -27,6 +27,7 @@ export interface SessionUser {
 
 const SESSION_COOKIE = 'hengker_session';
 const STATE_COOKIE = 'hengker_oauth_state';
+const RETURN_TO_COOKIE = 'hengker_return_to';
 const SESSION_DAYS = 7;
 
 export function authConfigured(): boolean {
@@ -180,6 +181,36 @@ export function readStateCookie(request: Request): string | null {
 
 export function clearStateCookie(): string {
 	return `${STATE_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+}
+
+/**
+ * Where to land after GitHub sign-in (e.g. back on an MCP consent page).
+ * Only local paths are ever honoured, so this cannot become an open
+ * redirect no matter who sets the cookie.
+ */
+export function safeReturnTo(value: string | null | undefined): string | null {
+	if (!value || value.length > 2000) return null;
+	if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return null;
+	if (/[\u0000-\u001f\u007f]/.test(value)) return null;
+	return value;
+}
+
+export function createReturnToCookie(returnTo: string): string {
+	return `${RETURN_TO_COOKIE}=${encodeURIComponent(returnTo)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`;
+}
+
+export function readReturnToCookie(request: Request): string | null {
+	const value = readCookie(request, RETURN_TO_COOKIE);
+	if (!value) return null;
+	try {
+		return safeReturnTo(decodeURIComponent(value));
+	} catch {
+		return null;
+	}
+}
+
+export function clearReturnToCookie(): string {
+	return `${RETURN_TO_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
 
 export function randomToken(): string {

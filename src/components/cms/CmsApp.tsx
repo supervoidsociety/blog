@@ -406,6 +406,8 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 				currentUser={state.user}
 				initialProfile={initial.profile}
 				initialSessions={initial.sessions}
+				initialAgents={initial.agents}
+				mcpUrl={initial.mcpUrl}
 			/>
 		);
 	}

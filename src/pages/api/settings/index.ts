@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { jsonResponse, requireUser, sameOrigin } from '../../../lib/auth';
 import { getDb, getUserByLogin, listSessionsForUser, updateUser } from '../../../lib/cms';
+import { listAgentConnections } from '../../../lib/oauth';
 
 export const prerender = false;
 
@@ -12,6 +13,7 @@ export const GET: APIRoute = async ({ request }) => {
 	const user = await getUserByLogin(auth.user.login);
 	if (!user) return jsonResponse({ error: 'User not found.' }, 404);
 	const sessions = await listSessionsForUser(auth.user.login);
+	const agents = await listAgentConnections(auth.user.login).catch(() => []);
 	return jsonResponse({
 		profile: {
 			login: user.login,
@@ -21,6 +23,7 @@ export const GET: APIRoute = async ({ request }) => {
 			role: user.role,
 			status: user.status,
 		},
+		agents,
 		sessions: sessions.map((session) => ({
 			id: session.id,
 			createdAt: session.createdAt,

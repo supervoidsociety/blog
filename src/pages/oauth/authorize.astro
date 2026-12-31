@@ -1,0 +1,255 @@
+---
+import BaseHead from '../../components/BaseHead.astro';
+import Header from '../../components/Header.astro';
+import { getSessionUser, sameOrigin } from '../../lib/auth';
+import {
+	authorizeRedirect,
+	createAuthorizationCode,
+	validateAuthorizeRequest,
+	type AuthorizeRequest,
+} from '../../lib/oauth';
+import { isMcpScope, SCOPE_INFO, type McpScope } from '../../lib/scopes';
+
+export const prerender = false;
+
+// OAuth consent page for MCP agents. The agent sends the user here with a
+// PKCE authorization request; the user signs in with GitHub (returning to
+// this exact URL afterwards) and approves or denies the requested scopes.
+const origin = Astro.url.origin;
+let formError: string | null = null;
+let authorizeRequest: AuthorizeRequest | null = null;
+let requestError: string | null = null;
+
+if (Astro.request.method === 'POST') {
+	if (!sameOrigin(Astro.request)) {
+		return new Response('Request denied.', { status: 403 });
+	}
+	const form = await Astro.request.formData();
+	const field = (name: string) => {
+		const value = form.get(name);
+		return typeof value === 'string' ? value : '';
+	};
+	const params = new URLSearchParams({
+		response_type: field('response_type'),
+		client_id: field('client_id'),
+		redirect_uri: field('redirect_uri'),
+		scope: field('requested_scope'),
+		code_challenge: field('code_challenge'),
+		code_challenge_method: field('code_challenge_method'),
+		resource: field('resource'),
+		state: field('state'),
+	});
+	const validation = await validateAuthorizeRequest(params, origin);
+	if (!validation.ok) {
+		if (validation.redirectUri) {
+			return Astro.redirect(
+				authorizeRedirect(validation.redirectUri, {
+					error: validation.error,
+					error_description: validation.errorDescription,
+					state: validation.state,
+				}),
+				302,
+			);
+		}
+		requestError = validation.errorDescription;
+	} else {
+		authorizeRequest = validation.request;
+		const user = await getSessionUser(Astro.request).catch(() => null);
+		if (!user) {
+			formError = 'Your session has ended. Sign in again to continue.';
+		} else if (field('decision') === 'deny') {
+			return Astro.redirect(
+				authorizeRedirect(authorizeRequest.redirectUri, {
+					error: 'access_denied',
+					error_description: 'The user denied the request.',
+					state: authorizeRequest.state,
+				}),
+				302,
+			);
+		} else {
+			const granted = form
+				.getAll('granted_scope')
+				.filter((value): value is string => typeof value === 'string')
+				.filter(isMcpScope)
+				.filter((scope) => authorizeRequest!.scopes.includes(scope));
+			if (granted.length === 0) {
+				formError = 'Choose at least one permission, or deny the request.';
+			} else {
+				const code = await createAuthorizationCode(authorizeRequest, granted as McpScope[], user.login);
+				return Astro.redirect(
+					authorizeRedirect(authorizeRequest.redirectUri, {
+						code,
+						state: authorizeRequest.state,
+					}),
+					302,
+				);
+			}
+		}
+	}
+} else {
+	const validation = await validateAuthorizeRequest(Astro.url.searchParams, origin);
+	if (!validation.ok) {
+		if (validation.redirectUri) {
+			return Astro.redirect(
+				authorizeRedirect(validation.redirectUri, {
+					error: validation.error,
+					error_description: validation.errorDescription,
+					state: validation.state,
+				}),
+				302,
+			);
+		}
+		requestError = validation.errorDescription;
+	} else {
+		authorizeRequest = validation.request;
+	}
+}
+
+const user = await getSessionUser(Astro.request).catch(() => null);
+const client = authorizeRequest?.client ?? null;
+const redirectHost = authorizeRequest
+	? (() => {
+			try {
+				const url = new URL(authorizeRequest.redirectUri);
+				return url.host || url.protocol.replace(':', '');
+			} catch {
+				return '';
+			}
+		})()
+	: '';
+const returnTo = `${Astro.url.pathname}${Astro.url.search}`;
+const signInUrl = `/api/auth/login?return_to=${encodeURIComponent(returnTo)}`;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead
+			title={client ? `Connect ${client.clientName} — Hengker's Blog` : "Connect an agent — Hengker's Blog"}
+			description="Connect an agent to your Hengker's Blog account."
+			noindex
+		/>
+	</head>
+	<body>
+		<Header />
+		<main id="content" class="mx-auto w-full max-w-[728px] px-5 pb-24">
+			{
+				requestError || !authorizeRequest || !client ? (
+					<>
+						<h1 class="pt-8 text-[40px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18] sm:pt-12 sm:text-[46px]">
+							This connection request is invalid
+						</h1>
+						<p role="alert" class="mt-6 rounded-lg bg-[#fdf3f1] px-4 py-3 text-sm text-[#8c2b1f]">
+							{requestError ?? 'The request could not be read.'}
+						</p>
+						<a
+							href="/connect"
+							class="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]"
+						>
+							Connect an agent
+						</a>
+					</>
+				) : (
+					<>
+						<h1 class="break-words pt-8 text-[40px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18] sm:pt-12 sm:text-[46px]">
+							Connect {client.clientName}
+						</h1>
+
+						{formError && (
+							<p role="alert" class="mt-6 rounded-lg bg-[#fdf3f1] px-4 py-3 text-sm text-[#8c2b1f]">
+								{formError}
+							</p>
+						)}
+
+						{!user ? (
+							<>
+								<p class="mt-6 text-[#6f6a61]">
+									Sign in with the GitHub account that writes on this blog.
+								</p>
+								<a
+									href={signInUrl}
+									class="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
+								>
+									Sign in with GitHub
+								</a>
+							</>
+						) : (
+							<form method="post" action="/oauth/authorize" class="mt-8">
+								<input type="hidden" name="response_type" value="code" />
+								<input type="hidden" name="client_id" value={client.clientId} />
+								<input type="hidden" name="redirect_uri" value={authorizeRequest.redirectUri} />
+								<input type="hidden" name="requested_scope" value={authorizeRequest.scopes.join(' ')} />
+								<input type="hidden" name="code_challenge" value={authorizeRequest.codeChallenge} />
+								<input type="hidden" name="code_challenge_method" value="S256" />
+								<input type="hidden" name="resource" value={authorizeRequest.resource} />
+								<input type="hidden" name="state" value={authorizeRequest.state ?? ''} />
+
+								<div class="flex items-center gap-3">
+									<img
+										src={user.avatarUrl}
+										alt=""
+										width="40"
+										height="40"
+										class="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-[#e3e0d6]"
+									/>
+									<div class="min-w-0">
+										<p class="break-words font-bold leading-tight text-[#1c1b18]">{user.name}</p>
+										<p class="text-sm text-[#6f6a61]">Signed in</p>
+									</div>
+								</div>
+
+								<h2 class="mt-10 text-xl font-bold text-[#1c1b18]">Allow this agent to</h2>
+								<ul class="mt-2">
+									{authorizeRequest.scopes.map((scope) => (
+										<li class="border-b border-[#f1efe9]">
+											<label class="flex min-h-11 cursor-pointer items-center gap-4 py-3">
+												<span class="min-w-0 flex-1">
+													<span class="block font-medium text-[#1c1b18]">{SCOPE_INFO[scope].label}</span>
+													<span class="block text-sm text-[#6f6a61]">{SCOPE_INFO[scope].description}</span>
+												</span>
+												<input
+													type="checkbox"
+													name="granted_scope"
+													value={scope}
+													checked
+													class="h-5 w-5 shrink-0 accent-[#0c4a32]"
+												/>
+											</label>
+										</li>
+									))}
+								</ul>
+
+								<p class="mt-5 text-sm">
+									<span class="inline-block w-24 text-[#6f6a61]">Returns to</span>
+									<span class="break-all font-mono text-[13px] text-[#1c1b18]">{redirectHost}</span>
+								</p>
+								<p class="mt-2 text-sm text-[#6f6a61]">
+									Disconnect this agent anytime in Settings.
+								</p>
+
+								<div class="mt-8 flex flex-wrap justify-end gap-3">
+									<button
+										type="submit"
+										name="decision"
+										value="deny"
+										class="min-h-11 rounded-full px-5 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#faf9f6]"
+									>
+										Deny
+									</button>
+									<button
+										type="submit"
+										name="decision"
+										value="allow"
+										class="min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
+									>
+										Allow access
+									</button>
+								</div>
+							</form>
+						)}
+					</>
+				)
+			}
+		</main>
+	</body>
+</html>

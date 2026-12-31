@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { animateContentIn, SkeletonRows } from './Loading';
-import type { CmsProfile, CmsSessionInfo, CmsUser } from './types';
+import { SCOPE_INFO, type McpScope } from '../../lib/scopes';
+import type { CmsAgentConnection, CmsProfile, CmsSessionInfo, CmsUser } from './types';
 
 type Profile = CmsProfile;
 
@@ -76,13 +77,20 @@ export default function SettingsPage({
 	currentUser,
 	initialProfile = null,
 	initialSessions = null,
+	initialAgents = null,
+	mcpUrl = '/mcp',
 }: {
 	currentUser: CmsUser;
 	initialProfile?: Profile | null;
 	initialSessions?: SessionInfo[] | null;
+	initialAgents?: CmsAgentConnection[] | null;
+	mcpUrl?: string;
 }) {
 	const [profile, setProfile] = useState<Profile | null>(initialProfile);
 	const [sessions, setSessions] = useState<SessionInfo[] | null>(initialSessions);
+	const [agents, setAgents] = useState<CmsAgentConnection[] | null>(initialAgents);
+	const [busyAgent, setBusyAgent] = useState<string | null>(null);
+	const [copiedMcpUrl, setCopiedMcpUrl] = useState(false);
 	const [name, setName] = useState(initialProfile?.name ?? currentUser.name);
 	const [bio, setBio] = useState(initialProfile?.bio ?? currentUser.bio);
 	const [error, setError] = useState<string | null>(null);
@@ -94,11 +102,12 @@ export default function SettingsPage({
 	const hadSkeleton = useRef(initialSessions === null);
 
 	useEffect(() => {
-		if (initialProfile !== null && initialSessions !== null) return;
-		api<{ profile: Profile; sessions: SessionInfo[] }>('/api/settings')
+		if (initialProfile !== null && initialSessions !== null && initialAgents !== null) return;
+		api<{ profile: Profile; sessions: SessionInfo[]; agents: CmsAgentConnection[] }>('/api/settings')
 			.then((data) => {
 				setProfile(data.profile);
 				setSessions(data.sessions);
+				setAgents(data.agents ?? []);
 				setName(data.profile.name);
 				setBio(data.profile.bio);
 			})
@@ -166,6 +175,32 @@ export default function SettingsPage({
 			setError(err instanceof Error ? err.message : 'Failed to end the other sessions.');
 		} finally {
 			setBusySession(null);
+		}
+	};
+
+	const disconnectAgent = async (agent: CmsAgentConnection) => {
+		if (!window.confirm(`Disconnect ${agent.clientName}? It will lose access immediately.`)) return;
+		setBusyAgent(agent.id);
+		setError(null);
+		setNotice(null);
+		try {
+			await api(`/api/settings/agents/${agent.id}`, { method: 'DELETE' });
+			setAgents((current) => current?.filter((item) => item.id !== agent.id) ?? current);
+			setNotice(`${agent.clientName} disconnected.`);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : 'Failed to disconnect the agent.');
+		} finally {
+			setBusyAgent(null);
+		}
+	};
+
+	const copyMcpUrl = async () => {
+		try {
+			await navigator.clipboard.writeText(mcpUrl);
+			setCopiedMcpUrl(true);
+			setTimeout(() => setCopiedMcpUrl(false), 2000);
+		} catch {
+			// Clipboard unavailable; the URL is visible to copy by hand.
 		}
 	};
 
@@ -263,6 +298,78 @@ export default function SettingsPage({
 						</button>
 					</div>
 				</div>
+			</section>
+
+
+			<section aria-label="Connected agents" className="mt-12 border-t border-[#f1efe9] pt-8">
+				<h2 className="text-xl font-bold text-[#1c1b18]">Connected agents</h2>
+				<div className="mt-4 flex items-center gap-3 rounded-lg border border-[#e3e0d6] px-4 py-3">
+					<div className="min-w-0 flex-1">
+						<p className="text-sm text-[#6f6a61]">MCP server</p>
+						<code className="block break-all font-mono text-sm text-[#1c1b18]">
+							{mcpUrl}
+						</code>
+					</div>
+					<button
+						type="button"
+						onClick={() => void copyMcpUrl()}
+						className="min-h-11 shrink-0 rounded-full px-3 text-sm font-medium text-[#0c4a32] hover:bg-[#e8f0ea]"
+					>
+						{copiedMcpUrl ? 'Copied' : 'Copy'}
+					</button>
+				</div>
+				<a
+					href="/connect"
+					className="mt-2 ml-auto flex w-fit min-h-11 items-center rounded-full px-3 text-sm font-medium text-[#0c4a32] hover:bg-[#e8f0ea]"
+				>
+					How to connect
+				</a>
+
+				{agents === null && !error && <SkeletonRows rows={1} label="Loading connected agents" />}
+				{agents !== null && agents.length === 0 && (
+					<p className="py-6 text-[#6f6a61]">No agents connected.</p>
+				)}
+				{agents !== null && agents.length > 0 && (
+					<ul className="mt-2">
+						{agents.map((agent) => (
+							<li key={agent.id} className="border-b border-[#f1efe9] py-4">
+								<p className="break-words font-bold text-[#1c1b18]">{agent.clientName}</p>
+								<div className="mt-1.5 space-y-1 text-[13px]">
+									<div className="flex">
+										<span className="w-28 shrink-0 text-[#6f6a61]">Access</span>
+										<span className="min-w-0">
+											{agent.scopes.map((scope) => (
+												<span key={scope} className="block font-medium text-[#1c1b18]">
+													{SCOPE_INFO[scope as McpScope]?.label ?? scope}
+												</span>
+											))}
+										</span>
+									</div>
+									<p>
+										<span className="inline-block w-28 text-[#6f6a61]">Connected</span>
+										<span className="font-mono text-[12px] text-[#1c1b18]">
+											{formatDateTime(agent.createdAt)}
+										</span>
+									</p>
+									<p>
+										<span className="inline-block w-28 text-[#6f6a61]">Last used</span>
+										<span className="font-mono text-[12px] text-[#1c1b18]">
+											{agent.lastUsedAt ? formatDateTime(agent.lastUsedAt) : 'Not yet'}
+										</span>
+									</p>
+								</div>
+								<button
+									type="button"
+									disabled={busyAgent !== null}
+									onClick={() => void disconnectAgent(agent)}
+									className="mt-2 ml-auto block min-h-11 rounded-full px-3 text-sm font-medium text-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
+								>
+									{busyAgent === agent.id ? 'Disconnecting…' : 'Disconnect'}
+								</button>
+							</li>
+						))}
+					</ul>
+				)}
 			</section>
 
 			<section aria-label="Active sessions" className="mt-12 border-t border-[#f1efe9] pt-8">

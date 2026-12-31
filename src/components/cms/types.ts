@@ -47,6 +47,16 @@ export interface CmsProfile {
 	status: 'invited' | 'active' | 'disabled';
 }
 
+export interface CmsAgentConnection {
+	id: string;
+	clientName: string;
+	clientUri: string;
+	scopes: string[];
+	createdAt: string;
+	lastUsedAt: string | null;
+	expiresAt: string;
+}
+
 export interface CmsSessionInfo {
 	id: string;
 	createdAt: string;
@@ -82,6 +92,9 @@ export interface CmsInitialData {
 	usersNotice: string | null;
 	profile: CmsProfile | null;
 	sessions: CmsSessionInfo[] | null;
+	agents: CmsAgentConnection[] | null;
+	/** Absolute MCP endpoint URL, for the Settings copy box. */
+	mcpUrl: string;
 	article: Article | null;
 	articleError: string | null;
 }

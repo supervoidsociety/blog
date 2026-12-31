@@ -1,0 +1,105 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import { getSessionUser } from '../lib/auth';
+import { MCP_SCOPES, SCOPE_INFO } from '../lib/scopes';
+
+export const prerender = false;
+
+// How to connect an agent (MCP client) to a blog account. The agent does
+// the OAuth dance itself; this page only hands over the server URL.
+const user = await getSessionUser(Astro.request).catch(() => null);
+const mcpUrl = `${Astro.url.origin}/mcp`;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead
+			title="Connect an agent — Hengker's Blog"
+			description="Connect Claude, ChatGPT, Cursor, or another MCP agent to your Hengker's Blog account."
+			noindex
+		/>
+	</head>
+	<body>
+		<Header />
+		<main id="content" class="mx-auto w-full max-w-[728px] px-5 pb-24">
+			<h1 class="pt-8 text-[40px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18] sm:pt-12 sm:text-[46px]">
+				Connect an agent
+			</h1>
+
+			<section aria-label="MCP server" class="mt-10">
+				<h2 class="text-xl font-bold text-[#1c1b18]">MCP server</h2>
+				<div class="mt-4 flex items-center gap-3 rounded-lg border border-[#e3e0d6] px-4 py-3">
+					<code class="min-w-0 flex-1 break-all font-mono text-sm text-[#1c1b18]">{mcpUrl}</code>
+					<button
+						type="button"
+						data-copy-url={mcpUrl}
+						class="min-h-11 shrink-0 rounded-full px-3 text-sm font-medium text-[#0c4a32] hover:bg-[#e8f0ea]"
+					>
+						Copy
+					</button>
+				</div>
+			</section>
+
+			<section aria-label="Steps" class="mt-12 border-t border-[#f1efe9] pt-8">
+				<h2 class="text-xl font-bold text-[#1c1b18]">In your agent</h2>
+				<div class="mt-4 space-y-5">
+					<div>
+						<p class="font-bold text-[#1c1b18]">Add a custom connector</p>
+						<p class="mt-1 text-[#6f6a61]">
+							In Claude, ChatGPT, Cursor, or another MCP client, add a custom connector or MCP
+							server and paste the URL above.
+						</p>
+					</div>
+					<div>
+						<p class="font-bold text-[#1c1b18]">Sign in and allow</p>
+						<p class="mt-1 text-[#6f6a61]">
+							Your agent sends you here to sign in with GitHub and choose what it may do.
+						</p>
+					</div>
+					<div>
+						<p class="font-bold text-[#1c1b18]">Manage it in Settings</p>
+						<p class="mt-1 text-[#6f6a61]">
+							Connected agents are listed in Settings, where you can disconnect them anytime.
+						</p>
+					</div>
+				</div>
+				{
+					user && (
+						<a
+							href="/dashboard/settings"
+							class="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]"
+						>
+							Connected agents
+						</a>
+					)
+				}
+			</section>
+
+			<section aria-label="Permissions" class="mt-12 border-t border-[#f1efe9] pt-8">
+				<h2 class="text-xl font-bold text-[#1c1b18]">Permissions you can grant</h2>
+				<ul class="mt-2">
+					{
+						MCP_SCOPES.map((scope) => (
+							<li class="border-b border-[#f1efe9] py-3">
+								<p class="font-medium text-[#1c1b18]">{SCOPE_INFO[scope].label}</p>
+								<p class="text-sm text-[#6f6a61]">{SCOPE_INFO[scope].description}</p>
+							</li>
+						))
+					}
+				</ul>
+			</section>
+		</main>
+		<script is:inline>
+			document.querySelector('[data-copy-url]')?.addEventListener('click', async (event) => {
+				const button = event.currentTarget;
+				try {
+					await navigator.clipboard.writeText(button.dataset.copyUrl);
+					button.textContent = 'Copied';
+					setTimeout(() => (button.textContent = 'Copy'), 2000);
+				} catch (e) {}
+			});
+		</script>
+	</body>
+</html>

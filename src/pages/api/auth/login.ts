@@ -1,5 +1,11 @@
 import type { APIRoute } from 'astro';
-import { authConfigured, createStateCookie, randomToken } from '../../../lib/auth';
+import {
+	authConfigured,
+	createReturnToCookie,
+	createStateCookie,
+	randomToken,
+	safeReturnTo,
+} from '../../../lib/auth';
 import { cmsEnv } from '../../../lib/cms';
 
 export const prerender = false;
@@ -17,12 +23,13 @@ export const GET: APIRoute = ({ request, redirect }) => {
 	authorize.searchParams.set('state', state);
 	authorize.searchParams.set('allow_signup', 'false');
 
-	return new Response(null, {
-		status: 302,
-		headers: {
-			location: authorize.toString(),
-			'set-cookie': createStateCookie(state),
-			'cache-control': 'no-store',
-		},
+	const headers = new Headers({
+		location: authorize.toString(),
+		'cache-control': 'no-store',
 	});
+	headers.append('set-cookie', createStateCookie(state));
+	// e.g. an MCP consent page sending the user to sign in first.
+	const returnTo = safeReturnTo(new URL(request.url).searchParams.get('return_to'));
+	if (returnTo) headers.append('set-cookie', createReturnToCookie(returnTo));
+	return new Response(null, { status: 302, headers });
 };
