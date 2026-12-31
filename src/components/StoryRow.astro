@@ -4,9 +4,11 @@ import { type BlogUser, type Post } from '../lib/cms';
 interface Props {
 	post: Post;
 	author?: BlogUser | null;
+	/** On the author's own profile page the byline row is redundant. */
+	hideAuthor?: boolean;
 }
 
-const { post, author } = Astro.props;
+const { post, author, hideAuthor = false } = Astro.props;
 const authorName = author?.name ?? post.authorLogin;
 const authorAvatar =
 	author?.avatarUrl ?? (post.authorLogin ? `https://github.com/${post.authorLogin}.png` : '');
@@ -59,7 +61,13 @@ const showYear = valid && date.getFullYear() !== new Date().getFullYear();
 							</p>
 						)
 					}
-					<p class="mt-3 flex items-center gap-2 text-sm">
+					{
+						!hideAuthor && (
+					<p class="mt-3 text-sm">
+						<a
+							href={`/users/${post.authorLogin}/`}
+							class="flex w-fit items-center gap-2 hover:underline hover:decoration-[#0c4a32] hover:underline-offset-4"
+						>
 						{
 							authorAvatar && (
 								<img
@@ -73,7 +81,10 @@ const showYear = valid && date.getFullYear() !== new Date().getFullYear();
 							)
 						}
 						<span class="break-words font-medium text-[#1c1b18]">{authorName}</span>
+						</a>
 					</p>
+						)
+					}
 				</div>
 				{
 					post.imageUrl && (

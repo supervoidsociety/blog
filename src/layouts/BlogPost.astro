@@ -47,6 +47,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 					<div class="flex items-center gap-3">
 					{
 						authorAvatar && (
+							<a href={`/users/${post.authorLogin}/`} aria-label={`Stories by ${authorName}`} class="shrink-0">
 							<img
 								src={authorAvatar}
 								alt=""
@@ -54,10 +55,13 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 								height="44"
 								class="h-11 w-11 rounded-full object-cover"
 							/>
+							</a>
 						)
 					}
 					<div class="min-w-0 flex-1 text-sm leading-snug">
-						<p class="break-words font-medium text-[#1c1b18]">{authorName}</p>
+						<p class="break-words font-medium text-[#1c1b18]">
+							<a href={`/users/${post.authorLogin}/`} class="hover:underline hover:decoration-[#0c4a32] hover:underline-offset-4">{authorName}</a>
+						</p>
 						<p class="font-mono text-[13px] text-[#6f6a61]">{formatDateShort(post.pubDate)}</p>
 						{
 							showUpdated && (

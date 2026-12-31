@@ -130,7 +130,7 @@ export function UsersListPage({
 				</h1>
 				<a
 					href="/dashboard/users/new"
-					className="mt-5 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
+					className="mt-5 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]"
 				>
 					Add user
 				</a>

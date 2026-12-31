@@ -41,10 +41,16 @@ Use the skills vendored in `.claude/skills/` for UI work
 `webapp-testing`). The established direction is "Jurnal hijau tua" (Mark,
 2026-12-31): Medium-level cleanliness with Hengker's own identity, never
 a Medium clone. White `#FFFFFF` dominant, warm ink `#1C1B18`, warm gray
-`#6F6A61`, warm hairlines `#F1EFE9`/`#E3E0D6`, deep green `#0C4A32` as
-the only color (hover `#093A27`), used sparingly: primary buttons,
-links, active states, quote rule, selection, focus rings. Never the
-Medium light green `#1A8917`. The site title is **Hengker's Blog**
+`#6F6A61`, warm hairlines `#F1EFE9`/`#E3E0D6`, deep green `#0C4A32`
+(hover `#093A27`) as the only color, used sparingly: links, active
+states, quote rule, selection, focus rings. Buttons mix two fills
+(Mark, 2026-12-31 - not everything green): near-black `#171717`
+(hover `#262626`) for navigation/start actions (navbar Sign in,
+Write a story, the Users header Add user, Search, back-to-dashboard),
+deep green only for commit actions (Publish/Save in the editor,
+Save in Settings and user edit, the Add user form submit, Sign in
+with GitHub, editor insert confirmations). Never the Medium light
+green `#1A8917`. The site title is **Hengker's Blog**
 everywhere (navbar wordmark in Instrument Serif with a deep-green
 period, page titles); no `~/hengker` labels. There is no footer.
 Modern Minimal type (Mark's pick, 2026-12-31): Instrument Serif for
@@ -73,7 +79,10 @@ Users for signed-in users), bottom navigation bar below lg. No stacked
 or duplicated navigation, no right-hand widget sidebar, no page-level tab
 bars duplicating the shell. Each page does one thing: home is just the
 feed, an article is just the article (byline at the top, no author
-section below it), search is its own page, Stories is
+section below it), an author profile at `/users/<username>` is just
+avatar, full name, bio, and that author's published stories (linked
+from the feed and article bylines; no `@username` shown on the page),
+search is its own page, Stories is
 just the list, Users is three pages (list at `/dashboard/users`, add at
 `/dashboard/users/new`, edit at `/dashboard/users/<login>`), Settings is just account and
 sessions, the editor is just writing. Logout lives only in the profile
@@ -164,6 +173,8 @@ Consult these guides before working on related tasks:
 
 - Article URLs are `/posts/<slug>/`. Legacy `/blog/<slug>/` 301-redirects
   there and `/blog` redirects home; never link to `/blog/...` internally.
+- Author profiles are `/users/<username>` (public, SSR from D1: avatar,
+  full name, bio, published stories only; unknown login 404s).
 - There is no About page (Mark removed it 2026-12-31); `/about`
   301-redirects home and no nav item links to it. No password settings
   anywhere: auth is GitHub OAuth only.
