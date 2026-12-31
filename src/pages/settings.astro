@@ -1,0 +1,60 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import SettingsPage from '../components/cms/SettingsPage.tsx';
+import { getSessionUser } from '../lib/auth';
+import { getUserByLogin, listSessionsForUser, selfProfile } from '../lib/cms';
+import { listAgentConnections } from '../lib/oauth';
+
+export const prerender = false;
+
+// Settings lives at /settings for every role (Mark, 2026-12-31), not
+// under the newsroom. /dashboard/settings redirects here.
+const sessionUser = await getSessionUser(Astro.request).catch(() => null);
+if (!sessionUser) return Astro.redirect('/sign-in?return_to=/settings');
+
+const user = await getUserByLogin(sessionUser.login).catch(() => null);
+const profile = user ? selfProfile(user) : null;
+const agents = await listAgentConnections(sessionUser.login).catch(() => null);
+const sessions = await listSessionsForUser(sessionUser.login)
+	.then((rows) =>
+		rows.map((session) => ({
+			id: session.id,
+			createdAt: session.createdAt,
+			lastSeenAt: session.lastSeenAt,
+			expiresAt: session.expiresAt,
+			userAgent: session.userAgent,
+			ip: session.ip,
+			current: session.id === sessionUser.sessionId,
+		})),
+	)
+	.catch(() => null);
+const currentUser = {
+	login: sessionUser.login,
+	name: sessionUser.name,
+	avatarUrl: sessionUser.avatarUrl,
+	bio: sessionUser.bio,
+	role: sessionUser.role,
+};
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title="Settings — Hengker's Blog" description="Your account settings." noindex />
+		<meta name="robots" content="noindex, nofollow" />
+	</head>
+	<body>
+		<Header />
+		<div id="content">
+			<SettingsPage
+				client:load
+				currentUser={currentUser}
+				initialProfile={profile}
+				initialSessions={sessions}
+				initialAgents={agents}
+				mcpUrl={`${Astro.url.origin}/mcp`}
+			/>
+		</div>
+	</body>
+</html>

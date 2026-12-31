@@ -5,7 +5,7 @@ import { listAgentConnections } from '../../../lib/oauth';
 
 export const prerender = false;
 
-/** Own account + own sessions, for /dashboard/settings. */
+/** Own account + own sessions, for /settings. */
 export const GET: APIRoute = async ({ request }) => {
 	const auth = await requireUser(request);
 	if (!auth.ok) return auth.error;

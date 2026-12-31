@@ -29,8 +29,11 @@ export const prerender = false;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/dashboard';
 const sessionUser = await getSessionUser(Astro.request).catch(() => null);
 
-// Readers have no newsroom; Settings is their one dashboard page.
-if (sessionUser && !isWriterRole(sessionUser.role) && path !== '/dashboard/settings') {
+// Settings moved to /settings (Mark, 2026-12-31).
+if (path === '/dashboard/settings') return Astro.redirect('/settings');
+
+// Readers have no newsroom.
+if (sessionUser && !isWriterRole(sessionUser.role)) {
 	return Astro.redirect('/bookmarks');
 }
 
@@ -97,21 +100,6 @@ if (sessionUser && getDb()) {
 					const { lastLoginAt: _lastLoginAt, ...user } = target;
 					initial.editedUser = user;
 				}
-			}
-		} else if (path === '/dashboard/settings') {
-			const user = await getUserByLogin(sessionUser.login);
-			if (user) {
-				initial.profile = selfProfile(user);
-				initial.agents = await listAgentConnections(sessionUser.login).catch(() => null);
-				initial.sessions = (await listSessionsForUser(sessionUser.login)).map((session) => ({
-					id: session.id,
-					createdAt: session.createdAt,
-					lastSeenAt: session.lastSeenAt,
-					expiresAt: session.expiresAt,
-					userAgent: session.userAgent,
-					ip: session.ip,
-					current: session.id === sessionUser.sessionId,
-				}));
 			}
 		} else if (editMatch) {
 			const post = await getPostById(editMatch[1]);

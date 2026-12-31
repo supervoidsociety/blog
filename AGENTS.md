@@ -29,11 +29,12 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
   GitHub account auto-joins as a reader too (an admin promotes writers).
   GitHub sign-in never walks into a password account that owns the same
   username. Writers land on `/dashboard` after sign-in, readers on `/`;
-  readers hitting `/dashboard*` (except `/dashboard/settings`) redirect
-  to `/bookmarks`. Session cookies carry the login plus a random token
+  readers hitting `/dashboard*` redirect to `/bookmarks`. Settings is
+  `/settings` for every role (Mark, 2026-12-31; `/dashboard/settings`
+  redirects there). Session cookies carry the login plus a random token
   whose SHA-256 hash is a row in the D1 `sessions` table; role/status
   and the session row are re-read from D1 per request, so revoking a
-  user or a session (in `/dashboard/settings`) takes effect
+  user or a session (in `/settings`) takes effect
   immediately. Settings manages the profile, email and password as
   separate sections/forms (Mark, 2026-12-31; changing the password
   requires the current password and ends other sessions; an account
@@ -121,7 +122,7 @@ tokens last 1h, refresh tokens rotate and last 90d; only SHA-256 hashes
 of codes/tokens are stored in D1 (`oauth_clients`,
 `oauth_authorization_codes`, `oauth_tokens`, applied by `ensureSchema`
 like the rest). Each approval is a token family, listed as a connected
-agent in `/dashboard/settings` and revocable there with immediate effect.
+agent in `/settings` and revocable there with immediate effect.
 Scopes are `stories:read`, `stories:write`, `profile:read`,
 `profile:write` (`src/lib/scopes.ts`); consent checkboxes may narrow the
 request. Tools (`src/lib/mcp.ts`) mirror CMS permissions exactly (author

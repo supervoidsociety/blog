@@ -749,7 +749,7 @@ export interface AgentConnection {
 	expiresAt: string;
 }
 
-/** One row per approved agent (token family) for /dashboard/settings. */
+/** One row per approved agent (token family) for /settings. */
 export async function listAgentConnections(userLogin: string): Promise<AgentConnection[]> {
 	const database = await db();
 	const rows = await database

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from '../Avatar';
 import ArticleEditor from './ArticleEditor';
 import { animateContentIn, SkeletonEditor, SkeletonRows } from './Loading';
-import SettingsPage from './SettingsPage';
 import type { Article, CmsInitialData, CmsUser } from './types';
 import { UserEditPage, UserNewPage, UsersListPage } from './UsersPage';
 
@@ -385,17 +384,6 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 				currentUser={state.user}
 				initialUsers={initial.users}
 				notice={initial.usersNotice}
-			/>
-		);
-	}
-	if (path === '/dashboard/settings') {
-		return (
-			<SettingsPage
-				currentUser={state.user}
-				initialProfile={initial.profile}
-				initialSessions={initial.sessions}
-				initialAgents={initial.agents}
-				mcpUrl={initial.mcpUrl}
 			/>
 		);
 	}
