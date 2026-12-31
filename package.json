@@ -19,7 +19,6 @@
     "@astrojs/mdx": "^8.2.1",
     "@astrojs/react": "^7.1.11",
     "@astrojs/rss": "^4.0.20",
-    "@astrojs/sitemap": "^3.7.8",
     "@tailwindcss/vite": "^4.3.5",
     "@tiptap/extension-code-block-lowlight": "^3.35.3",
     "@tiptap/extension-image": "^3.35.3",

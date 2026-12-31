@@ -10,12 +10,20 @@ export const prerender = false;
 const posts = await listPublishedPosts();
 const users = await getUsersByLogin();
 const authorOf = (login: string) => users.get(login.toLowerCase()) ?? null;
+const jsonLd = {
+	'@context': 'https://schema.org',
+	'@type': 'Blog',
+	name: SITE_TITLE,
+	description: SITE_DESCRIPTION,
+	url: (Astro.site ?? Astro.url).toString(),
+	inLanguage: 'en',
+};
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} jsonLd={jsonLd} />
 	</head>
 	<body>
 		<Header />

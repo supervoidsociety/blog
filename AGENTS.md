@@ -180,6 +180,21 @@ Consult these guides before working on related tasks:
   301-redirects home and no nav item links to it. No password settings
   anywhere: auth is GitHub OAuth only.
 
+## SEO and sharing
+
+Every page renders through `BaseHead`: canonical URL, robots meta
+(`noindex` on `/search` and the dashboard), Open Graph (site name,
+locale, type website/article/profile, image with alt; articles also
+published/modified times and author profile URL) and Twitter
+`summary_large_image` tags. Pages without their own image (article
+first image, profile avatar) fall back to `public/og-default.png`
+(1200x630). JSON-LD: Blog on home, BlogPosting on articles,
+ProfilePage on author profiles. `/sitemap.xml` is a dynamic endpoint
+(home, published posts with lastmod, author profiles) because content
+lives in D1; `public/robots.txt` allows everything except
+`/dashboard` and `/api/` and points at that sitemap. No twitter:site/
+creator handles - none are known, never invent one.
+
 ## Rendering and loading
 
 Full SSR everywhere: every route is `prerender = false`, including the CMS.

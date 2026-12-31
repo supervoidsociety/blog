@@ -18,6 +18,29 @@ const showUpdated = post.updatedAt.slice(0, 10) !== post.pubDate.slice(0, 10);
 const pageUrl = new URL(`/posts/${post.slug}/`, Astro.site ?? Astro.url).toString();
 const shareX = `https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(pageUrl)}`;
 const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageUrl}`)}`;
+const authorProfileUrl = `/users/${post.authorLogin}/`;
+const jsonLd = {
+	'@context': 'https://schema.org',
+	'@type': 'BlogPosting',
+	headline: post.title,
+	description: post.excerpt || post.title,
+	url: pageUrl,
+	mainEntityOfPage: pageUrl,
+	image: post.imageUrl || new URL('/og-default.png', Astro.site ?? Astro.url).toString(),
+	datePublished: post.pubDate,
+	dateModified: post.updatedAt,
+	inLanguage: 'en',
+	author: {
+		'@type': 'Person',
+		name: authorName,
+		url: new URL(authorProfileUrl, Astro.site ?? Astro.url).toString(),
+	},
+	publisher: {
+		'@type': 'Organization',
+		name: "Hengker's Blog",
+		url: (Astro.site ?? Astro.url).toString(),
+	},
+};
 ---
 
 <!doctype html>
@@ -27,6 +50,13 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 			title={`${post.title} — Hengker's Blog`}
 			description={post.excerpt || post.title}
 			image={post.imageUrl || undefined}
+			imageAlt={post.title}
+			type="article"
+			authorName={authorName}
+			authorUrl={authorProfileUrl}
+			publishedTime={post.pubDate}
+			modifiedTime={post.updatedAt}
+			jsonLd={jsonLd}
 		/>
 	</head>
 	<body>
