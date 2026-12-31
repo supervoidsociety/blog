@@ -7,7 +7,7 @@ export type { Article, CmsUser } from './types';
 interface TipTapFieldProps {
 	initialContent: unknown;
 	onReady: (handle: EditorHandle) => void;
-	onUpdate: (wordCount: number, dirty: boolean) => void;
+	onUpdate: (wordCount: number, html: string) => void;
 	toolbarSlot: HTMLElement | null;
 	toolbarActive: boolean;
 }
@@ -50,7 +50,22 @@ export default function ArticleEditor({
 			: null,
 	);
 	const [error, setError] = useState<string | null>(null);
-	const [dirty, setDirty] = useState(false);
+	// Dirty is derived by comparing against the last saved snapshot, not
+	// a one-way flag: undoing back to the saved text (or typing and
+	// deleting) must clear it, or the leave-site prompt fires on every
+	// navigation. The body baseline is captured when TipTap mounts,
+	// because its normalised HTML differs from the stored form.
+	const [baseline, setBaseline] = useState<{ title: string; html: string | null }>({
+		title: initial?.title ?? '',
+		html: null,
+	});
+	const [bodyHtml, setBodyHtml] = useState<string | null>(null);
+	const dirty =
+		title !== baseline.title ||
+		(bodyHtml !== null && baseline.html !== null && bodyHtml !== baseline.html);
+	// Intentional redirects (after creating or deleting a story) must
+	// never trigger the leave-site prompt.
+	const navigatingRef = useRef(false);
 	const [wordCount, setWordCount] = useState(() => countWords(initial?.contentHtml ?? ''));
 	const [Field, setField] = useState<ComponentType<TipTapFieldProps> | null>(null);
 	const [editorReady, setEditorReady] = useState(false);
@@ -84,19 +99,25 @@ export default function ArticleEditor({
 	const handleReady = useCallback((handle: EditorHandle) => {
 		handleRef.current = handle;
 		setEditorReady(true);
+		setBaseline((current) =>
+			current.html === null ? { ...current, html: handle.getHTML() } : current,
+		);
 	}, []);
 
-	const handleUpdate = useCallback((words: number, isDirty: boolean) => {
+	const handleUpdate = useCallback((words: number, html: string) => {
 		setWordCount(words);
-		if (isDirty) {
-			setDirty(true);
-			setMessage(null);
-		}
+		setBodyHtml(html);
 	}, []);
 
 	useEffect(() => {
+		if (dirty) setMessage(null);
+	}, [dirty]);
+
+	useEffect(() => {
 		if (!dirty) return;
-		const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+		const warn = (event: BeforeUnloadEvent) => {
+			if (!navigatingRef.current) event.preventDefault();
+		};
 		window.addEventListener('beforeunload', warn);
 		return () => window.removeEventListener('beforeunload', warn);
 	}, [dirty]);
@@ -112,15 +133,16 @@ export default function ArticleEditor({
 		setMessage(null);
 		try {
 			const handle = handleRef.current;
+			// Before TipTap mounts, fall back to the stored content so a
+			// title-only edit can still save.
+			const contentHtml = handle ? handle.getHTML() : (initial?.contentHtml ?? '');
 			const response = await fetch(initial ? `/api/posts/${initial.id}` : '/api/posts', {
 				method: initial ? 'PUT' : 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({
 					title,
 					status: nextStatus,
-					// Before TipTap mounts, fall back to the stored content so a
-					// title-only edit can still save.
-					contentHtml: handle ? handle.getHTML() : (initial?.contentHtml ?? ''),
+					contentHtml,
 					contentJson: handle
 						? JSON.stringify(handle.getJSON())
 						: (initial?.contentJson ?? null),
@@ -133,8 +155,10 @@ export default function ArticleEditor({
 			if (!response.ok || !data.post) throw new Error(data.error ?? 'Failed to save the story.');
 			setStatus(data.post.status);
 			setSlug(data.post.slug);
-			setDirty(false);
+			setBaseline({ title, html: contentHtml });
+			setBodyHtml(contentHtml);
 			if (!initial) {
+				navigatingRef.current = true;
 				window.location.replace(`/dashboard/edit/${data.post.id}?saved=1`);
 				return;
 			}
@@ -170,6 +194,7 @@ export default function ArticleEditor({
 			const response = await fetch(`/api/posts/${initial.id}`, { method: 'DELETE' });
 			const data = (await response.json().catch(() => ({}))) as { error?: string };
 			if (!response.ok) throw new Error(data.error ?? 'Failed to delete the story.');
+			navigatingRef.current = true;
 			window.location.replace('/dashboard?deleted=1');
 		} catch (deleteError) {
 			setError(deleteError instanceof Error ? deleteError.message : 'Failed to delete the story.');
@@ -260,10 +285,7 @@ export default function ArticleEditor({
 			>
 				<textarea
 					value={title}
-					onChange={(event) => {
-						setTitle(event.target.value);
-						setDirty(true);
-					}}
+					onChange={(event) => setTitle(event.target.value)}
 					rows={2}
 					placeholder="Title"
 					aria-label="Story title"

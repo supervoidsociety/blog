@@ -1039,7 +1039,7 @@ export default function TipTapField({
 }: {
 	initialContent: unknown;
 	onReady: (handle: EditorHandle) => void;
-	onUpdate: (wordCount: number, dirty: boolean) => void;
+	onUpdate: (wordCount: number, html: string) => void;
 	// Sticky desktop toolbar slot rendered by the shell; the bar is
 	// portaled into it once the editor is ready (the shell shows a
 	// same-height placeholder until then).
@@ -1078,11 +1078,11 @@ export default function TipTapField({
 		},
 		onUpdate: ({ editor: current }) => {
 			const text = current.getText().trim();
-			callbacks.current.onUpdate(text ? text.split(/\s+/).length : 0, true);
+			callbacks.current.onUpdate(text ? text.split(/\s+/).length : 0, current.getHTML());
 		},
 		onCreate: ({ editor: current }) => {
 			const text = current.getText().trim();
-			callbacks.current.onUpdate(text ? text.split(/\s+/).length : 0, false);
+			callbacks.current.onUpdate(text ? text.split(/\s+/).length : 0, current.getHTML());
 		},
 		onFocus: () => setFocused(true),
 		onBlur: () => setFocused(false),
