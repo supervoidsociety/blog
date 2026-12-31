@@ -1,7 +1,12 @@
 User-agent: *
+Allow: /
 Disallow: /stories
 Disallow: /admin
 Disallow: /settings
 Disallow: /dashboard
 Disallow: /api/
+Disallow: /oauth/
+Disallow: /mcp
+Disallow: /connect
+
 Sitemap: https://blog.hengker.tech/sitemap.xml
