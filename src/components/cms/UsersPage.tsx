@@ -130,7 +130,7 @@ export function UsersListPage({
 				</h1>
 				<a
 					href="/admin/users/new"
-					className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
+					className="mt-5 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
 				>
 					Tambah pengguna
 				</a>
@@ -154,20 +154,20 @@ export function UsersListPage({
 									className={`h-11 w-11 rounded-full object-cover ${user.status === 'disabled' ? 'opacity-40 grayscale' : ''}`}
 								/>
 								<div className="min-w-0 flex-[1_1_170px]">
-									<p className="break-words font-bold text-[#1c1b18]">
-										{user.name}
-										{user.login.toLowerCase() === currentUser.login.toLowerCase() && (
-											<span className="ml-2 text-sm font-normal text-[#6f6a61]">(kamu)</span>
-										)}
-									</p>
+									<p className="break-words font-bold text-[#1c1b18]">{user.name}</p>
 									<p className="break-words font-mono text-[13px] text-[#6f6a61]">@{user.login}</p>
 								</div>
+								{user.login.toLowerCase() === currentUser.login.toLowerCase() && (
+									<span className="rounded-full bg-[#e8f0ea] px-3 py-1 text-[13px] font-medium text-[#093a27]">
+										Kamu
+									</span>
+								)}
 								<RoleChip role={user.role} />
 								<StatusChip status={user.status} />
 							</div>
 							<a
 								href={`/admin/users/${encodeURIComponent(user.login)}`}
-								className="mt-2 inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
+								className="mt-2 ml-auto flex w-fit min-h-11 items-center rounded-full px-3 text-sm font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
 							>
 								Edit
 							</a>
@@ -254,7 +254,7 @@ export function UserNewPage() {
 						type="button"
 						disabled={adding || !login.trim()}
 						onClick={() => void addUser()}
-						className="min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
+						className="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 					>
 						{adding ? 'Memeriksa GitHub…' : 'Tambah pengguna'}
 					</button>
@@ -383,10 +383,14 @@ export function UserEditPage({
 				<div className="min-w-0 flex-[1_1_200px]">
 					<h1 className="break-words text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-4xl">
 						{user.name}
-						{isSelf && <span className="ml-2 text-base font-normal text-[#6f6a61]">(kamu)</span>}
 					</h1>
 					<p className="break-words font-mono text-[13px] text-[#6f6a61]">@{user.login}</p>
 				</div>
+				{isSelf && (
+					<span className="rounded-full bg-[#e8f0ea] px-3 py-1 text-[13px] font-medium text-[#093a27]">
+						Kamu
+					</span>
+				)}
 				<RoleChip role={user.role} />
 				<StatusChip status={user.status} />
 			</div>
@@ -443,7 +447,7 @@ export function UserEditPage({
 						type="button"
 						disabled={busy || !name.trim()}
 						onClick={() => void save()}
-						className="min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
+						className="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 					>
 						{busy ? 'Menyimpan…' : 'Simpan'}
 					</button>
@@ -462,7 +466,7 @@ export function UserEditPage({
 						type="button"
 						disabled={busy}
 						onClick={() => void toggleStatus()}
-						className="mt-4 min-h-11 rounded-full px-5 text-sm font-medium text-[#1c1b18] ring-1 ring-[#1c1b18] hover:bg-[#f1efe9] disabled:opacity-50"
+						className="mt-4 ml-auto block min-h-11 rounded-full px-5 text-sm font-medium text-[#1c1b18] ring-1 ring-[#1c1b18] hover:bg-[#f1efe9] disabled:opacity-50"
 					>
 						{user.status === 'disabled' ? 'Aktifkan lagi' : 'Nonaktifkan'}
 					</button>
@@ -475,7 +479,7 @@ export function UserEditPage({
 							<p className="text-sm leading-relaxed text-[#1c1b18]">
 								Hapus akses @{user.login} ke ruang redaksi?
 							</p>
-							<div className="mt-3 flex gap-2">
+							<div className="mt-3 flex justify-end gap-2">
 								<button
 									type="button"
 									disabled={busy}
@@ -498,7 +502,7 @@ export function UserEditPage({
 							type="button"
 							disabled={busy}
 							onClick={() => setConfirmDelete(true)}
-							className="mt-4 min-h-11 rounded-full px-5 text-sm font-medium text-[#c0392b] ring-1 ring-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
+							className="mt-4 ml-auto block min-h-11 rounded-full px-5 text-sm font-medium text-[#c0392b] ring-1 ring-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
 						>
 							Hapus akses
 						</button>

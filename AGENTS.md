@@ -75,10 +75,11 @@ just the list, Users is three pages (list at `/admin/users`, add at
 sessions, the editor is just writing. Logout lives only in the profile
 menu, never as a standalone button.
 Action buttons sit on their own line below the heading/text they belong
-to, left-aligned, at every width: never squeezed beside a heading,
-description, meta line, or list-row text. Exceptions are only the
-navbar, sidebar/bottom nav, profile menu, editor toolbar, tab
-bars, and a row of buttons together below a form/text.
+to, right-aligned, at every width: never squeezed beside a heading,
+description, meta line, or list-row text. Search boxes that are narrower
+than the column (e.g. the stories search) also sit on the right.
+Exceptions are only the navbar, sidebar/bottom nav, profile menu,
+editor toolbar, and tab bars.
 The editor has exactly one tool surface: the very dark green
 (`#0A2E20`) multifunction toolbar. No "+" insert menu and no selection bubble: selecting text
 summons no floating toolbar from us, because Android already shows
@@ -114,10 +115,13 @@ destructive actions.
 No AI-design slop: no decorative arrows (→ ↗ ← chevrons, "read more"
 suffixes, arrow icons in buttons/links/nav), no gradient washes, no emoji
 as UI icons, no tracked-out ALL-CAPS eyebrow labels, no numbered 01/02/03
-markers, no separator-joined meta strings at all: meta items (status,
-date, username, role) sit side by side separated by plain space/gap,
-never by commas or dots. No reading-duration ("mnt baca") anywhere in
-the UI; story lists show only title, excerpt, status, date, username. Links and buttons
+markers, no separator-joined meta strings at all, and no inline label
+runs: at most two words share a line (a label plus its value, e.g.
+"Peran Admin" with the label gray and the value dark/medium). Anything
+more goes on its own line with styling that tells the items apart
+(gray label column, mono value, or a chip) — never a plain inline run
+like "@supervoidsociety Admin Aktif". No reading-duration ("mnt baca")
+anywhere in the UI. Links and buttons
 are plain text or a genuinely functional icon (search, edit). Keep it
 plain and functional. The code-block copy control is the plain copy icon
 (two overlapping sheets) at the top-right, no card and no "Salin" text;

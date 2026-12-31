@@ -58,13 +58,17 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 					}
 					<div class="min-w-0 flex-1 text-sm leading-snug">
 						<p class="break-words font-medium text-[#1c1b18]">{authorName}</p>
-						<p class="flex flex-wrap gap-x-3 font-mono text-[13px] text-[#6f6a61]">
-							<span>{formatDateShortId(post.pubDate)}</span>
-							{showUpdated && <span>Diperbarui {formatDateShortId(post.updatedAt)}</span>}
-						</p>
+						<p class="font-mono text-[13px] text-[#6f6a61]">{formatDateShortId(post.pubDate)}</p>
+						{
+							showUpdated && (
+								<p class="font-mono text-[13px] text-[#6f6a61]">
+									Diperbarui {formatDateShortId(post.updatedAt)}
+								</p>
+							)
+						}
 					</div>
 					</div>
-					<div class="mt-3 flex items-center gap-1">
+					<div class="mt-3 flex items-center justify-end gap-1">
 						<button
 							type="button"
 							id="copy-link"

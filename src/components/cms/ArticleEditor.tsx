@@ -180,11 +180,13 @@ export default function ArticleEditor({
 	return (
 		<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
 			<div className="py-4">
-				<span className="text-sm text-[#6f6a61]" role="status" aria-live="polite">
-					{status === 'published' ? 'Terbit' : 'Draf'}
-					{dirty ? ' belum disimpan' : ''}
-				</span>
-				<div className="mt-3 flex flex-wrap items-center gap-2">
+				<div role="status" aria-live="polite">
+					<p className="text-sm font-medium text-[#1c1b18]">
+						{status === 'published' ? 'Terbit' : 'Draf'}
+					</p>
+					{dirty && <p className="text-sm text-[#6f6a61]">Belum disimpan</p>}
+				</div>
+				<div className="mt-3 flex flex-wrap items-center justify-end gap-2">
 					<button
 						type="button"
 						disabled={saving}
@@ -308,7 +310,7 @@ export default function ArticleEditor({
 								<p className="text-sm leading-relaxed text-[#1c1b18]">
 									Hapus “{initial.title}” selamanya? Tindakan ini tidak bisa dibatalkan.
 								</p>
-								<div className="mt-3 flex gap-2">
+								<div className="mt-3 flex justify-end gap-2">
 									<button
 										type="button"
 										disabled={deleting}
@@ -330,7 +332,7 @@ export default function ArticleEditor({
 							<button
 								type="button"
 								onClick={() => setConfirmDelete(true)}
-								className="min-h-11 text-sm font-medium text-[#c0392b] hover:underline"
+								className="ml-auto block min-h-11 text-sm font-medium text-[#c0392b] hover:underline"
 							>
 								Hapus artikel ini
 							</button>

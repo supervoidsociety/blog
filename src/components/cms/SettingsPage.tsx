@@ -190,7 +190,7 @@ export default function SettingsPage({
 
 			<section aria-label="Akun" className="mt-10">
 				<h2 className="text-xl font-bold text-[#1c1b18]">Akun</h2>
-				<div className="mt-4 flex items-center gap-4">
+				<div className="mt-4 flex items-start gap-4">
 					<img
 						src={profile?.avatarUrl ?? currentUser.avatarUrl}
 						alt=""
@@ -198,17 +198,33 @@ export default function SettingsPage({
 						height="56"
 						className="h-14 w-14 rounded-full object-cover ring-1 ring-[#e3e0d6]"
 					/>
-					<div className="min-w-0 leading-tight">
-						<p className="break-words font-bold text-[#1c1b18]">{profile?.name ?? currentUser.name}</p>
-						<p className="break-words font-mono text-[13px] text-[#6f6a61]">
+					<div className="min-w-0">
+						<p className="break-words font-bold leading-tight text-[#1c1b18]">
+							{profile?.name ?? currentUser.name}
+						</p>
+						<p className="break-words font-mono text-[13px] leading-tight text-[#6f6a61]">
 							@{profile?.login ?? currentUser.login}
+						</p>
+						<div className="mt-2.5 space-y-1 text-sm">
 							{profile && (
 								<>
-									{' '}{ROLE_LABEL[profile.role]} {STATUS_LABEL[profile.status]}
+									<p>
+										<span className="inline-block w-14 text-[#6f6a61]">Peran</span>
+										<span className="font-medium text-[#1c1b18]">{ROLE_LABEL[profile.role]}</span>
+									</p>
+									<p>
+										<span className="inline-block w-14 text-[#6f6a61]">Status</span>
+										<span className="font-medium text-[#1c1b18]">
+											{STATUS_LABEL[profile.status]}
+										</span>
+									</p>
 								</>
 							)}
-						</p>
-						<p className="text-sm text-[#6f6a61]">Masuk dengan GitHub</p>
+							<p>
+								<span className="inline-block w-14 text-[#6f6a61]">Masuk</span>
+								<span className="font-medium text-[#1c1b18]">GitHub</span>
+							</p>
+						</div>
 					</div>
 				</div>
 
@@ -244,7 +260,7 @@ export default function SettingsPage({
 							type="button"
 							disabled={saving || !name.trim()}
 							onClick={() => void saveProfile()}
-							className="min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
+							className="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 						>
 							{saving ? 'Menyimpan…' : 'Simpan profil'}
 						</button>
@@ -259,7 +275,7 @@ export default function SettingsPage({
 						type="button"
 						disabled={busySession !== null}
 						onClick={() => void revokeOthers()}
-						className="mt-4 min-h-11 rounded-full px-4 text-sm font-medium text-[#c0392b] ring-1 ring-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
+						className="mt-4 ml-auto block min-h-11 rounded-full px-4 text-sm font-medium text-[#c0392b] ring-1 ring-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
 					>
 						{busySession === 'others' ? 'Mengakhiri…' : 'Keluar dari semua sesi lain'}
 					</button>
@@ -280,18 +296,35 @@ export default function SettingsPage({
 												</span>
 											)}
 										</p>
-										<p className="mt-0.5 font-mono text-[12px] leading-relaxed text-[#6f6a61]">
-											Masuk {formatDateTime(session.createdAt)} Aktif terakhir{' '}
-											{formatDateTime(session.lastSeenAt)}
-											{session.ip && <> IP {session.ip}</>}
-										</p>
+										<div className="mt-1.5 space-y-1 text-[13px]">
+											<p>
+												<span className="inline-block w-28 text-[#6f6a61]">Masuk</span>
+												<span className="font-mono text-[12px] text-[#1c1b18]">
+													{formatDateTime(session.createdAt)}
+												</span>
+											</p>
+											<p>
+												<span className="inline-block w-28 text-[#6f6a61]">Aktif terakhir</span>
+												<span className="font-mono text-[12px] text-[#1c1b18]">
+													{formatDateTime(session.lastSeenAt)}
+												</span>
+											</p>
+											{session.ip && (
+												<p>
+													<span className="inline-block w-28 text-[#6f6a61]">IP</span>
+													<span className="font-mono text-[12px] text-[#1c1b18]">
+														{session.ip}
+													</span>
+												</p>
+											)}
+										</div>
 									</div>
 									{!session.current && (
 										<button
 											type="button"
 											disabled={busySession !== null}
 											onClick={() => void revokeSession(session)}
-											className="mt-2 min-h-11 rounded-full px-3 text-sm font-medium text-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
+											className="mt-2 ml-auto block min-h-11 rounded-full px-3 text-sm font-medium text-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
 										>
 											{busySession === session.id ? 'Mengakhiri…' : 'Akhiri sesi'}
 										</button>

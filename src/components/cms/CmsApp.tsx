@@ -50,7 +50,7 @@ function LoginScreen({
 			<a
 				href="/api/auth/login"
 				aria-disabled={!configured}
-				className={`mt-8 inline-flex min-h-11 items-center gap-3 rounded-full px-6 text-[15px] font-medium ${
+				className={`mt-8 inline-flex min-h-11 items-center self-end gap-3 rounded-full px-6 text-[15px] font-medium ${
 					configured
 						? 'bg-[#0c4a32] text-white hover:bg-[#093a27]'
 						: 'pointer-events-none text-[#b5b0a4] ring-1 ring-[#e3e0d6]'
@@ -154,7 +154,7 @@ function Dashboard({
 					<h1 className="text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">Cerita</h1>
 					<a
 						href="/admin/new"
-						className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
+						className="mt-5 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
 					>
 						Tulis cerita
 					</a>
@@ -196,7 +196,7 @@ function Dashboard({
 						))}
 					</div>
 				</div>
-				<div className="mt-4">
+				<div className="mt-4 flex justify-end">
 						<label className="sr-only" htmlFor="stories-search">
 							Cari cerita
 						</label>
@@ -224,7 +224,7 @@ function Dashboard({
 						{posts.length === 0 && (
 							<a
 								href="/admin/new"
-								className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
+								className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
 							>
 								Tulis cerita pertama
 							</a>
@@ -248,12 +248,11 @@ function Dashboard({
 											{post.excerpt}
 										</p>
 									)}
-									<p className="mt-2.5 flex flex-wrap gap-x-3 font-mono text-[12px] text-[#6f6a61]">
-										<span>{post.status === 'published' ? 'Terbit' : 'Draf'}</span>
-										<span>{formatDate(post.pubDate)}</span>
-										{user.role !== 'author' && <span>@{post.authorLogin}</span>}
-									</p>
-									<div className="mt-1 flex items-center gap-1 text-sm">
+									<div className="mt-2.5 space-y-0.5 font-mono text-[12px] text-[#6f6a61]">
+										<p>{formatDate(post.pubDate)}</p>
+										{user.role !== 'author' && <p>@{post.authorLogin}</p>}
+									</div>
+									<div className="mt-1 flex items-center justify-end gap-1 text-sm">
 										<a
 											href={`/admin/edit/${post.id}`}
 											className="flex min-h-11 items-center rounded-full px-2 font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
@@ -368,7 +367,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 						<p className="mt-3 text-[#6f6a61]">
 							Halaman pengguna hanya bisa dibuka admin. Peranmu saat ini {state.user.role}.
 						</p>
-						<a href="/admin" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]">
+						<a href="/admin" className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]">
 							Kembali ke Cerita
 						</a>
 				</main>
@@ -411,7 +410,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 						Artikel tidak bisa dibuka
 					</h1>
 					<p className="mt-3 text-[#6f6a61]">{loadError}</p>
-					<a href="/admin" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]">
+					<a href="/admin" className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]">
 						Kembali ke Cerita
 					</a>
 				</main>
