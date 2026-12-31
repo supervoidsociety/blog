@@ -65,7 +65,8 @@ byline, sidebar, profile menu, CMS story list, Users, and Settings.
 No `@username` identity displays at all; the login survives only inside
 sentences that name the account being acted on (notices, confirmations), thumbnail at the right. 680px reading column,
 pill buttons, near-zero shadows. Fully responsive (360px up), touch
-targets at least 44px.
+targets at least 44px. No visible scrollbars anywhere
+(scrollbar-width: none globally; scrolling stays enabled).
 
 One app shell everywhere (public + CMS), navigation in exactly one place:
 slim fixed top navbar (wordmark, Write, avatar profile menu with

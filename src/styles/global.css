@@ -42,6 +42,15 @@ html {
 	scroll-padding-top: 72px;
 }
 
+/* No visible scrollbars anywhere (Mark, 2026-12-31); scrolling itself
+   stays fully enabled, including code blocks and tables. */
+* {
+	scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+	display: none;
+}
+
 body {
 	margin: 0;
 	background: #ffffff;
