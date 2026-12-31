@@ -63,17 +63,28 @@ menu, never as a standalone button.
 Action buttons sit on their own line below the heading/text they belong
 to, left-aligned, at every width: never squeezed beside a heading,
 description, meta line, or list-row text. Exceptions are only the
-navbar, sidebar/bottom nav, profile menu, editor bubble toolbar, tab
+navbar, sidebar/bottom nav, profile menu, editor toolbar, tab
 bars, and a row of buttons together below a form/text.
-The editor has exactly one tool surface: the black toolbar (bubble on
-selection, sticky bar on mobile). No "+" insert menu; image, code block,
-divider, and quote all live in that toolbar, alongside Salin, Potong,
-Tempel, and Pilih semua. The native long-press/right-click menu is
+The editor has exactly one tool surface: the black multifunction
+toolbar. No "+" insert menu and no selection bubble: selecting text
+summons no floating toolbar from us, because Android already shows
+its own selection bar and a second floating bar only fights it. On
+desktop (lg+) the toolbar is a sticky top bar directly under the
+navbar, aligned to the 680px writing column and always visible while
+editing; the shell reserves its height in the SSR first paint so
+nothing shifts when TipTap loads. Below lg the same toolbar is the
+sticky bottom bar above the bottom navigation, visible while the
+editor is focused. Image, code block, divider, and quote all live in
+that toolbar, alongside Salin, Potong, Tempel, and Pilih semua; link
+and image panels anchor to the bar (below it on desktop, above it on
+mobile). The native long-press/right-click menu is
 suppressed on the editor title and body (`contextmenu` prevented,
 `-webkit-touch-callout: none`) so Android's copy/paste/select-all UI
 does not fight the toolbar; text selection itself stays enabled, and
 form fields (caption, language selector, link/image panels) keep
-native behavior.
+native behavior. Android Chrome's floating selection bar itself
+cannot be suppressed from the web; our UI simply adds no competing
+floating toolbar.
 Text never truncates with an ellipsis: no `truncate`, `line-clamp`, or
 `text-ellipsis` on visible text. Names, usernames, titles, and excerpts
 wrap to a new line (`break-words`, `min-w-0` on flex children); excerpts

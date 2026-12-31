@@ -8,6 +8,8 @@ interface TipTapFieldProps {
 	initialContent: unknown;
 	onReady: (handle: EditorHandle) => void;
 	onUpdate: (wordCount: number, dirty: boolean) => void;
+	toolbarSlot: HTMLElement | null;
+	toolbarActive: boolean;
 }
 
 function countWords(html: string): number {
@@ -52,6 +54,7 @@ export default function ArticleEditor({
 	const [wordCount, setWordCount] = useState(() => countWords(initial?.contentHtml ?? ''));
 	const [Field, setField] = useState<ComponentType<TipTapFieldProps> | null>(null);
 	const [editorReady, setEditorReady] = useState(false);
+	const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
 	const handleRef = useRef<EditorHandle | null>(null);
 	const saveRef = useRef<() => void>(() => {});
 
@@ -201,6 +204,22 @@ export default function ArticleEditor({
 				</div>
 			</div>
 
+			{/* Desktop toolbar: one multifunction black bar, sticky directly
+			    under the navbar and aligned to the writing column. No
+			    selection bubble anywhere. The shell reserves the bar's
+			    exact height with a placeholder pill so the SSR first paint
+			    does not shift when TipTap portals the real toolbar in.
+			    Below lg the slot is hidden and the bottom bar is the
+			    toolbar instead. */}
+			<div
+				ref={setToolbarSlot}
+				className="sticky top-14 z-30 mx-auto hidden w-full max-w-[680px] bg-white/95 py-2 backdrop-blur lg:block"
+			>
+				{!editorReady && (
+					<div aria-hidden="true" className="h-[52px] rounded-full bg-[#242424] shadow-lg" />
+				)}
+			</div>
+
 			{error && (
 				<p role="alert" className="mb-4 rounded-lg bg-[#fdf3f1] px-4 py-3 text-sm text-[#8c2b1f]">
 					{error}
@@ -258,6 +277,8 @@ export default function ArticleEditor({
 								initialContent={initialContent}
 								onReady={handleReady}
 								onUpdate={handleUpdate}
+								toolbarSlot={toolbarSlot}
+								toolbarActive={editorReady}
 							/>
 						</div>
 					) : null}
@@ -279,7 +300,7 @@ export default function ArticleEditor({
 
 				<p className="mt-10 border-t border-[#f2f2f2] pt-4 text-sm text-[#6b6b6b]">
 					{wordCount.toLocaleString('id-ID')} kata
-					<span className="hidden sm:inline">. Ctrl/⌘ + S untuk menyimpan, seleksi teks untuk memformat.</span>
+					<span className="hidden sm:inline">. Ctrl/⌘ + S untuk menyimpan, toolbar format selalu ada di atas.</span>
 				</p>
 				{initial && (
 					<div className="mt-10 border-t border-[#f2f2f2] pt-5">

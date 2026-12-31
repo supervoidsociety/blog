@@ -4,10 +4,13 @@
 // title + content markup until this mounts.
 //
 // Writing surface rules (Mark): feels like Medium - quiet page, ghost
-// placeholders, one dark pill toolbar with clear icons (bubble on
-// selection, sticky bar on mobile), a real code block with syntax
-// highlighting and a language selector. There is no "+" insert menu:
-// the black toolbar is the only tool surface, and it also carries copy,
+// placeholders, one dark pill toolbar with clear icons, a real code
+// block with syntax highlighting and a language selector. There is no
+// "+" insert menu and no selection bubble: selecting text summons no
+// floating toolbar from us (Android shows its own selection bar, and a
+// second floating bar just fights it). The one multifunction black
+// toolbar is a sticky top bar under the navbar on desktop and a sticky
+// bottom bar above the bottom nav on mobile, and it also carries copy,
 // cut, paste, and select-all because the native long-press menu is
 // suppressed inside the editor. Editor typography is the published
 // article typography (shared .article-body CSS).
@@ -23,7 +26,6 @@ import {
 	type Editor,
 	type NodeViewProps,
 } from '@tiptap/react';
-import { BubbleMenu } from '@tiptap/react/menus';
 import StarterKit from '@tiptap/starter-kit';
 import {
 	Bold,
@@ -49,6 +51,7 @@ import {
 	type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useReducer, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CODE_LANGUAGES, lowlight, normalizeLanguage } from '../../lib/codeHighlight';
 
 export interface EditorHandle {
@@ -427,13 +430,17 @@ function LinkPanel({
 	);
 }
 
-// Small status line inside the black toolbar (copy/paste feedback).
-function ToolbarNotice({ message }: { message: string }) {
+// Small status chip anchored to the black toolbar (copy/paste
+// feedback). It overlays instead of expanding the bar, so the writing
+// column never shifts when it appears.
+function ToolbarNotice({ message, placement }: { message: string; placement: 'top' | 'bottom' }) {
 	return (
 		<p
 			role="status"
 			aria-live="polite"
-			className="px-3 pb-1 pt-2 text-center text-[13px] leading-snug text-white"
+			className={`absolute right-0 z-30 max-w-[calc(100vw-32px)] rounded-full bg-[#242424] px-4 py-2 text-[13px] leading-snug text-white shadow-lg ${
+				placement === 'top' ? 'top-full mt-2' : 'bottom-full mb-2'
+			}`}
 		>
 			{message}
 		</p>
@@ -457,47 +464,76 @@ function useNotice(): [string | null, (message: string) => void] {
 	return [notice, show];
 }
 
-function SelectionToolbar({ editor }: { editor: Editor }) {
-	const [panel, setPanel] = useState<'link' | 'image' | null>(null);
-	const panelRef = useRef(panel);
-	panelRef.current = panel;
-	const [notice, showNotice] = useNotice();
+type ToolbarPanel = 'link' | 'image' | null;
 
+// The one multifunction toolbar. Same tools in both placements; only
+// the anchor differs. Selecting text never summons a floating bubble:
+// on desktop this bar sticks under the navbar, on mobile it sticks
+// above the bottom nav, and Android's own selection bar is left alone.
+function Toolbar({
+	editor,
+	placement,
+	panel,
+	setPanel,
+}: {
+	editor: Editor;
+	placement: 'top' | 'bottom';
+	panel: ToolbarPanel;
+	setPanel: (panel: ToolbarPanel) => void;
+}) {
+	const [notice, showNotice] = useNotice();
+	// Closing a panel returns focus to the editor; the ProseMirror
+	// selection survives the panel input taking DOM focus.
+	const closePanel = () => {
+		setPanel(null);
+		editor.chain().focus().run();
+	};
 	return (
-		<BubbleMenu
-			editor={editor}
-			shouldShow={({ editor: current, from, to }) =>
-				panelRef.current !== null || (current.isFocused && from !== to)
-			}
-			options={{ placement: 'top', offset: 10 }}
-			className="z-30"
-		>
-			<div
-				className={`max-w-[calc(100vw-16px)] bg-[#242424] px-2 py-1 shadow-lg ${
-					panel ? 'rounded-3xl' : 'overflow-x-auto rounded-full'
-				}`}
-			>
-				{panel === 'link' ? (
-					<LinkPanel editor={editor} onClose={() => setPanel(null)} />
-				) : panel === 'image' ? (
-					<div className="p-1">
-						<ImageForm editor={editor} onDone={() => setPanel(null)} />
-					</div>
-				) : (
-					<>
-						{notice && <ToolbarNotice message={notice} />}
-						<div className="flex items-center" role="toolbar" aria-label="Format teks">
-							<FormatButtons
-								editor={editor}
-								onLink={() => setPanel('link')}
-								onImage={() => setPanel('image')}
-								onNotice={showNotice}
-							/>
+		<div className="relative">
+			{panel && (
+				<div
+					className={`absolute left-0 z-30 max-w-[calc(100vw-32px)] ${
+						placement === 'top' ? 'top-full mt-2' : 'bottom-full mb-2'
+					}`}
+				>
+					{panel === 'link' ? (
+						<div className="overflow-x-auto rounded-full bg-[#242424] px-2 py-1 shadow-lg">
+							<LinkPanel editor={editor} onClose={closePanel} />
 						</div>
-					</>
-				)}
+					) : (
+						<ImageForm editor={editor} onDone={closePanel} />
+					)}
+				</div>
+			)}
+			{notice && !panel && <ToolbarNotice message={notice} placement={placement} />}
+			<div className="rounded-full bg-[#242424] px-2 py-1 shadow-lg">
+				<div
+					className="flex items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+					role="toolbar"
+					aria-label="Format teks"
+				>
+					<FormatButtons
+						editor={editor}
+						onLink={() => setPanel('link')}
+						onImage={() => setPanel('image')}
+						onNotice={showNotice}
+					/>
+				</div>
 			</div>
-		</BubbleMenu>
+		</div>
+	);
+}
+
+// Desktop: portaled into the sticky slot the editor shell renders
+// under the navbar (the slot reserves the bar's height in the SSR
+// first paint, so nothing shifts when TipTap loads). The slot is
+// hidden below lg, where the bottom bar takes over.
+function TopBar({ editor, slot }: { editor: Editor; slot: HTMLElement | null }) {
+	const [panel, setPanel] = useState<ToolbarPanel>(null);
+	if (!slot) return null;
+	return createPortal(
+		<Toolbar editor={editor} placement="top" panel={panel} setPanel={setPanel} />,
+		slot,
 	);
 }
 
@@ -587,36 +623,16 @@ function ImageForm({
 
 // ------------------------------------------------------------- mobile bar ---
 
+// Mobile: the single multifunction bar, fixed above the bottom nav
+// while the editor is focused (or a panel is open, since panel inputs
+// blur the editor). Panels anchor above the bar.
 function MobileBar({ editor, visible }: { editor: Editor; visible: boolean }) {
-	const [panel, setPanel] = useState<'link' | 'image' | null>(null);
-	const [notice, showNotice] = useNotice();
+	const [panel, setPanel] = useState<ToolbarPanel>(null);
 	if (!visible && !panel) return null;
 	return (
 		<div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 px-3 pb-2 lg:hidden">
-			<div className="mx-auto max-w-[680px] rounded-3xl bg-[#242424] px-2 py-1 shadow-lg">
-				{panel === 'link' ? (
-					<LinkPanel editor={editor} onClose={() => setPanel(null)} />
-				) : panel === 'image' ? (
-					<div className="p-1">
-						<ImageForm editor={editor} onDone={() => setPanel(null)} />
-					</div>
-				) : (
-					<>
-						{notice && <ToolbarNotice message={notice} />}
-						<div
-							className="flex items-center overflow-x-auto"
-							role="toolbar"
-							aria-label="Format teks"
-						>
-							<FormatButtons
-								editor={editor}
-								onLink={() => setPanel('link')}
-								onImage={() => setPanel('image')}
-								onNotice={showNotice}
-							/>
-						</div>
-					</>
-				)}
+			<div className="mx-auto max-w-[680px]">
+				<Toolbar editor={editor} placement="bottom" panel={panel} setPanel={setPanel} />
 			</div>
 		</div>
 	);
@@ -628,10 +644,17 @@ export default function TipTapField({
 	initialContent,
 	onReady,
 	onUpdate,
+	toolbarSlot,
+	toolbarActive,
 }: {
 	initialContent: unknown;
 	onReady: (handle: EditorHandle) => void;
 	onUpdate: (wordCount: number, dirty: boolean) => void;
+	// Sticky desktop toolbar slot rendered by the shell; the bar is
+	// portaled into it once the editor is ready (the shell shows a
+	// same-height placeholder until then).
+	toolbarSlot: HTMLElement | null;
+	toolbarActive: boolean;
 }) {
 	const callbacks = useRef({ onReady, onUpdate });
 	callbacks.current = { onReady, onUpdate };
@@ -709,7 +732,7 @@ export default function TipTapField({
 
 	return (
 		<>
-			{editor && <SelectionToolbar editor={editor} />}
+			{editor && toolbarActive && <TopBar editor={editor} slot={toolbarSlot} />}
 			<EditorContent editor={editor} />
 			{editor && <MobileBar editor={editor} visible={focused} />}
 		</>
