@@ -454,13 +454,21 @@ async function ensureEmailVerifiedColumn(db: D1Database): Promise<void> {
 	const columns = await db.prepare('PRAGMA table_info(users)').all<{ name: string }>();
 	const names = new Set((columns.results ?? []).map((column) => column.name));
 	if (names.has('email_verified_at')) return;
-	await db.batch([
-		db.prepare('ALTER TABLE users ADD COLUMN email_verified_at TEXT'),
-		db.prepare(
-			`UPDATE users SET email_verified_at = created_at
-			 WHERE email IS NOT NULL AND email != ''`,
-		),
-	]);
+	try {
+		await db.batch([
+			db.prepare('ALTER TABLE users ADD COLUMN email_verified_at TEXT'),
+			db.prepare(
+				`UPDATE users SET email_verified_at = created_at
+				 WHERE email IS NOT NULL AND email != ''`,
+			),
+		]);
+	} catch (error) {
+		// Another isolate added the column first (and backfilled it);
+		// that is success, not a 500.
+		const retry = await db.prepare('PRAGMA table_info(users)').all<{ name: string }>();
+		const retryNames = new Set((retry.results ?? []).map((column) => column.name));
+		if (!retryNames.has('email_verified_at')) throw error;
+	}
 }
 
 async function ensureSchema(db: D1Database): Promise<void> {
