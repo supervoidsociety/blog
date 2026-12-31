@@ -33,14 +33,14 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 		<div
 			id="reading-progress"
 			aria-hidden="true"
-			class="fixed left-0 top-0 z-50 h-[3px] w-full origin-left bg-[#1a8917]"
+			class="fixed left-0 top-0 z-50 h-[3px] w-full origin-left bg-[#0c4a32]"
 			style="transform: scaleX(0)"
 		>
 		</div>
 		<Header />
 		<main id="konten" class="mx-auto w-full max-w-[728px] px-5">
 			<article class="pt-8 sm:pt-12">
-				<h1 class="text-balance font-serif text-[34px] font-semibold leading-[1.14] tracking-[-0.015em] text-[#242424] sm:text-[42px]">
+				<h1 class="text-balance font-display text-[34px] font-semibold leading-[1.14] tracking-[-0.015em] text-[#1c1b18] sm:text-[42px]">
 					{post.title}
 				</h1>
 				<div class="mt-8">
@@ -57,8 +57,8 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 						)
 					}
 					<div class="min-w-0 flex-1 text-sm leading-snug">
-						<p class="break-words font-medium text-[#242424]">{authorName}</p>
-						<p class="flex flex-wrap gap-x-3 text-[#6b6b6b]">
+						<p class="break-words font-medium text-[#1c1b18]">{authorName}</p>
+						<p class="flex flex-wrap gap-x-3 font-mono text-[13px] text-[#6f6a61]">
 							<span>{formatDateShortId(post.pubDate)}</span>
 							{showUpdated && <span>Diperbarui {formatDateShortId(post.updatedAt)}</span>}
 						</p>
@@ -71,7 +71,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 							data-url={pageUrl}
 							aria-label="Salin tautan artikel"
 							title="Salin tautan"
-							class="flex h-11 w-11 items-center justify-center rounded-full text-[#6b6b6b] hover:bg-[#f2f2f2] hover:text-[#242424]"
+							class="flex h-11 w-11 items-center justify-center rounded-full text-[#6f6a61] hover:bg-[#f1efe9] hover:text-[#1c1b18]"
 						>
 							<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
 								<path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path>
@@ -84,7 +84,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 							rel="noreferrer"
 							aria-label="Bagikan ke X"
 							title="Bagikan ke X"
-							class="flex h-11 w-11 items-center justify-center rounded-full text-[#6b6b6b] hover:bg-[#f2f2f2] hover:text-[#242424]"
+							class="flex h-11 w-11 items-center justify-center rounded-full text-[#6f6a61] hover:bg-[#f1efe9] hover:text-[#1c1b18]"
 						>
 							<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 								<path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.2l7.3-8.3L1 2h6.5l4.4 5.9L18.9 2Zm-1.1 18h1.7L7.1 3.9H5.3L17.8 20Z"></path>
@@ -96,7 +96,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 							rel="noreferrer"
 							aria-label="Bagikan ke WhatsApp"
 							title="Bagikan ke WhatsApp"
-							class="flex h-11 w-11 items-center justify-center rounded-full text-[#6b6b6b] hover:bg-[#f2f2f2] hover:text-[#242424]"
+							class="flex h-11 w-11 items-center justify-center rounded-full text-[#6f6a61] hover:bg-[#f1efe9] hover:text-[#1c1b18]"
 						>
 							<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
 								<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5Z"></path>
@@ -110,7 +110,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 					<slot />
 				</div>
 
-				<section aria-label="Tentang penulis" class="mt-14 border-t border-[#f2f2f2] pt-8">
+				<section aria-label="Tentang penulis" class="mt-14 border-t border-[#f1efe9] pt-8">
 					<div class="flex items-start gap-4">
 						{
 							authorAvatar && (
@@ -125,16 +125,16 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 							)
 						}
 						<div class="min-w-0">
-							<p class="text-sm text-[#6b6b6b]">Ditulis oleh</p>
-							<h2 class="mt-0.5 text-xl font-bold tracking-tight text-[#242424]">{authorName}</h2>
-							{author?.bio && <p class="mt-2 leading-relaxed text-[#242424]">{author.bio}</p>}
+							<p class="text-sm text-[#6f6a61]">Ditulis oleh</p>
+							<h2 class="mt-0.5 font-display text-[22px] font-semibold tracking-[-0.01em] text-[#1c1b18]">{authorName}</h2>
+							{author?.bio && <p class="mt-2 leading-relaxed text-[#1c1b18]">{author.bio}</p>}
 							{
 								post.authorLogin && (
 									<a
 										href={`https://github.com/${post.authorLogin}`}
 										target="_blank"
 										rel="noreferrer"
-										class="mt-2 inline-block text-sm font-medium text-[#1a8917] hover:text-[#156d12] hover:underline"
+										class="mt-2 inline-block font-mono text-[13px] font-medium text-[#0c4a32] hover:text-[#093a27] hover:underline"
 									>
 										@{post.authorLogin} di GitHub
 									</a>
@@ -148,7 +148,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 			{
 				related.length > 0 && (
 					<section aria-label="Artikel terkait" class="mt-16">
-						<h2 class="text-2xl font-bold tracking-tight text-[#242424]">Baca juga</h2>
+						<h2 class="text-2xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">Baca juga</h2>
 						<div class="mt-2">
 							{related.map(({ post: rel, author: relAuthor }) => (
 								<StoryRow post={rel} author={relAuthor} />

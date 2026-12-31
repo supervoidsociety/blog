@@ -41,8 +41,8 @@ const name = author?.name ?? 'Hengker';
 						)
 					}
 					<div class="min-w-0">
-						<h1 class="text-4xl font-bold tracking-tight text-[#242424] sm:text-[42px]">{name}</h1>
-						{author && <p class="mt-1 text-[#6b6b6b]">@{author.login}</p>}
+						<h1 class="text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">{name}</h1>
+						{author && <p class="mt-1 font-mono text-[13px] text-[#6f6a61]">@{author.login}</p>}
 					</div>
 				</div>
 
@@ -64,14 +64,14 @@ const name = author?.name ?? 'Hengker';
 							href={`https://github.com/${author.login}`}
 							target="_blank"
 							rel="noreferrer"
-							class="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-4 text-sm font-medium text-white hover:bg-[#156d12]"
+							class="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27]"
 						>
 							Lihat di GitHub
 						</a>
 					)
 				}
 
-				<h2 class="mt-14 text-2xl font-bold tracking-tight text-[#242424]">Artikel terbaru</h2>
+				<h2 class="mt-14 text-2xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">Artikel terbaru</h2>
 				<div class="mt-2">
 					{
 						posts.length > 0 ? (
@@ -81,7 +81,7 @@ const name = author?.name ?? 'Hengker';
 									<StoryRow post={post} author={users.get(post.authorLogin.toLowerCase()) ?? null} />
 								))
 						) : (
-							<p class="py-10 text-[#6b6b6b]">Belum ada artikel yang terbit.</p>
+							<p class="py-10 text-[#6f6a61]">Belum ada artikel yang terbit.</p>
 						)
 					}
 				</div>

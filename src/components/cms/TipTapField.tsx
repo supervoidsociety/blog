@@ -233,7 +233,7 @@ function ToolbarButton({ icon: Icon, label, active, disabled, onClick }: Toolbar
 			onClick={onClick}
 			className={`flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-35 ${
 				active
-					? 'bg-white/20 text-[#8ce99a]'
+					? 'bg-white/20 text-[#8fd0ae]'
 					: 'text-white hover:bg-white/10 hover:text-white'
 			}`}
 		>
@@ -394,13 +394,13 @@ function LinkPanel({
 				}}
 				placeholder="Tempel atau ketik tautan"
 				aria-label="URL tautan"
-				className="field-inner min-h-11 w-52 min-w-0 rounded-full bg-transparent px-3 text-sm text-white outline-none placeholder:text-[#b3b3b1] sm:w-64"
+				className="field-inner min-h-11 w-52 min-w-0 rounded-full bg-transparent px-3 text-sm text-white outline-none placeholder:text-[#b5b0a4] sm:w-64"
 			/>
 			<button
 				type="button"
 				onMouseDown={(event) => event.preventDefault()}
 				onClick={apply}
-				className="min-h-11 shrink-0 rounded-full bg-[#1a8917] px-4 text-sm font-medium text-white hover:bg-[#156d12]"
+				className="min-h-11 shrink-0 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27]"
 			>
 				Terapkan
 			</button>
@@ -438,7 +438,7 @@ function ToolbarNotice({ message, placement }: { message: string; placement: 'to
 		<p
 			role="status"
 			aria-live="polite"
-			className={`absolute right-0 z-30 max-w-[calc(100vw-32px)] rounded-full bg-[#242424] px-4 py-2 text-[13px] leading-snug text-white shadow-lg ${
+			className={`absolute right-0 z-30 max-w-[calc(100vw-32px)] rounded-full bg-[#0a2e20] px-4 py-2 text-[13px] leading-snug text-white shadow-lg ${
 				placement === 'top' ? 'top-full mt-2' : 'bottom-full mb-2'
 			}`}
 		>
@@ -497,7 +497,7 @@ function Toolbar({
 					}`}
 				>
 					{panel === 'link' ? (
-						<div className="overflow-x-auto rounded-full bg-[#242424] px-2 py-1 shadow-lg">
+						<div className="overflow-x-auto rounded-full bg-[#0a2e20] px-2 py-1 shadow-lg">
 							<LinkPanel editor={editor} onClose={closePanel} />
 						</div>
 					) : (
@@ -506,7 +506,7 @@ function Toolbar({
 				</div>
 			)}
 			{notice && !panel && <ToolbarNotice message={notice} placement={placement} />}
-			<div className="rounded-full bg-[#242424] px-2 py-1 shadow-lg">
+			<div className="rounded-full bg-[#0a2e20] px-2 py-1 shadow-lg">
 				<div
 					className="flex items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 					role="toolbar"
@@ -563,10 +563,10 @@ function ImageForm({
 		onDone();
 	};
 	const fieldClass =
-		'min-h-11 w-full rounded-lg bg-white px-3 text-sm text-[#242424] ring-1 ring-[#e6e6e6] outline-none placeholder:text-[#b3b3b1]';
+		'min-h-11 w-full rounded-lg bg-white px-3 text-sm text-[#1c1b18] ring-1 ring-[#e3e0d6] outline-none placeholder:text-[#b5b0a4]';
 	return (
-		<div className="w-[min(320px,calc(100vw-48px))] rounded-2xl bg-white p-3 shadow-lg ring-1 ring-[#e6e6e6]">
-			<p className="px-1 text-sm font-medium text-[#242424]">Sisipkan gambar</p>
+		<div className="w-[min(320px,calc(100vw-48px))] rounded-2xl bg-white p-3 shadow-lg ring-1 ring-[#e3e0d6]">
+			<p className="px-1 text-sm font-medium text-[#1c1b18]">Sisipkan gambar</p>
 			<div className="mt-3 space-y-2">
 				<input
 					autoFocus
@@ -604,7 +604,7 @@ function ImageForm({
 					type="button"
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={insert}
-					className="min-h-11 rounded-full bg-[#1a8917] px-4 text-sm font-medium text-white hover:bg-[#156d12]"
+					className="min-h-11 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27]"
 				>
 					Sisipkan
 				</button>
@@ -612,7 +612,7 @@ function ImageForm({
 					type="button"
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={onDone}
-					className="min-h-11 rounded-full px-4 text-sm font-medium text-[#242424] ring-1 ring-[#e6e6e6] hover:bg-[#f2f2f2]"
+					className="min-h-11 rounded-full px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]"
 				>
 					Batal
 				</button>

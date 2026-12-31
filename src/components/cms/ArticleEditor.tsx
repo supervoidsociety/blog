@@ -180,7 +180,7 @@ export default function ArticleEditor({
 	return (
 		<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
 			<div className="py-4">
-				<span className="text-sm text-[#6b6b6b]" role="status" aria-live="polite">
+				<span className="text-sm text-[#6f6a61]" role="status" aria-live="polite">
 					{status === 'published' ? 'Terbit' : 'Draf'}
 					{dirty ? ' belum disimpan' : ''}
 				</span>
@@ -189,7 +189,7 @@ export default function ArticleEditor({
 						type="button"
 						disabled={saving}
 						onClick={() => void save('draft')}
-						className="min-h-11 rounded-full px-4 text-sm font-medium text-[#242424] ring-1 ring-[#242424] hover:bg-[#f2f2f2] disabled:opacity-50"
+						className="min-h-11 rounded-full px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#1c1b18] hover:bg-[#f1efe9] disabled:opacity-50"
 					>
 						{saving ? 'Menyimpan…' : status === 'published' ? 'Jadikan draf' : 'Simpan draf'}
 					</button>
@@ -197,7 +197,7 @@ export default function ArticleEditor({
 						type="button"
 						disabled={saving}
 						onClick={() => void save('published')}
-						className="min-h-11 rounded-full bg-[#1a8917] px-4 text-sm font-medium text-white hover:bg-[#156d12] disabled:opacity-50"
+						className="min-h-11 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 					>
 						{saving ? 'Menyimpan…' : status === 'published' ? 'Simpan' : 'Terbitkan'}
 					</button>
@@ -216,7 +216,7 @@ export default function ArticleEditor({
 				className="sticky top-14 z-30 mx-auto hidden w-full max-w-[680px] bg-white/95 py-2 backdrop-blur lg:block"
 			>
 				{!editorReady && (
-					<div aria-hidden="true" className="h-[52px] rounded-full bg-[#242424] shadow-lg" />
+					<div aria-hidden="true" className="h-[52px] rounded-full bg-[#0a2e20] shadow-lg" />
 				)}
 			</div>
 
@@ -226,7 +226,7 @@ export default function ArticleEditor({
 				</p>
 			)}
 			{message && (
-				<p role="status" aria-live="polite" className="mb-4 rounded-lg bg-[#eef7ee] px-4 py-3 text-sm text-[#156d12]">
+				<p role="status" aria-live="polite" className="mb-4 rounded-lg bg-[#e8f0ea] px-4 py-3 text-sm text-[#093a27]">
 					{message}
 					{status === 'published' && slug && (
 						<>
@@ -265,7 +265,7 @@ export default function ArticleEditor({
 					rows={2}
 					placeholder="Judul"
 					aria-label="Judul artikel"
-					className="field-inner auto-grow w-full resize-none bg-transparent font-serif text-[34px] font-semibold leading-[1.14] tracking-[-0.015em] text-[#242424] outline-none placeholder:text-[#b3b3b1] sm:text-[42px]"
+					className="field-inner auto-grow w-full resize-none bg-transparent font-display text-[34px] font-semibold leading-[1.14] tracking-[-0.015em] text-[#1c1b18] outline-none placeholder:text-[#b5b0a4] sm:text-[42px]"
 				/>
 				<div className="relative mt-8">
 					{Field ? (
@@ -292,21 +292,21 @@ export default function ArticleEditor({
 								__html:
 									initial?.contentHtml && initial.contentHtml.trim() !== '<p></p>'
 										? initial.contentHtml
-										: '<p><span style="color:#b3b3b1">Tulis ceritamu</span></p>',
+										: '<p><span style="color:#b5b0a4">Tulis ceritamu</span></p>',
 							}}
 						/>
 					)}
 				</div>
 
-				<p className="mt-10 border-t border-[#f2f2f2] pt-4 text-sm text-[#6b6b6b]">
+				<p className="mt-10 border-t border-[#f1efe9] pt-4 text-sm text-[#6f6a61]">
 					{wordCount.toLocaleString('id-ID')} kata
 					<span className="hidden sm:inline">. Ctrl/⌘ + S untuk menyimpan, toolbar format selalu ada di atas.</span>
 				</p>
 				{initial && (
-					<div className="mt-10 border-t border-[#f2f2f2] pt-5">
+					<div className="mt-10 border-t border-[#f1efe9] pt-5">
 						{confirmDelete ? (
 							<div>
-								<p className="text-sm leading-relaxed text-[#242424]">
+								<p className="text-sm leading-relaxed text-[#1c1b18]">
 									Hapus “{initial.title}” selamanya? Tindakan ini tidak bisa dibatalkan.
 								</p>
 								<div className="mt-3 flex gap-2">
@@ -321,7 +321,7 @@ export default function ArticleEditor({
 									<button
 										type="button"
 										onClick={() => setConfirmDelete(false)}
-										className="min-h-11 rounded-full px-5 text-sm font-medium text-[#242424] ring-1 ring-[#e6e6e6] hover:bg-[#f2f2f2]"
+										className="min-h-11 rounded-full px-5 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]"
 									>
 										Batal
 									</button>

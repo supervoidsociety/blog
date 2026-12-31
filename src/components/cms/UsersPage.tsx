@@ -29,7 +29,7 @@ const STATUS_LABEL: Record<Status, string> = {
 };
 
 const inputClass =
-	'mt-1.5 min-h-11 w-full rounded-lg border border-[#e6e6e6] bg-white px-3 py-2.5 text-sm text-[#242424] outline-none';
+	'mt-1.5 min-h-11 w-full rounded-lg border border-[#e3e0d6] bg-white px-3 py-2.5 text-sm text-[#1c1b18] outline-none';
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
 	const response = await fetch(url, {
@@ -46,7 +46,7 @@ function Notice({ children }: { children: string }) {
 		<p
 			role="status"
 			aria-live="polite"
-			className="mt-6 rounded-lg bg-[#eef7ee] px-4 py-3 text-sm text-[#156d12]"
+			className="mt-6 rounded-lg bg-[#e8f0ea] px-4 py-3 text-sm text-[#093a27]"
 		>
 			{children}
 		</p>
@@ -65,7 +65,7 @@ function BackToUsers() {
 	return (
 		<a
 			href="/admin/users"
-			className="inline-flex min-h-11 items-center text-sm font-medium text-[#6b6b6b] hover:text-[#242424]"
+			className="inline-flex min-h-11 items-center text-sm font-medium text-[#6f6a61] hover:text-[#1c1b18]"
 		>
 			Kembali ke Pengguna
 		</a>
@@ -74,7 +74,7 @@ function BackToUsers() {
 
 function RoleChip({ role }: { role: Role }) {
 	return (
-		<span className="rounded-full bg-[#f2f2f2] px-3 py-1 text-[13px] font-medium text-[#242424]">
+		<span className="rounded-full bg-[#f1efe9] px-3 py-1 text-[13px] font-medium text-[#1c1b18]">
 			{ROLE_LABEL[role]}
 		</span>
 	);
@@ -84,7 +84,7 @@ function StatusChip({ status }: { status: Status }) {
 	return (
 		<span
 			className={`rounded-full px-3 py-1 text-[13px] font-medium ${
-				status === 'active' ? 'bg-[#eef7ee] text-[#156d12]' : 'bg-[#f2f2f2] text-[#6b6b6b]'
+				status === 'active' ? 'bg-[#e8f0ea] text-[#093a27]' : 'bg-[#f1efe9] text-[#6f6a61]'
 			}`}
 		>
 			{STATUS_LABEL[status]}
@@ -125,15 +125,15 @@ export function UsersListPage({
 	return (
 		<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
 			<div className="pt-8 sm:pt-12">
-				<h1 className="text-4xl font-bold tracking-tight text-[#242424] sm:text-[42px]">
+				<h1 className="text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">
 					Pengguna
 				</h1>
-				<p className="mt-3 max-w-xl leading-relaxed text-[#6b6b6b]">
+				<p className="mt-3 max-w-xl leading-relaxed text-[#6f6a61]">
 					Siapa saja yang bisa masuk ruang redaksi dan apa yang boleh mereka lakukan.
 				</p>
 				<a
 					href="/admin/users/new"
-					className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]"
+					className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
 				>
 					Tambah pengguna
 				</a>
@@ -146,7 +146,7 @@ export function UsersListPage({
 			{users !== null && (
 				<ul ref={listRef} className="mt-4">
 					{users.map((user) => (
-						<li key={user.login} className="border-b border-[#f2f2f2] py-5">
+						<li key={user.login} className="border-b border-[#f1efe9] py-5">
 							<div className="flex flex-wrap items-center gap-x-4 gap-y-3">
 								<img
 									src={user.avatarUrl}
@@ -157,20 +157,20 @@ export function UsersListPage({
 									className={`h-11 w-11 rounded-full object-cover ${user.status === 'disabled' ? 'opacity-40 grayscale' : ''}`}
 								/>
 								<div className="min-w-0 flex-[1_1_170px]">
-									<p className="break-words font-bold text-[#242424]">
+									<p className="break-words font-bold text-[#1c1b18]">
 										{user.name}
 										{user.login.toLowerCase() === currentUser.login.toLowerCase() && (
-											<span className="ml-2 text-sm font-normal text-[#6b6b6b]">(kamu)</span>
+											<span className="ml-2 text-sm font-normal text-[#6f6a61]">(kamu)</span>
 										)}
 									</p>
-									<p className="break-words text-sm text-[#6b6b6b]">@{user.login}</p>
+									<p className="break-words font-mono text-[13px] text-[#6f6a61]">@{user.login}</p>
 								</div>
 								<RoleChip role={user.role} />
 								<StatusChip status={user.status} />
 							</div>
 							<a
 								href={`/admin/users/${encodeURIComponent(user.login)}`}
-								className="mt-2 inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-[#242424] hover:bg-[#f2f2f2]"
+								className="mt-2 inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
 							>
 								Edit
 							</a>
@@ -209,10 +209,10 @@ export function UserNewPage() {
 			<div className="pt-6 sm:pt-10">
 				<BackToUsers />
 			</div>
-			<h1 className="mt-2 text-4xl font-bold tracking-tight text-[#242424] sm:text-[42px]">
+			<h1 className="mt-2 text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">
 				Tambah pengguna
 			</h1>
-			<p className="mt-3 max-w-xl leading-relaxed text-[#6b6b6b]">
+			<p className="mt-3 max-w-xl leading-relaxed text-[#6f6a61]">
 				Masukkan username GitHub orangnya. Nama dan avatar diambil dari GitHub, lalu dia bisa
 				login ke ruang redaksi.
 			</p>
@@ -221,11 +221,11 @@ export function UserNewPage() {
 
 			<div className="mt-8 grid max-w-xl gap-5">
 				<div>
-					<label className="block text-sm font-medium text-[#242424]" htmlFor="new-user-login">
+					<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="new-user-login">
 						Username GitHub
 					</label>
-					<div className="mt-1.5 flex min-h-11 items-center rounded-lg border border-[#e6e6e6] bg-white px-3 focus-within:border-[#242424]">
-						<span className="text-sm text-[#6b6b6b]">@</span>
+					<div className="mt-1.5 flex min-h-11 items-center rounded-lg border border-[#e3e0d6] bg-white px-3 focus-within:border-[#1c1b18]">
+						<span className="text-sm text-[#6f6a61]">@</span>
 						<input
 							id="new-user-login"
 							value={login}
@@ -236,12 +236,12 @@ export function UserNewPage() {
 								if (event.key === 'Enter') void addUser();
 							}}
 							placeholder="username-github"
-							className="field-inner min-w-0 flex-1 bg-transparent px-1 py-2.5 text-sm outline-none placeholder:text-[#b3b3b1]"
+							className="field-inner min-w-0 flex-1 bg-transparent px-1 py-2.5 text-sm outline-none placeholder:text-[#b5b0a4]"
 						/>
 					</div>
 				</div>
 				<div>
-					<label className="block text-sm font-medium text-[#242424]" htmlFor="new-user-role">
+					<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="new-user-role">
 						Peran
 					</label>
 					<select
@@ -254,14 +254,14 @@ export function UserNewPage() {
 						<option value="editor">Editor</option>
 						<option value="admin">Admin</option>
 					</select>
-					<p className="mt-1.5 text-[13px] text-[#6b6b6b]">{ROLE_HINT[role]}</p>
+					<p className="mt-1.5 text-[13px] text-[#6f6a61]">{ROLE_HINT[role]}</p>
 				</div>
 				<div>
 					<button
 						type="button"
 						disabled={adding || !login.trim()}
 						onClick={() => void addUser()}
-						className="min-h-11 rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12] disabled:opacity-50"
+						className="min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 					>
 						{adding ? 'Memeriksa GitHub…' : 'Tambah pengguna'}
 					</button>
@@ -366,7 +366,7 @@ export function UserEditPage({
 				<div className="pt-6 sm:pt-10">
 					<BackToUsers />
 				</div>
-				<h1 className="mt-2 text-3xl font-bold tracking-tight text-[#242424]">
+				<h1 className="mt-2 text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">
 					Pengguna tidak bisa dibuka
 				</h1>
 				{error && <ErrorBox>{error}</ErrorBox>}
@@ -388,11 +388,11 @@ export function UserEditPage({
 					className={`h-14 w-14 rounded-full object-cover ${user.status === 'disabled' ? 'opacity-40 grayscale' : ''}`}
 				/>
 				<div className="min-w-0 flex-[1_1_200px]">
-					<h1 className="break-words text-3xl font-bold tracking-tight text-[#242424] sm:text-4xl">
+					<h1 className="break-words text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-4xl">
 						{user.name}
-						{isSelf && <span className="ml-2 text-base font-normal text-[#6b6b6b]">(kamu)</span>}
+						{isSelf && <span className="ml-2 text-base font-normal text-[#6f6a61]">(kamu)</span>}
 					</h1>
-					<p className="break-words text-sm text-[#6b6b6b]">@{user.login}</p>
+					<p className="break-words font-mono text-[13px] text-[#6f6a61]">@{user.login}</p>
 				</div>
 				<RoleChip role={user.role} />
 				<StatusChip status={user.status} />
@@ -403,7 +403,7 @@ export function UserEditPage({
 
 			<div className="mt-8 grid max-w-xl gap-5">
 				<div>
-					<label className="block text-sm font-medium text-[#242424]" htmlFor="edit-user-name">
+					<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="edit-user-name">
 						Nama tampil
 					</label>
 					<input
@@ -414,7 +414,7 @@ export function UserEditPage({
 					/>
 				</div>
 				<div>
-					<label className="block text-sm font-medium text-[#242424]" htmlFor="edit-user-role">
+					<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="edit-user-role">
 						Peran
 					</label>
 					<select
@@ -428,12 +428,12 @@ export function UserEditPage({
 						<option value="editor">Editor</option>
 						<option value="author">Author</option>
 					</select>
-					<p className="mt-1.5 text-[13px] text-[#6b6b6b]">
+					<p className="mt-1.5 text-[13px] text-[#6f6a61]">
 						{isSelf ? 'Peranmu sendiri tidak bisa diubah.' : ROLE_HINT[role]}
 					</p>
 				</div>
 				<div>
-					<label className="block text-sm font-medium text-[#242424]" htmlFor="edit-user-bio">
+					<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="edit-user-bio">
 						Bio
 					</label>
 					<textarea
@@ -450,7 +450,7 @@ export function UserEditPage({
 						type="button"
 						disabled={busy || !name.trim()}
 						onClick={() => void save()}
-						className="min-h-11 rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12] disabled:opacity-50"
+						className="min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 					>
 						{busy ? 'Menyimpan…' : 'Simpan'}
 					</button>
@@ -458,9 +458,9 @@ export function UserEditPage({
 			</div>
 
 			{!isSelf && (
-				<section aria-label="Akses" className="mt-12 max-w-xl border-t border-[#f2f2f2] pt-8">
-					<h2 className="text-xl font-bold text-[#242424]">Akses</h2>
-					<p className="mt-2 leading-relaxed text-[#6b6b6b]">
+				<section aria-label="Akses" className="mt-12 max-w-xl border-t border-[#f1efe9] pt-8">
+					<h2 className="text-xl font-bold text-[#1c1b18]">Akses</h2>
+					<p className="mt-2 leading-relaxed text-[#6f6a61]">
 						{user.status === 'disabled'
 							? 'Pengguna ini sedang nonaktif dan tidak bisa masuk ruang redaksi.'
 							: 'Nonaktifkan untuk mencabut akses masuk tanpa menghapus akunnya. Sesinya langsung berakhir.'}
@@ -469,17 +469,17 @@ export function UserEditPage({
 						type="button"
 						disabled={busy}
 						onClick={() => void toggleStatus()}
-						className="mt-4 min-h-11 rounded-full px-5 text-sm font-medium text-[#242424] ring-1 ring-[#242424] hover:bg-[#f2f2f2] disabled:opacity-50"
+						className="mt-4 min-h-11 rounded-full px-5 text-sm font-medium text-[#1c1b18] ring-1 ring-[#1c1b18] hover:bg-[#f1efe9] disabled:opacity-50"
 					>
 						{user.status === 'disabled' ? 'Aktifkan lagi' : 'Nonaktifkan'}
 					</button>
 
-					<p className="mt-8 leading-relaxed text-[#6b6b6b]">
+					<p className="mt-8 leading-relaxed text-[#6f6a61]">
 						Hapus akses selamanya. Artikelnya tetap terbit dan byline-nya tidak berubah.
 					</p>
 					{confirmDelete ? (
 						<div className="mt-4 rounded-lg bg-[#fdf3f1] px-4 py-3">
-							<p className="text-sm leading-relaxed text-[#242424]">
+							<p className="text-sm leading-relaxed text-[#1c1b18]">
 								Hapus akses @{user.login} ke ruang redaksi?
 							</p>
 							<div className="mt-3 flex gap-2">
@@ -494,7 +494,7 @@ export function UserEditPage({
 								<button
 									type="button"
 									onClick={() => setConfirmDelete(false)}
-									className="min-h-11 rounded-full bg-white px-4 text-sm font-medium text-[#242424] ring-1 ring-[#e6e6e6]"
+									className="min-h-11 rounded-full bg-white px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6]"
 								>
 									Batal
 								</button>

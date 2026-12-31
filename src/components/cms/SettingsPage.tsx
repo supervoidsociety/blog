@@ -70,7 +70,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 const inputClass =
-	'mt-1.5 min-h-11 w-full rounded-lg border border-[#e6e6e6] bg-white px-3 py-2.5 text-sm text-[#242424] outline-none';
+	'mt-1.5 min-h-11 w-full rounded-lg border border-[#e3e0d6] bg-white px-3 py-2.5 text-sm text-[#1c1b18] outline-none';
 
 export default function SettingsPage({
 	currentUser,
@@ -173,12 +173,12 @@ export default function SettingsPage({
 
 	return (
 		<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
-			<h1 className="pt-8 text-4xl font-bold tracking-tight text-[#242424] sm:pt-12 sm:text-[42px]">
+			<h1 className="pt-8 text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:pt-12 sm:text-[42px]">
 				Pengaturan
 			</h1>
 
 			{notice && (
-				<p role="status" aria-live="polite" className="mt-6 rounded-lg bg-[#eef7ee] px-4 py-3 text-sm text-[#156d12]">
+				<p role="status" aria-live="polite" className="mt-6 rounded-lg bg-[#e8f0ea] px-4 py-3 text-sm text-[#093a27]">
 					{notice}
 				</p>
 			)}
@@ -189,18 +189,18 @@ export default function SettingsPage({
 			)}
 
 			<section aria-label="Akun" className="mt-10">
-				<h2 className="text-xl font-bold text-[#242424]">Akun</h2>
+				<h2 className="text-xl font-bold text-[#1c1b18]">Akun</h2>
 				<div className="mt-4 flex items-center gap-4">
 					<img
 						src={profile?.avatarUrl ?? currentUser.avatarUrl}
 						alt=""
 						width="56"
 						height="56"
-						className="h-14 w-14 rounded-full object-cover ring-1 ring-[#e6e6e6]"
+						className="h-14 w-14 rounded-full object-cover ring-1 ring-[#e3e0d6]"
 					/>
 					<div className="min-w-0 leading-tight">
-						<p className="break-words font-bold text-[#242424]">{profile?.name ?? currentUser.name}</p>
-						<p className="break-words text-sm text-[#6b6b6b]">
+						<p className="break-words font-bold text-[#1c1b18]">{profile?.name ?? currentUser.name}</p>
+						<p className="break-words font-mono text-[13px] text-[#6f6a61]">
 							@{profile?.login ?? currentUser.login}
 							{profile && (
 								<>
@@ -208,13 +208,13 @@ export default function SettingsPage({
 								</>
 							)}
 						</p>
-						<p className="text-sm text-[#6b6b6b]">Masuk dengan GitHub</p>
+						<p className="text-sm text-[#6f6a61]">Masuk dengan GitHub</p>
 					</div>
 				</div>
 
 				<div className="mt-6 grid gap-4">
 					<div>
-						<label className="block text-sm font-medium text-[#242424]" htmlFor="settings-name">
+						<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="settings-name">
 							Nama tampil
 						</label>
 						<input
@@ -226,7 +226,7 @@ export default function SettingsPage({
 						/>
 					</div>
 					<div>
-						<label className="block text-sm font-medium text-[#242424]" htmlFor="settings-bio">
+						<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="settings-bio">
 							Bio
 						</label>
 						<textarea
@@ -244,7 +244,7 @@ export default function SettingsPage({
 							type="button"
 							disabled={saving || !name.trim()}
 							onClick={() => void saveProfile()}
-							className="min-h-11 rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12] disabled:opacity-50"
+							className="min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 						>
 							{saving ? 'Menyimpan…' : 'Simpan profil'}
 						</button>
@@ -252,9 +252,9 @@ export default function SettingsPage({
 				</div>
 			</section>
 
-			<section aria-label="Sesi aktif" className="mt-12 border-t border-[#f2f2f2] pt-8">
-				<h2 className="text-xl font-bold text-[#242424]">Sesi aktif</h2>
-				<p className="mt-3 max-w-xl leading-relaxed text-[#6b6b6b]">
+			<section aria-label="Sesi aktif" className="mt-12 border-t border-[#f1efe9] pt-8">
+				<h2 className="text-xl font-bold text-[#1c1b18]">Sesi aktif</h2>
+				<p className="mt-3 max-w-xl leading-relaxed text-[#6f6a61]">
 					Browser yang sedang masuk sebagai kamu. Akhiri sesi yang tidak kamu kenali.
 				</p>
 				{otherSessions.length > 0 && (
@@ -272,18 +272,18 @@ export default function SettingsPage({
 				{sessions !== null && (
 					<ul className="mt-4" ref={sessionsRef}>
 						{sessions.map((session) => (
-							<li key={session.id} className="border-b border-[#f2f2f2] py-4">
+							<li key={session.id} className="border-b border-[#f1efe9] py-4">
 								<div>
 									<div className="min-w-0">
-										<p className="font-bold text-[#242424]">
+										<p className="font-bold text-[#1c1b18]">
 											{deviceLabel(session.userAgent)}
 											{session.current && (
-												<span className="ml-2 rounded-full bg-[#eef7ee] px-2.5 py-0.5 text-[13px] font-medium text-[#156d12]">
+												<span className="ml-2 rounded-full bg-[#e8f0ea] px-2.5 py-0.5 text-[13px] font-medium text-[#093a27]">
 													Sesi ini
 												</span>
 											)}
 										</p>
-										<p className="mt-0.5 text-sm leading-relaxed text-[#6b6b6b]">
+										<p className="mt-0.5 font-mono text-[12px] leading-relaxed text-[#6f6a61]">
 											Masuk {formatDateTime(session.createdAt)} Aktif terakhir{' '}
 											{formatDateTime(session.lastSeenAt)}
 											{session.ip && <> IP {session.ip}</>}

@@ -38,15 +38,23 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
 
 Use the skills vendored in `.claude/skills/` for UI work
 (`frontend-design`, `web-design-guidelines`, `react-best-practices`,
-`webapp-testing`). The established direction is a clean Medium-comfortable
-reading experience with Hengker's own identity (Mark, 2026-12-31: not an
-exact Medium clone): white `#FFFFFF`, text `#242424`, secondary `#6B6B6B`,
-hairlines `#F2F2F2`/`#E6E6E6`, green accent `#1A8917` as the only color (hover
-`#156D12`). The site title is **Hengker's Blog** everywhere (navbar
-wordmark, page titles); no `~/hengker` labels. There is no footer. Inter for UI and
-headlines, Source Serif 4 for article body
-(~20px/1.6), 680px reading column, pill buttons, near-zero shadows.
-Fully responsive (360px up), touch targets at least 44px.
+`webapp-testing`). The established direction is "Jurnal hijau tua" (Mark,
+2026-12-31): Medium-level cleanliness with Hengker's own identity, never
+a Medium clone. White `#FFFFFF` dominant, warm ink `#1C1B18`, warm gray
+`#6F6A61`, warm hairlines `#F1EFE9`/`#E3E0D6`, deep green `#0C4A32` as
+the only color (hover `#093A27`), used sparingly: primary buttons,
+links, active states, quote rule, selection, focus rings. Never the
+Medium light green `#1A8917`. The site title is **Hengker's Blog**
+everywhere (navbar wordmark in Newsreader serif with a deep-green
+period, page titles); no `~/hengker` labels. There is no footer.
+Newsreader for the wordmark, headlines, and article titles; Inter for
+UI; Source Serif 4 for article body (~20px/1.58); IBM Plex Mono for
+meta (dates, usernames, status) as the quiet hengker signature. The
+feed is a journal list, not Medium rows: date in a narrow left rail
+(serif day, mono month), serif title, excerpt below, author as plain
+text, no avatar per row, thumbnail at the right. 680px reading column,
+pill buttons, near-zero shadows. Fully responsive (360px up), touch
+targets at least 44px.
 
 One app shell everywhere (public + CMS), navigation in exactly one place:
 slim fixed top navbar (wordmark, search, Tulis, avatar profile menu with
@@ -65,8 +73,8 @@ to, left-aligned, at every width: never squeezed beside a heading,
 description, meta line, or list-row text. Exceptions are only the
 navbar, sidebar/bottom nav, profile menu, editor toolbar, tab
 bars, and a row of buttons together below a form/text.
-The editor has exactly one tool surface: the black multifunction
-toolbar. No "+" insert menu and no selection bubble: selecting text
+The editor has exactly one tool surface: the very dark green
+(`#0A2E20`) multifunction toolbar. No "+" insert menu and no selection bubble: selecting text
 summons no floating toolbar from us, because Android already shows
 its own selection bar and a second floating bar only fights it. On
 desktop (lg+) the toolbar is a sticky top bar directly under the

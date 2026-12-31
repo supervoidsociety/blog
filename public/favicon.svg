@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="24" fill="#ffffff"/>
-  <text x="36" y="94" font-family="Inter, system-ui, sans-serif" font-size="84" font-weight="800" fill="#242424">H</text>
+  <rect width="128" height="128" rx="24" fill="#0c4a32"/>
+  <text x="30" y="94" font-family="Newsreader, Georgia, serif" font-size="84" font-weight="600" fill="#ffffff">H</text>
+  <circle cx="96" cy="88" r="7" fill="#8fd0ae"/>
 </svg>

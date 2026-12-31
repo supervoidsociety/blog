@@ -67,7 +67,7 @@ function LoadingDots() {
 				<span
 					key={i}
 					data-loading-dot
-					className="h-2 w-2 rounded-full bg-[#1a8917] opacity-40"
+					className="h-2 w-2 rounded-full bg-[#0c4a32] opacity-40"
 				/>
 			))}
 		</span>
@@ -75,7 +75,7 @@ function LoadingDots() {
 }
 
 function Block({ className }: { className: string }) {
-	return <div data-skeleton-block className={`rounded bg-[#f2f2f2] ${className}`} aria-hidden="true" />;
+	return <div data-skeleton-block className={`rounded bg-[#f1efe9] ${className}`} aria-hidden="true" />;
 }
 
 /** Skeleton list rows shaped like story / user / session rows. */
@@ -88,7 +88,7 @@ export function SkeletonRows({ rows = 3, label = 'Memuat' }: { rows?: number; la
 				<LoadingDots />
 			</div>
 			{Array.from({ length: rows }, (_, i) => (
-				<div key={i} className="border-b border-[#f2f2f2] py-6" aria-hidden="true">
+				<div key={i} className="border-b border-[#f1efe9] py-6" aria-hidden="true">
 					<div className="flex items-start justify-between gap-5 sm:gap-8">
 						<div className="min-w-0 flex-1">
 							<Block className="h-6 w-3/4 max-w-md" />

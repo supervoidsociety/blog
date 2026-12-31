@@ -34,10 +34,10 @@ function LoginScreen({
 }) {
 	return (
 		<main className="mx-auto flex min-h-[calc(100vh-180px)] w-full max-w-[600px] flex-col items-start justify-center px-5 py-16">
-<h1 className="text-3xl font-bold tracking-tight text-[#242424]">
+<h1 className="text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">
 				Selamat datang kembali.
 			</h1>
-			<p className="mt-3 max-w-sm leading-relaxed text-[#6b6b6b]">
+			<p className="mt-3 max-w-sm leading-relaxed text-[#6f6a61]">
 				Masuk dengan akun GitHub untuk menulis dan mengelola artikel. Artikel terbit langsung
 				tampil di blog, tanpa menunggu deploy.
 			</p>
@@ -56,8 +56,8 @@ function LoginScreen({
 				aria-disabled={!configured}
 				className={`mt-8 inline-flex min-h-11 items-center gap-3 rounded-full px-6 text-[15px] font-medium ${
 					configured
-						? 'text-[#242424] ring-1 ring-[#242424] hover:bg-[#f2f2f2]'
-						: 'pointer-events-none text-[#b3b3b1] ring-1 ring-[#e6e6e6]'
+						? 'bg-[#0c4a32] text-white hover:bg-[#093a27]'
+						: 'pointer-events-none text-[#b5b0a4] ring-1 ring-[#e3e0d6]'
 				}`}
 			>
 				<svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor">
@@ -66,7 +66,7 @@ function LoginScreen({
 				Masuk dengan GitHub
 			</a>
 			{!configured && (
-				<p className="mt-4 text-sm text-[#6b6b6b]">
+				<p className="mt-4 text-sm text-[#6f6a61]">
 					Login belum aktif karena GitHub OAuth App belum dipasang di server.
 				</p>
 			)}
@@ -155,20 +155,20 @@ function Dashboard({
 		<>
 			<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
 				<div className="pt-8 sm:pt-12">
-					<h1 className="text-4xl font-bold tracking-tight text-[#242424] sm:text-[42px]">Cerita</h1>
+					<h1 className="text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">Cerita</h1>
 					{user.role === 'author' && (
-						<p className="mt-2 text-sm text-[#6b6b6b]">Kamu hanya melihat ceritamu sendiri.</p>
+						<p className="mt-2 text-sm text-[#6f6a61]">Kamu hanya melihat ceritamu sendiri.</p>
 					)}
 					<a
 						href="/admin/new"
-						className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]"
+						className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
 					>
 						Tulis cerita
 					</a>
 				</div>
 
 				{notice && (
-					<p role="status" aria-live="polite" className="mt-6 rounded-lg bg-[#eef7ee] px-4 py-3 text-sm text-[#156d12]">
+					<p role="status" aria-live="polite" className="mt-6 rounded-lg bg-[#e8f0ea] px-4 py-3 text-sm text-[#093a27]">
 						{notice}
 					</p>
 				)}
@@ -178,7 +178,7 @@ function Dashboard({
 					</p>
 				)}
 
-				<div className="mt-8 border-b border-[#f2f2f2]">
+				<div className="mt-8 border-b border-[#f1efe9]">
 					<div className="flex gap-6" role="tablist" aria-label="Saring status">
 						{(
 							[
@@ -194,8 +194,8 @@ function Dashboard({
 								onClick={() => setFilter(value)}
 								className={`min-h-11 border-b px-1 text-sm ${
 									filter === value
-										? 'border-[#242424] font-medium text-[#242424]'
-										: 'border-transparent text-[#6b6b6b] hover:text-[#242424]'
+										? 'border-[#1c1b18] font-medium text-[#1c1b18]'
+										: 'border-transparent text-[#6f6a61] hover:text-[#1c1b18]'
 								}`}
 							>
 								{label}
@@ -213,7 +213,7 @@ function Dashboard({
 							onChange={(event) => setQuery(event.target.value)}
 							placeholder="Cari judul"
 							autoComplete="off"
-							className="min-h-11 w-full rounded-full bg-[#f9f9f9] px-4 py-2 text-sm outline-none placeholder:text-[#6b6b6b] sm:w-72"
+							className="min-h-11 w-full rounded-full bg-[#faf9f6] px-4 py-2 text-sm outline-none placeholder:text-[#6f6a61] sm:w-72"
 						/>
 				</div>
 
@@ -221,14 +221,14 @@ function Dashboard({
 
 				{posts !== null && visible.length === 0 && (
 					<div className="py-16">
-						<p className="text-2xl font-bold tracking-tight text-[#242424]">
+						<p className="text-2xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">
 							{posts.length === 0
 								? 'Belum ada cerita.'
 								: filter === 'draft'
 									? 'Tidak ada draf.'
 									: 'Tidak ada yang cocok.'}
 						</p>
-						<p className="mt-2 max-w-md leading-relaxed text-[#6b6b6b]">
+						<p className="mt-2 max-w-md leading-relaxed text-[#6f6a61]">
 							{posts.length === 0
 								? 'Tulis cerita pertama, simpan sebagai draf, lalu terbitkan saat sudah siap.'
 								: 'Coba kata kunci lain atau pindah tab.'}
@@ -236,7 +236,7 @@ function Dashboard({
 						{posts.length === 0 && (
 							<a
 								href="/admin/new"
-								className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]"
+								className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
 							>
 								Tulis cerita pertama
 							</a>
@@ -246,21 +246,21 @@ function Dashboard({
 
 				<ul ref={listRef}>
 					{visible.map((post) => (
-						<li key={post.id} className="border-b border-[#f2f2f2] py-6">
+						<li key={post.id} className="border-b border-[#f1efe9] py-6">
 							<div className="flex items-start justify-between gap-5 sm:gap-8">
 								<div className="min-w-0 flex-1">
 									<a
 										href={`/admin/edit/${post.id}`}
-										className="text-xl font-bold leading-snug tracking-[-0.01em] text-[#242424] hover:underline hover:decoration-[#e6e6e6] hover:underline-offset-4 sm:text-2xl"
+										className="font-display text-[22px] font-semibold leading-snug tracking-[-0.01em] sm:text-[26px] text-[#1c1b18] hover:underline hover:decoration-[#e3e0d6] hover:underline-offset-4 sm:text-2xl"
 									>
 										{post.title}
 									</a>
 									{post.excerpt && (
-										<p className="mt-1.5 leading-relaxed text-[#6b6b6b]">
+										<p className="mt-1.5 leading-relaxed text-[#6f6a61]">
 											{post.excerpt}
 										</p>
 									)}
-									<p className="mt-2.5 flex flex-wrap gap-x-3 text-[13px] text-[#6b6b6b]">
+									<p className="mt-2.5 flex flex-wrap gap-x-3 font-mono text-[12px] text-[#6f6a61]">
 										<span>{post.status === 'published' ? 'Terbit' : 'Draf'}</span>
 										<span>{formatDate(post.pubDate)}</span>
 										{user.role !== 'author' && <span>@{post.authorLogin}</span>}
@@ -268,7 +268,7 @@ function Dashboard({
 									<div className="mt-1 flex items-center gap-1 text-sm">
 										<a
 											href={`/admin/edit/${post.id}`}
-											className="flex min-h-11 items-center rounded-full px-2 font-medium text-[#242424] hover:bg-[#f2f2f2]"
+											className="flex min-h-11 items-center rounded-full px-2 font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
 										>
 											Edit
 										</a>
@@ -277,7 +277,7 @@ function Dashboard({
 												href={`/posts/${post.slug}/`}
 												target="_blank"
 												rel="noreferrer"
-												className="flex min-h-11 items-center rounded-full px-2 font-medium text-[#242424] hover:bg-[#f2f2f2]"
+												className="flex min-h-11 items-center rounded-full px-2 font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
 											>
 												Lihat
 											</a>
@@ -376,11 +376,11 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 		if (state.user.role !== 'admin') {
 			return (
 				<main className="mx-auto max-w-[728px] px-5 py-16">
-						<h1 className="text-3xl font-bold tracking-tight text-[#242424]">Khusus admin</h1>
-						<p className="mt-3 text-[#6b6b6b]">
+						<h1 className="text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">Khusus admin</h1>
+						<p className="mt-3 text-[#6f6a61]">
 							Halaman pengguna hanya bisa dibuka admin. Peranmu saat ini {state.user.role}.
 						</p>
-						<a href="/admin" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]">
+						<a href="/admin" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]">
 							Kembali ke Cerita
 						</a>
 				</main>
@@ -419,11 +419,11 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 		if (loadError) {
 			return (
 				<main className="mx-auto max-w-[680px] px-5 py-16">
-					<h1 className="text-3xl font-bold tracking-tight text-[#242424]">
+					<h1 className="text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">
 						Artikel tidak bisa dibuka
 					</h1>
-					<p className="mt-3 text-[#6b6b6b]">{loadError}</p>
-					<a href="/admin" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#1a8917] px-5 text-sm font-medium text-white hover:bg-[#156d12]">
+					<p className="mt-3 text-[#6f6a61]">{loadError}</p>
+					<a href="/admin" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]">
 						Kembali ke Cerita
 					</a>
 				</main>

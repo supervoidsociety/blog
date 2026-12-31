@@ -1,5 +1,5 @@
 ---
-import { formatDateShortId, type BlogUser, type Post } from '../lib/cms';
+import { type BlogUser, type Post } from '../lib/cms';
 
 interface Props {
 	post: Post;
@@ -8,57 +8,79 @@ interface Props {
 
 const { post, author } = Astro.props;
 const authorName = author?.name ?? `@${post.authorLogin}`;
-const authorAvatar =
-	author?.avatarUrl ??
-	(post.authorLogin ? `https://github.com/${post.authorLogin}.png` : '');
+
+// Jurnal hijau tua feed: the date sits in a narrow left rail (mono meta,
+// serif day), title and excerpt in the main column, no avatar row.
+const date = new Date(post.pubDate);
+const valid = !Number.isNaN(date.getTime());
+const parts = valid
+	? new Intl.DateTimeFormat('id-ID', {
+			day: 'numeric',
+			month: 'short',
+			year: 'numeric',
+			timeZone: 'Asia/Jakarta',
+		}).formatToParts(date)
+	: [];
+const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+const day = part('day');
+const month = part('month');
+const year = part('year');
+const showYear = valid && date.getFullYear() !== new Date().getFullYear();
 ---
 
-<article class="border-b border-[#f2f2f2] py-6 sm:py-8">
-	<div class="flex items-center gap-2 text-sm text-[#242424]">
-		{
-			authorAvatar && (
-				<img
-					src={authorAvatar}
-					alt=""
-					width="24"
-					height="24"
-					loading="lazy"
-					class="h-6 w-6 shrink-0 rounded-full object-cover"
-				/>
-			)
-		}
-		<span class="break-words font-medium">{authorName}</span>
-		<span class="shrink-0 text-[#6b6b6b]">{formatDateShortId(post.pubDate)}</span>
-	</div>
-
-	<div class="mt-3 flex items-start justify-between gap-5 sm:gap-8">
-		<div class="min-w-0 flex-1">
-			<h2 class="text-balance text-xl font-bold leading-snug tracking-[-0.01em] text-[#242424] sm:text-2xl">
-				<a href={`/posts/${post.slug}/`} class="hover:underline hover:decoration-[#e6e6e6] hover:underline-offset-4">
-					{post.title}
-				</a>
-			</h2>
-			{
-				post.excerpt && (
-					<p class="mt-1.5 text-[15px] leading-relaxed text-[#6b6b6b] sm:text-base">
-						{post.excerpt}
-					</p>
-				)
-			}
+<article class="border-b border-[#f1efe9] py-7 sm:py-9">
+	<div class="sm:grid sm:grid-cols-[76px_minmax(0,1fr)] sm:gap-6">
+		<div class="flex items-baseline gap-2 text-[#6f6a61] sm:block">
+			<span class="font-display text-[26px] font-semibold leading-none text-[#1c1b18] sm:block sm:text-[32px]">
+				{day}
+			</span>
+			<span class="font-mono text-[12px] leading-tight sm:mt-1.5 sm:block">
+				{month}{showYear ? ` ${year}` : ''}
+			</span>
 		</div>
-		{
-			post.imageUrl && (
-				<a href={`/posts/${post.slug}/`} tabindex="-1" aria-hidden="true" class="shrink-0">
-					<img
-						src={post.imageUrl}
-						alt=""
-						width="160"
-						height="107"
-						loading="lazy"
-						class="h-[53px] w-20 rounded object-cover sm:h-[107px] sm:w-40"
-					/>
-				</a>
-			)
-		}
+
+		<div class="mt-3 min-w-0 sm:mt-0">
+			<div class="flex items-start justify-between gap-5 sm:gap-8">
+				<div class="min-w-0 flex-1">
+					<h2 class="text-balance font-display text-[26px] font-semibold leading-[1.18] tracking-[-0.01em] text-[#1c1b18] sm:text-[30px]">
+						<a
+							href={`/posts/${post.slug}/`}
+							class="hover:underline hover:decoration-[#0c4a32] hover:decoration-2 hover:underline-offset-4"
+						>
+							{post.title}
+						</a>
+					</h2>
+					{
+						post.excerpt && (
+							<p class="mt-2 font-serif text-[17px] leading-relaxed text-[#6f6a61]">
+								{post.excerpt}
+							</p>
+						)
+					}
+					<p class="mt-3 flex flex-wrap items-baseline gap-x-3 text-sm">
+						<span class="break-words font-medium text-[#1c1b18]">{authorName}</span>
+						{post.authorLogin && (
+							<span class="break-words font-mono text-[12px] text-[#6f6a61]">
+								@{post.authorLogin}
+							</span>
+						)}
+					</p>
+				</div>
+				{
+					post.imageUrl && (
+						<a href={`/posts/${post.slug}/`} tabindex="-1" aria-hidden="true" class="shrink-0">
+							<img
+								src={post.imageUrl}
+								alt=""
+								width="160"
+								height="107"
+								loading="lazy"
+								class="h-[53px] w-20 rounded object-cover sm:h-[107px] sm:w-40"
+							/>
+						</a>
+					)
+				}
+			</div>
+		</div>
 	</div>
 </article>

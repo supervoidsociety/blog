@@ -1,36 +1,39 @@
 @import "tailwindcss";
 
 /*
-	Hengker direction: a clean, Medium-comfortable reading experience with
-	its own identity - white #FFFFFF, text #242424, secondary #6B6B6B,
-	hairlines #F2F2F2/#E6E6E6, green accent #1A8917 (hover #156D12) as the
-	only color. Inter for UI and headlines,
-	Source Serif 4 for article body. Site title Hengker's Blog, pill
-	buttons, near-zero shadows, 680px reading column. No categories/tags:
-	articles are title + content only.
+	Jurnal hijau tua: a clean journal identity of Hengker's own, not a
+	Medium clone - white #FFFFFF dominant, warm ink #1c1b18, warm gray
+	#6f6a61, warm hairlines #f1efe9/#e3e0d6, deep green #0c4a32 (hover
+	#093a27) as the only color, used sparingly. Newsreader for the
+	wordmark, headlines, and article titles; Inter for UI; Source Serif 4
+	for article body; IBM Plex Mono for meta (dates, usernames, status).
+	Site title Hengker's Blog, pill buttons, near-zero shadows, 680px
+	reading column. No categories/tags: articles are title + content only.
 */
 
 @theme {
 	--font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 	--font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
-	--color-ink: #242424;
-	--color-secondary: #6b6b6b;
-	--color-faint: #757575;
-	--color-hairline: #f2f2f2;
-	--color-line: #e6e6e6;
-	--color-accent: #1a8917;
-	--color-accent-hover: #156d12;
-	--color-chip: #f2f2f2;
+	--font-display: "Newsreader", "Source Serif 4", Georgia, serif;
+	--font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	--color-ink: #1c1b18;
+	--color-secondary: #6f6a61;
+	--color-faint: #777268;
+	--color-hairline: #f1efe9;
+	--color-line: #e3e0d6;
+	--color-accent: #0c4a32;
+	--color-accent-hover: #093a27;
+	--color-chip: #f1efe9;
 }
 
 :root {
 	--paper: #ffffff;
-	--ink: #242424;
-	--secondary: #6b6b6b;
-	--hairline: #f2f2f2;
-	--line: #e6e6e6;
-	--accent: #1a8917;
-	--accent-hover: #156d12;
+	--ink: #1c1b18;
+	--secondary: #6f6a61;
+	--hairline: #f1efe9;
+	--line: #e3e0d6;
+	--accent: #0c4a32;
+	--accent-hover: #093a27;
 }
 
 html {
@@ -60,7 +63,7 @@ label {
 }
 
 ::selection {
-	background: #cdeacd;
+	background: #cfe3d8;
 }
 
 /* Focus highlight follows each element's own border radius: outline for
@@ -124,7 +127,7 @@ main {
 	font-family: var(--font-serif);
 	font-size: 1.25rem;
 	line-height: 1.58;
-	color: #242424;
+	color: #1c1b18;
 	letter-spacing: -0.003em;
 	overflow-wrap: break-word;
 }
@@ -146,7 +149,7 @@ main {
 
 .article-body h1,
 .article-body h2 {
-	font-family: var(--font-sans);
+	font-family: var(--font-display);
 	font-size: 1.75rem;
 	font-weight: 700;
 	line-height: 1.25;
@@ -157,7 +160,7 @@ main {
 }
 
 .article-body h3 {
-	font-family: var(--font-sans);
+	font-family: var(--font-display);
 	font-size: 1.375rem;
 	font-weight: 700;
 	line-height: 1.3;
@@ -167,7 +170,7 @@ main {
 }
 
 .article-body h4 {
-	font-family: var(--font-sans);
+	font-family: var(--font-display);
 	font-size: 1.125rem;
 	font-weight: 700;
 	margin: 1.5em 0 0.4em;
@@ -188,8 +191,8 @@ main {
 .article-body blockquote {
 	margin: 1.8em 0;
 	padding-left: 1.1em;
-	border-left: 3px solid var(--ink);
-	color: #3d3d3d;
+	border-left: 3px solid var(--accent);
+	color: #3a382f;
 }
 
 .article-body ul,
@@ -215,10 +218,10 @@ main {
 }
 
 .article-body code {
-	font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+	font-family: var(--font-mono);
 	font-size: 0.8em;
-	background: #f2f2f2;
-	color: #242424;
+	background: #f1efe9;
+	color: #1c1b18;
 	padding: 0.14em 0.38em;
 	border-radius: 4px;
 	overflow-wrap: anywhere;
@@ -229,9 +232,9 @@ main {
    script) and the editor node view carry the language label, language
    selector, and copy button so the pre itself stays clean. */
 .article-body pre {
-	background: #f7f7f5;
+	background: #f2f4f0;
 	border: 1px solid var(--hairline);
-	color: #242424;
+	color: #1c1b18;
 	padding: 3.4rem 1.25rem 1.1rem;
 	border-radius: 8px;
 	overflow-x: auto;
@@ -263,7 +266,7 @@ main {
 	position: absolute;
 	top: 1.1rem;
 	left: 1.25rem;
-	font-family: var(--font-sans);
+	font-family: var(--font-mono);
 	font-size: 0.75rem;
 	font-weight: 500;
 	color: var(--secondary);
@@ -279,13 +282,13 @@ main {
 	font-family: var(--font-sans);
 	font-size: 0.8125rem;
 	font-weight: 500;
-	color: #242424;
+	color: #1c1b18;
 	background: #ffffff;
 	box-shadow: inset 0 0 0 1px var(--line);
 	cursor: pointer;
 }
 .code-wrap .code-copy:hover {
-	background: #f2f2f2;
+	background: #f1efe9;
 }
 
 /* Editor code block node view: same surface as published, with a small
@@ -315,8 +318,8 @@ main {
 	padding: 0 0.4rem;
 }
 .article-body .code-block select:hover {
-	color: #242424;
-	background: #f2f2f2;
+	color: #1c1b18;
+	background: #f1efe9;
 }
 
 /* Muted syntax theme on the light gray surface. This is the one place
@@ -336,7 +339,7 @@ main {
 .hljs-regexp,
 .hljs-addition,
 .hljs-meta .hljs-string {
-	color: #156d12;
+	color: #093a27;
 }
 .hljs-number,
 .hljs-literal,
@@ -431,13 +434,13 @@ main {
 	text-align: left;
 }
 
-/* TipTap ghost placeholder on the empty first paragraph, Medium style. */
+/* TipTap ghost placeholder on the empty first paragraph. */
 .article-body p.is-editor-empty:first-child::before {
 	content: attr(data-placeholder);
 	float: left;
 	height: 0;
 	pointer-events: none;
-	color: #b3b3b1;
+	color: #b5b0a4;
 }
 
 /* The writing surface itself: no border, no box, just text on white.
@@ -484,11 +487,11 @@ main {
 	outline: none;
 }
 .article-body .image-caption-input::placeholder {
-	color: #b3b3b1;
+	color: #b5b0a4;
 }
 .article-body .image-caption-input:focus-visible {
 	box-shadow: none;
-	color: #242424;
+	color: #1c1b18;
 }
 
 /* Editor title/subtitle textareas grow with content where supported. */
