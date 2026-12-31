@@ -65,7 +65,7 @@ navbar, search lives in the sidebar/bottom nav and on its own page;
 the three-line (hamburger) button in the navbar closes/opens the desktop sidebar and the
 choice persists in `localStorage` across pages, content recentering when
 closed), left sidebar
-navigation on desktop (Beranda, Cari, Tulis, Tentang, plus Cerita and
+navigation on desktop (Beranda, Cari, Tulis, plus Cerita and
 Pengguna for signed-in users), bottom navigation bar below lg. No stacked
 or duplicated navigation, no right-hand widget sidebar, no page-level tab
 bars duplicating the shell. Each page does one thing: home is just the
@@ -148,8 +148,9 @@ Consult these guides before working on related tasks:
 
 - Article URLs are `/posts/<slug>/`. Legacy `/blog/<slug>/` 301-redirects
   there and `/blog` redirects home; never link to `/blog/...` internally.
-- `/about` requires sign-in (redirects to `/admin` when logged out), same
-  as writing. No password settings anywhere: auth is GitHub OAuth only.
+- There is no About page (Mark removed it 2026-12-31); `/about`
+  301-redirects home and no nav item links to it. No password settings
+  anywhere: auth is GitHub OAuth only.
 
 ## Rendering and loading
 

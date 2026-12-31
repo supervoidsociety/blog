@@ -557,16 +557,6 @@ export async function getUsersByLogin(): Promise<Map<string, BlogUser>> {
 	return new Map(users.map((user) => [user.login.toLowerCase(), user]));
 }
 
-export async function getPrimaryAuthor(): Promise<BlogUser | null> {
-	const users = await listUsers().catch(() => [] as BlogUser[]);
-	return (
-		users.find((u) => u.login.toLowerCase() === 'supervoidsociety') ??
-		users.find((u) => u.role === 'admin') ??
-		users[0] ??
-		null
-	);
-}
-
 export interface NewUser {
 	login: string;
 	githubId: number | null;
