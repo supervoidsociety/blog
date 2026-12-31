@@ -274,12 +274,14 @@ main {
 }
 .code-wrap .code-copy {
 	position: absolute;
-	top: 0.85rem;
-	right: 1rem;
-	padding: 0.25rem 0;
-	font-family: var(--font-mono);
-	font-size: 0.75rem;
-	font-weight: 500;
+	top: 0.35rem;
+	right: 0.5rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
 	color: var(--secondary);
 	background: none;
 	border: none;
@@ -287,8 +289,6 @@ main {
 }
 .code-wrap .code-copy:hover {
 	color: #0c4a32;
-	text-decoration: underline;
-	text-underline-offset: 3px;
 }
 
 /* Editor code block node view: same surface as published, with a small

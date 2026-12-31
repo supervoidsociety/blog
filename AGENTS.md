@@ -119,7 +119,9 @@ date, username, role) sit side by side separated by plain space/gap,
 never by commas or dots. No reading-duration ("mnt baca") anywhere in
 the UI; story lists show only title, excerpt, status, date, username. Links and buttons
 are plain text or a genuinely functional icon (search, edit). Keep it
-plain and functional.
+plain and functional. The code-block copy control is the plain copy icon
+(two overlapping sheets) at the top-right, no card and no "Salin" text;
+it swaps to a check icon briefly after copying.
 
 Articles are **title + content only**. No categories/tags, no description,
 cover, slug, or date fields anywhere in the UI or API: the slug is derived
