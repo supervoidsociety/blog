@@ -163,8 +163,9 @@ targets at least 44px. No visible scrollbars anywhere
 (scrollbar-width: none globally; scrolling stays enabled).
 
 One app shell everywhere (public + CMS), navigation in exactly one place:
-slim fixed top navbar (wordmark, Write for writers and signed-out
-visitors only, notification bell with unread badge and dropdown for
+slim fixed top navbar (wordmark, no Write link in the top bar
+(Mark, 2026-12-31; Write lives in the sidebar/bottom nav),
+notification bell with unread badge and dropdown for
 signed-in users, avatar profile menu with Stories/Users when they
 apply, Bookmarks, Settings, then Sign out, or Sign in when signed
 out; no search bar in the navbar, search lives in the sidebar/bottom
