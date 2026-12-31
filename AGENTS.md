@@ -85,8 +85,10 @@ than the column (e.g. the stories search) also sit on the right.
 Exceptions are only the navbar, sidebar/bottom nav, profile menu,
 editor toolbar, and tab bars.
 Never two buttons for the same action in one view: an empty state
-("No stories yet.") does not repeat the header's primary action
-("Write a story") with a second CTA.
+does not repeat an action the shell or page header already offers -
+no "Write your first story" under "No stories yet." when the header
+has "Write a story", and no "Start writing" on the empty home feed
+when the navbar already has Write.
 The editor has exactly one tool surface: the very dark green
 (`#0A2E20`) multifunction toolbar. No "+" insert menu and no selection bubble: selecting text
 summons no floating toolbar from us, because Android already shows
