@@ -274,21 +274,21 @@ main {
 }
 .code-wrap .code-copy {
 	position: absolute;
-	top: 0.5rem;
-	right: 0.6rem;
-	min-height: 44px;
-	padding: 0 0.8rem;
-	border-radius: 999px;
-	font-family: var(--font-sans);
-	font-size: 0.8125rem;
+	top: 0.85rem;
+	right: 1rem;
+	padding: 0.25rem 0;
+	font-family: var(--font-mono);
+	font-size: 0.75rem;
 	font-weight: 500;
-	color: #1c1b18;
-	background: #ffffff;
-	box-shadow: inset 0 0 0 1px var(--line);
+	color: var(--secondary);
+	background: none;
+	border: none;
 	cursor: pointer;
 }
 .code-wrap .code-copy:hover {
-	background: #f1efe9;
+	color: #0c4a32;
+	text-decoration: underline;
+	text-underline-offset: 3px;
 }
 
 /* Editor code block node view: same surface as published, with a small
