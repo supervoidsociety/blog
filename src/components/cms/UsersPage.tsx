@@ -155,7 +155,6 @@ export function UsersListPage({
 								/>
 								<div className="min-w-0 flex-[1_1_170px]">
 									<p className="break-words font-bold text-[#1c1b18]">{user.name}</p>
-									<p className="break-words font-mono text-[13px] text-[#6f6a61]">@{user.login}</p>
 								</div>
 								{user.login.toLowerCase() === currentUser.login.toLowerCase() && (
 									<span className="rounded-full bg-[#e8f0ea] px-3 py-1 text-[13px] font-medium text-[#093a27]">
@@ -384,7 +383,6 @@ export function UserEditPage({
 					<h1 className="break-words text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-4xl">
 						{user.name}
 					</h1>
-					<p className="break-words font-mono text-[13px] text-[#6f6a61]">@{user.login}</p>
 				</div>
 				{isSelf && (
 					<span className="rounded-full bg-[#e8f0ea] px-3 py-1 text-[13px] font-medium text-[#093a27]">

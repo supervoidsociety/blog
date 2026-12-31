@@ -14,6 +14,8 @@ export interface Article {
 	createdAt: string;
 	updatedAt: string;
 	authorLogin: string;
+	authorName: string;
+	authorAvatarUrl: string;
 }
 
 export interface CmsUser {

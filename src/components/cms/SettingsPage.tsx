@@ -202,9 +202,6 @@ export default function SettingsPage({
 						<p className="break-words font-bold leading-tight text-[#1c1b18]">
 							{profile?.name ?? currentUser.name}
 						</p>
-						<p className="break-words font-mono text-[13px] leading-tight text-[#6f6a61]">
-							@{profile?.login ?? currentUser.login}
-						</p>
 						<div className="mt-2.5 space-y-1 text-sm">
 							{profile && (
 								<>

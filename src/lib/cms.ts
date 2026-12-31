@@ -73,6 +73,9 @@ export interface Post {
 	createdAt: string;
 	updatedAt: string;
 	authorLogin: string;
+	/** Author display identity, joined from users; '' when unknown. */
+	authorName: string;
+	authorAvatarUrl: string;
 }
 
 interface PostRow {
@@ -86,6 +89,8 @@ interface PostRow {
 	created_at: string;
 	updated_at: string;
 	author_login: string;
+	author_name?: string | null;
+	author_avatar_url?: string | null;
 	// Legacy columns (description, cover_url, tags) may still exist in the
 	// database; they are intentionally not read. Articles are title +
 	// content only - everything else is derived from the content.
@@ -154,6 +159,10 @@ const rowToPost = (row: PostRow): Post => ({
 	createdAt: row.created_at,
 	updatedAt: row.updated_at,
 	authorLogin: row.author_login,
+	authorName: row.author_name ?? '',
+	authorAvatarUrl:
+		row.author_avatar_url ||
+		(row.author_login ? `https://github.com/${row.author_login}.png` : ''),
 });
 
 export const SCHEMA_SQL = `
@@ -243,14 +252,17 @@ async function query<T>(db: D1Database, sql: string, ...params: unknown[]): Prom
 	return result.results ?? [];
 }
 
+const POST_SELECT = `SELECT posts.*, u.display_name AS author_name, u.avatar_url AS author_avatar_url
+	FROM posts LEFT JOIN users u ON lower(u.github_login) = lower(posts.author_login)`;
+
 export async function listPublishedPosts(): Promise<Post[]> {
 	const db = getDb();
 	if (!db) return [];
 	try {
 		const rows = await query<PostRow>(
 			db,
-			`SELECT * FROM posts WHERE status = 'published' AND pub_date <= ?
-			 ORDER BY pub_date DESC, created_at DESC`,
+			`${POST_SELECT} WHERE posts.status = 'published' AND posts.pub_date <= ?
+			 ORDER BY posts.pub_date DESC, posts.created_at DESC`,
 			new Date().toISOString(),
 		);
 		return rows.map(rowToPost);
@@ -266,12 +278,12 @@ export async function listAllPosts(authorLogin?: string): Promise<Post[]> {
 	const rows = authorLogin
 		? await query<PostRow>(
 				db,
-				'SELECT * FROM posts WHERE lower(author_login) = lower(?) ORDER BY updated_at DESC, created_at DESC',
+				`${POST_SELECT} WHERE lower(posts.author_login) = lower(?) ORDER BY posts.updated_at DESC, posts.created_at DESC`,
 				authorLogin,
 			)
 		: await query<PostRow>(
 				db,
-				'SELECT * FROM posts ORDER BY updated_at DESC, created_at DESC',
+				`${POST_SELECT} ORDER BY posts.updated_at DESC, posts.created_at DESC`,
 			);
 	return rows.map(rowToPost);
 }
@@ -293,7 +305,7 @@ export async function getPublishedPostBySlug(slug: string): Promise<Post | null>
 	try {
 		const rows = await query<PostRow>(
 			db,
-			`SELECT * FROM posts WHERE slug = ? AND status = 'published' AND pub_date <= ? LIMIT 1`,
+			`${POST_SELECT} WHERE posts.slug = ? AND posts.status = 'published' AND posts.pub_date <= ? LIMIT 1`,
 			slug,
 			new Date().toISOString(),
 		);
@@ -307,7 +319,7 @@ export async function getPublishedPostBySlug(slug: string): Promise<Post | null>
 export async function getPostById(id: string): Promise<Post | null> {
 	const db = getDb();
 	if (!db) return null;
-	const rows = await query<PostRow>(db, 'SELECT * FROM posts WHERE id = ? LIMIT 1', id);
+	const rows = await query<PostRow>(db, `${POST_SELECT} WHERE posts.id = ? LIMIT 1`, id);
 	return rows[0] ? rowToPost(rows[0]) : null;
 }
 

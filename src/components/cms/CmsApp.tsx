@@ -248,10 +248,26 @@ function Dashboard({
 											{post.excerpt}
 										</p>
 									)}
-									<div className="mt-2.5 space-y-0.5 font-mono text-[12px] text-[#6f6a61]">
-										<p>{formatDate(post.pubDate)}</p>
-										{user.role !== 'author' && <p>@{post.authorLogin}</p>}
-									</div>
+									<p className="mt-2.5 font-mono text-[12px] text-[#6f6a61]">
+										{formatDate(post.pubDate)}
+									</p>
+									{user.role !== 'author' && (
+										<p className="mt-2 flex items-center gap-2 text-sm">
+											{post.authorAvatarUrl && (
+												<img
+													src={post.authorAvatarUrl}
+													alt=""
+													width="24"
+													height="24"
+													loading="lazy"
+													className="h-6 w-6 shrink-0 rounded-full object-cover"
+												/>
+											)}
+											<span className="break-words font-medium text-[#1c1b18]">
+												{post.authorName || post.authorLogin}
+											</span>
+										</p>
+									)}
 									<div className="mt-1 flex items-center justify-end gap-1 text-sm">
 										<a
 											href={`/admin/edit/${post.id}`}
