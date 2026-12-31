@@ -13,13 +13,13 @@ const ROLE_LABEL: Record<Profile['role'], string> = {
 };
 
 const STATUS_LABEL: Record<Profile['status'], string> = {
-	invited: 'Diundang',
-	active: 'Aktif',
-	disabled: 'Nonaktif',
+	invited: 'Invited',
+	active: 'Active',
+	disabled: 'Disabled',
 };
 
 function formatDateTime(iso: string): string {
-	return new Intl.DateTimeFormat('id-ID', {
+	return new Intl.DateTimeFormat('en-US', {
 		day: 'numeric',
 		month: 'short',
 		year: 'numeric',
@@ -31,7 +31,7 @@ function formatDateTime(iso: string): string {
 
 /** Rough device/browser label from a user-agent string. */
 function deviceLabel(userAgent: string): string {
-	if (!userAgent) return 'Perangkat tidak dikenal';
+	if (!userAgent) return 'Unknown device';
 	const browser = /Edg\//.test(userAgent)
 		? 'Edge'
 		: /OPR\/|Opera/.test(userAgent)
@@ -42,7 +42,7 @@ function deviceLabel(userAgent: string): string {
 					? 'Chrome'
 					: /Safari\//.test(userAgent)
 						? 'Safari'
-						: 'Browser lain';
+						: 'Another browser';
 	const os = /iPhone/.test(userAgent)
 		? 'iPhone'
 		: /iPad/.test(userAgent)
@@ -55,8 +55,8 @@ function deviceLabel(userAgent: string): string {
 						? 'Mac'
 						: /Linux/.test(userAgent)
 							? 'Linux'
-							: 'perangkat lain';
-	return `${browser} di ${os}`;
+							: 'another device';
+	return `${browser} on ${os}`;
 }
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -65,7 +65,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 		headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
 	});
 	const data = (await response.json().catch(() => ({}))) as T & { error?: string };
-	if (!response.ok) throw new Error(data.error ?? 'Permintaan gagal. Coba lagi.');
+	if (!response.ok) throw new Error(data.error ?? 'Request failed. Try again.');
 	return data;
 }
 
@@ -125,32 +125,32 @@ export default function SettingsPage({
 				body: JSON.stringify({ name, bio }),
 			});
 			setProfile(data.profile);
-			setNotice('Profil tersimpan.');
+			setNotice('Profile saved.');
 		} catch (err) {
-			setError(err instanceof Error ? err.message : 'Profil gagal disimpan.');
+			setError(err instanceof Error ? err.message : 'Failed to save the profile.');
 		} finally {
 			setSaving(false);
 		}
 	};
 
 	const revokeSession = async (session: SessionInfo) => {
-		if (!window.confirm(`Akhiri sesi ${deviceLabel(session.userAgent)} ini?`)) return;
+		if (!window.confirm(`End this ${deviceLabel(session.userAgent)} session?`)) return;
 		setBusySession(session.id);
 		setError(null);
 		setNotice(null);
 		try {
 			await api(`/api/settings/sessions/${session.id}`, { method: 'DELETE' });
 			setSessions((current) => current?.filter((item) => item.id !== session.id) ?? current);
-			setNotice('Sesi itu sudah diakhiri.');
+			setNotice('That session has been ended.');
 		} catch (err) {
-			setError(err instanceof Error ? err.message : 'Sesi gagal diakhiri.');
+			setError(err instanceof Error ? err.message : 'Failed to end the session.');
 		} finally {
 			setBusySession(null);
 		}
 	};
 
 	const revokeOthers = async () => {
-		if (!window.confirm('Keluar dari semua sesi lain? Sesi yang ini tetap aktif.')) return;
+		if (!window.confirm('Sign out all other sessions? This session stays active.')) return;
 		setBusySession('others');
 		setError(null);
 		setNotice(null);
@@ -159,11 +159,11 @@ export default function SettingsPage({
 			setSessions((current) => current?.filter((item) => item.current) ?? current);
 			setNotice(
 				data.revoked > 0
-					? `${data.revoked} sesi lain sudah diakhiri.`
-					: 'Tidak ada sesi lain yang aktif.',
+					? `${data.revoked} other ${data.revoked === 1 ? 'session has' : 'sessions have'} been ended.`
+					: 'No other sessions are active.',
 			);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : 'Sesi lain gagal diakhiri.');
+			setError(err instanceof Error ? err.message : 'Failed to end the other sessions.');
 		} finally {
 			setBusySession(null);
 		}
@@ -174,7 +174,7 @@ export default function SettingsPage({
 	return (
 		<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
 			<h1 className="pt-8 text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:pt-12 sm:text-[42px]">
-				Pengaturan
+				Settings
 			</h1>
 
 			{notice && (
@@ -188,8 +188,8 @@ export default function SettingsPage({
 				</p>
 			)}
 
-			<section aria-label="Akun" className="mt-10">
-				<h2 className="text-xl font-bold text-[#1c1b18]">Akun</h2>
+			<section aria-label="Account" className="mt-10">
+				<h2 className="text-xl font-bold text-[#1c1b18]">Account</h2>
 				<div className="mt-4 flex items-start gap-4">
 					<img
 						src={profile?.avatarUrl ?? currentUser.avatarUrl}
@@ -209,7 +209,7 @@ export default function SettingsPage({
 							{profile && (
 								<>
 									<p>
-										<span className="inline-block w-14 text-[#6f6a61]">Peran</span>
+										<span className="inline-block w-14 text-[#6f6a61]">Role</span>
 										<span className="font-medium text-[#1c1b18]">{ROLE_LABEL[profile.role]}</span>
 									</p>
 									<p>
@@ -221,7 +221,7 @@ export default function SettingsPage({
 								</>
 							)}
 							<p>
-								<span className="inline-block w-14 text-[#6f6a61]">Masuk</span>
+								<span className="inline-block w-14 text-[#6f6a61]">Sign-in</span>
 								<span className="font-medium text-[#1c1b18]">GitHub</span>
 							</p>
 						</div>
@@ -231,7 +231,7 @@ export default function SettingsPage({
 				<div className="mt-6 grid gap-4">
 					<div>
 						<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="settings-name">
-							Nama tampil
+							Display name
 						</label>
 						<input
 							id="settings-name"
@@ -251,7 +251,7 @@ export default function SettingsPage({
 							rows={3}
 							maxLength={300}
 							onChange={(event) => setBio(event.target.value)}
-							placeholder="Satu-dua kalimat tentang kamu"
+							placeholder="A sentence or two about you"
 							className={`${inputClass} resize-y`}
 						/>
 					</div>
@@ -262,14 +262,14 @@ export default function SettingsPage({
 							onClick={() => void saveProfile()}
 							className="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 						>
-							{saving ? 'Menyimpan…' : 'Simpan profil'}
+							{saving ? 'Saving…' : 'Save profile'}
 						</button>
 					</div>
 				</div>
 			</section>
 
-			<section aria-label="Sesi aktif" className="mt-12 border-t border-[#f1efe9] pt-8">
-				<h2 className="text-xl font-bold text-[#1c1b18]">Sesi aktif</h2>
+			<section aria-label="Active sessions" className="mt-12 border-t border-[#f1efe9] pt-8">
+				<h2 className="text-xl font-bold text-[#1c1b18]">Active sessions</h2>
 				{otherSessions.length > 0 && (
 					<button
 						type="button"
@@ -277,11 +277,11 @@ export default function SettingsPage({
 						onClick={() => void revokeOthers()}
 						className="mt-4 ml-auto block min-h-11 rounded-full px-4 text-sm font-medium text-[#c0392b] ring-1 ring-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
 					>
-						{busySession === 'others' ? 'Mengakhiri…' : 'Keluar dari semua sesi lain'}
+						{busySession === 'others' ? 'Ending…' : 'Sign out all other sessions'}
 					</button>
 				)}
 
-				{sessions === null && !error && <SkeletonRows rows={2} label="Memuat sesi" />}
+				{sessions === null && !error && <SkeletonRows rows={2} label="Loading sessions" />}
 				{sessions !== null && (
 					<ul className="mt-4" ref={sessionsRef}>
 						{sessions.map((session) => (
@@ -292,19 +292,19 @@ export default function SettingsPage({
 											{deviceLabel(session.userAgent)}
 											{session.current && (
 												<span className="ml-2 rounded-full bg-[#e8f0ea] px-2.5 py-0.5 text-[13px] font-medium text-[#093a27]">
-													Sesi ini
+													This session
 												</span>
 											)}
 										</p>
 										<div className="mt-1.5 space-y-1 text-[13px]">
 											<p>
-												<span className="inline-block w-28 text-[#6f6a61]">Masuk</span>
+												<span className="inline-block w-28 text-[#6f6a61]">Signed in</span>
 												<span className="font-mono text-[12px] text-[#1c1b18]">
 													{formatDateTime(session.createdAt)}
 												</span>
 											</p>
 											<p>
-												<span className="inline-block w-28 text-[#6f6a61]">Aktif terakhir</span>
+												<span className="inline-block w-28 text-[#6f6a61]">Last active</span>
 												<span className="font-mono text-[12px] text-[#1c1b18]">
 													{formatDateTime(session.lastSeenAt)}
 												</span>
@@ -326,7 +326,7 @@ export default function SettingsPage({
 											onClick={() => void revokeSession(session)}
 											className="mt-2 ml-auto block min-h-11 rounded-full px-3 text-sm font-medium text-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
 										>
-											{busySession === session.id ? 'Mengakhiri…' : 'Akhiri sesi'}
+											{busySession === session.id ? 'Ending…' : 'End session'}
 										</button>
 									)}
 								</div>

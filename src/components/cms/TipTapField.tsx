@@ -67,8 +67,8 @@ function CodeBlockView({ node, updateAttributes }: NodeViewProps) {
 		<NodeViewWrapper className="code-block">
 			<select
 				contentEditable={false}
-				aria-label="Bahasa kode"
-				title="Bahasa kode"
+				aria-label="Code language"
+				title="Code language"
 				value={language}
 				onChange={(event) =>
 					updateAttributes({ language: event.target.value || null })
@@ -148,8 +148,8 @@ function ImageView({ node, updateAttributes, selected }: NodeViewProps) {
 				contentEditable={false}
 				className="image-caption-input"
 				value={caption}
-				placeholder="Keterangan gambar"
-				aria-label="Keterangan gambar"
+				placeholder="Image caption"
+				aria-label="Image caption"
 				onChange={(event) =>
 					updateAttributes({ caption: event.target.value || null })
 				}
@@ -279,7 +279,7 @@ function ClipboardButtons({
 	const copy = async () => {
 		if (editor.state.selection.empty) return;
 		const ok = await writeClipboard(selectedText());
-		onNotice(ok ? 'Teks disalin.' : 'Gagal menyalin teks.');
+		onNotice(ok ? 'Text copied.' : 'Failed to copy text.');
 		editor.chain().focus().run();
 	};
 
@@ -287,18 +287,18 @@ function ClipboardButtons({
 		if (editor.state.selection.empty) return;
 		const ok = await writeClipboard(selectedText());
 		if (!ok) {
-			onNotice('Gagal memotong teks.');
+			onNotice('Failed to cut text.');
 			return;
 		}
 		editor.chain().focus().deleteSelection().run();
-		onNotice('Teks dipotong.');
+		onNotice('Text cut.');
 	};
 
 	const paste = async () => {
 		try {
 			const text = await navigator.clipboard.readText();
 			if (!text) {
-				onNotice('Clipboard kosong.');
+				onNotice('Clipboard is empty.');
 				return;
 			}
 			editor.chain().focus().insertContent(text).run();
@@ -306,7 +306,7 @@ function ClipboardButtons({
 			editor.view.focus();
 			if (!document.execCommand('paste')) {
 				onNotice(
-					'Browser memblokir tempel otomatis. Gunakan papan ketik untuk menempel.',
+					'The browser blocked automatic pasting. Use your keyboard to paste.',
 				);
 			}
 		}
@@ -318,10 +318,10 @@ function ClipboardButtons({
 
 	return (
 		<>
-			<ToolbarButton icon={Copy} label="Salin" disabled={empty} onClick={() => void copy()} />
-			<ToolbarButton icon={Scissors} label="Potong" disabled={empty} onClick={() => void cut()} />
-			<ToolbarButton icon={ClipboardPaste} label="Tempel" onClick={() => void paste()} />
-			<ToolbarButton icon={TextSelect} label="Pilih semua" onClick={selectAll} />
+			<ToolbarButton icon={Copy} label="Copy" disabled={empty} onClick={() => void copy()} />
+			<ToolbarButton icon={Scissors} label="Cut" disabled={empty} onClick={() => void cut()} />
+			<ToolbarButton icon={ClipboardPaste} label="Paste" onClick={() => void paste()} />
+			<ToolbarButton icon={TextSelect} label="Select all" onClick={selectAll} />
 			<ToolbarSeparator />
 		</>
 	);
@@ -342,23 +342,23 @@ function FormatButtons({
 	return (
 		<>
 			<ClipboardButtons editor={editor} onNotice={onNotice} />
-			<ToolbarButton icon={Bold} label="Tebal" active={editor.isActive('bold')} onClick={() => chain().toggleBold().run()} />
-			<ToolbarButton icon={Italic} label="Miring" active={editor.isActive('italic')} onClick={() => chain().toggleItalic().run()} />
-			<ToolbarButton icon={Underline} label="Garis bawah" active={editor.isActive('underline')} onClick={() => chain().toggleUnderline().run()} />
-			<ToolbarButton icon={Strikethrough} label="Coret" active={editor.isActive('strike')} onClick={() => chain().toggleStrike().run()} />
-			<ToolbarButton icon={Code} label="Kode sebaris" active={editor.isActive('code')} onClick={() => chain().toggleCode().run()} />
+			<ToolbarButton icon={Bold} label="Bold" active={editor.isActive('bold')} onClick={() => chain().toggleBold().run()} />
+			<ToolbarButton icon={Italic} label="Italic" active={editor.isActive('italic')} onClick={() => chain().toggleItalic().run()} />
+			<ToolbarButton icon={Underline} label="Underline" active={editor.isActive('underline')} onClick={() => chain().toggleUnderline().run()} />
+			<ToolbarButton icon={Strikethrough} label="Strikethrough" active={editor.isActive('strike')} onClick={() => chain().toggleStrike().run()} />
+			<ToolbarButton icon={Code} label="Inline code" active={editor.isActive('code')} onClick={() => chain().toggleCode().run()} />
 			<ToolbarSeparator />
-			<ToolbarButton icon={Link2} label="Tautan" active={editor.isActive('link')} onClick={onLink} />
+			<ToolbarButton icon={Link2} label="Link" active={editor.isActive('link')} onClick={onLink} />
 			<ToolbarSeparator />
-			<ToolbarButton icon={Heading2} label="Judul bagian" active={editor.isActive('heading', { level: 2 })} onClick={() => chain().toggleHeading({ level: 2 }).run()} />
-			<ToolbarButton icon={Heading3} label="Subjudul" active={editor.isActive('heading', { level: 3 })} onClick={() => chain().toggleHeading({ level: 3 }).run()} />
-			<ToolbarButton icon={TextQuote} label="Kutipan" active={editor.isActive('blockquote')} onClick={() => chain().toggleBlockquote().run()} />
+			<ToolbarButton icon={Heading2} label="Section heading" active={editor.isActive('heading', { level: 2 })} onClick={() => chain().toggleHeading({ level: 2 }).run()} />
+			<ToolbarButton icon={Heading3} label="Subheading" active={editor.isActive('heading', { level: 3 })} onClick={() => chain().toggleHeading({ level: 3 }).run()} />
+			<ToolbarButton icon={TextQuote} label="Quote" active={editor.isActive('blockquote')} onClick={() => chain().toggleBlockquote().run()} />
 			<ToolbarSeparator />
-			<ToolbarButton icon={List} label="Daftar poin" active={editor.isActive('bulletList')} onClick={() => chain().toggleBulletList().run()} />
-			<ToolbarButton icon={ListOrdered} label="Daftar nomor" active={editor.isActive('orderedList')} onClick={() => chain().toggleOrderedList().run()} />
-			<ToolbarButton icon={SquareCode} label="Blok kode" active={editor.isActive('codeBlock')} onClick={() => chain().toggleCodeBlock().run()} />
-			<ToolbarButton icon={Minus} label="Pembatas" onClick={() => chain().setHorizontalRule().run()} />
-			<ToolbarButton icon={ImageIcon} label="Sisipkan gambar" onClick={onImage} />
+			<ToolbarButton icon={List} label="Bulleted list" active={editor.isActive('bulletList')} onClick={() => chain().toggleBulletList().run()} />
+			<ToolbarButton icon={ListOrdered} label="Numbered list" active={editor.isActive('orderedList')} onClick={() => chain().toggleOrderedList().run()} />
+			<ToolbarButton icon={SquareCode} label="Code block" active={editor.isActive('codeBlock')} onClick={() => chain().toggleCodeBlock().run()} />
+			<ToolbarButton icon={Minus} label="Divider" onClick={() => chain().setHorizontalRule().run()} />
+			<ToolbarButton icon={ImageIcon} label="Insert image" onClick={onImage} />
 		</>
 	);
 }
@@ -392,8 +392,8 @@ function LinkPanel({
 					if (event.key === 'Enter') apply();
 					if (event.key === 'Escape') onClose();
 				}}
-				placeholder="Tempel atau ketik tautan"
-				aria-label="URL tautan"
+				placeholder="Paste or type a link"
+				aria-label="Link URL"
 				className="field-inner min-h-11 w-52 min-w-0 rounded-full bg-transparent px-3 text-sm text-white outline-none placeholder:text-[#b5b0a4] sm:w-64"
 			/>
 			<button
@@ -402,13 +402,13 @@ function LinkPanel({
 				onClick={apply}
 				className="min-h-11 shrink-0 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27]"
 			>
-				Terapkan
+				Apply
 			</button>
 			{existing && (
 				<button
 					type="button"
-					title="Hapus tautan"
-					aria-label="Hapus tautan"
+					title="Remove link"
+					aria-label="Remove link"
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={remove}
 					className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-white hover:bg-white/10"
@@ -418,8 +418,8 @@ function LinkPanel({
 			)}
 			<button
 				type="button"
-				title="Batal"
-				aria-label="Batal"
+				title="Cancel"
+				aria-label="Cancel"
 				onMouseDown={(event) => event.preventDefault()}
 				onClick={onClose}
 				className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-white hover:bg-white/10"
@@ -510,7 +510,7 @@ function Toolbar({
 				<div
 					className="flex items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 					role="toolbar"
-					aria-label="Format teks"
+					aria-label="Text formatting"
 				>
 					<FormatButtons
 						editor={editor}
@@ -566,7 +566,7 @@ function ImageForm({
 		'min-h-11 w-full rounded-lg bg-white px-3 text-sm text-[#1c1b18] ring-1 ring-[#e3e0d6] outline-none placeholder:text-[#b5b0a4]';
 	return (
 		<div className="w-[min(320px,calc(100vw-48px))] rounded-2xl bg-white p-3 shadow-lg ring-1 ring-[#e3e0d6]">
-			<p className="px-1 text-sm font-medium text-[#1c1b18]">Sisipkan gambar</p>
+			<p className="px-1 text-sm font-medium text-[#1c1b18]">Insert image</p>
 			<div className="mt-3 space-y-2">
 				<input
 					autoFocus
@@ -576,15 +576,15 @@ function ImageForm({
 						if (event.key === 'Enter') insert();
 						if (event.key === 'Escape') onDone();
 					}}
-					placeholder="URL gambar https://"
-					aria-label="URL gambar"
+					placeholder="Image URL https://"
+					aria-label="Image URL"
 					className={fieldClass}
 				/>
 				<input
 					value={alt}
 					onChange={(event) => setAlt(event.target.value)}
-					placeholder="Teks alternatif"
-					aria-label="Teks alternatif gambar"
+					placeholder="Alt text"
+					aria-label="Image alt text"
 					className={fieldClass}
 				/>
 				<input
@@ -594,8 +594,8 @@ function ImageForm({
 						if (event.key === 'Enter') insert();
 						if (event.key === 'Escape') onDone();
 					}}
-					placeholder="Keterangan gambar"
-					aria-label="Keterangan gambar"
+					placeholder="Image caption"
+					aria-label="Image caption"
 					className={fieldClass}
 				/>
 			</div>
@@ -606,7 +606,7 @@ function ImageForm({
 					onClick={insert}
 					className="min-h-11 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27]"
 				>
-					Sisipkan
+					Insert
 				</button>
 				<button
 					type="button"
@@ -614,7 +614,7 @@ function ImageForm({
 					onClick={onDone}
 					className="min-h-11 rounded-full px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]"
 				>
-					Batal
+					Cancel
 				</button>
 			</div>
 		</div>
@@ -674,14 +674,14 @@ export default function TipTapField({
 			}),
 			CodeBlock.configure({ lowlight, defaultLanguage: null }),
 			ArticleImage,
-			Placeholder.configure({ placeholder: 'Tulis ceritamu' }),
+			Placeholder.configure({ placeholder: 'Tell your story' }),
 		],
 		content: initialContent as never,
 		immediatelyRender: false,
 		editorProps: {
 			attributes: {
 				class: 'article-body min-h-[46vh] outline-none',
-				'aria-label': 'Isi artikel',
+				'aria-label': 'Story body',
 			},
 		},
 		onUpdate: ({ editor: current }) => {

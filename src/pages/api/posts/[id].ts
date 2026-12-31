@@ -8,16 +8,16 @@ async function loadManageablePost(request: Request, id: string | undefined) {
 	const auth = await requireUser(request);
 	if (!auth.ok) return auth;
 	if (!getDb()) {
-		return { ok: false as const, error: jsonResponse({ error: 'Database belum terhubung.' }, 503) };
+		return { ok: false as const, error: jsonResponse({ error: 'Database is not connected.' }, 503) };
 	}
 	const post = id ? await getPostById(id) : null;
 	if (!post) {
-		return { ok: false as const, error: jsonResponse({ error: 'Artikel tidak ditemukan.' }, 404) };
+		return { ok: false as const, error: jsonResponse({ error: 'Story not found.' }, 404) };
 	}
 	if (!canManagePost(auth.user, post.authorLogin)) {
 		return {
 			ok: false as const,
-			error: jsonResponse({ error: 'Kamu hanya bisa mengelola artikelmu sendiri.' }, 403),
+			error: jsonResponse({ error: 'You can only manage your own stories.' }, 403),
 		};
 	}
 	return { ok: true as const, user: auth.user, post };
@@ -32,7 +32,7 @@ export const GET: APIRoute = async ({ request, params }) => {
 export const PUT: APIRoute = async ({ request, params }) => {
 	const loaded = await loadManageablePost(request, params.id);
 	if (!loaded.ok) return loaded.error;
-	if (!sameOrigin(request)) return jsonResponse({ error: 'Permintaan ditolak.' }, 403);
+	if (!sameOrigin(request)) return jsonResponse({ error: 'Request denied.' }, 403);
 
 	const body = await request.json().catch(() => null);
 	const validated = validatePostInput(body);
@@ -40,18 +40,18 @@ export const PUT: APIRoute = async ({ request, params }) => {
 
 	try {
 		const post = await updatePost(loaded.post.id, validated.input, loaded.post);
-		if (!post) return jsonResponse({ error: 'Artikel tidak ditemukan.' }, 404);
+		if (!post) return jsonResponse({ error: 'Story not found.' }, 404);
 		return jsonResponse({ post });
 	} catch {
-		return jsonResponse({ error: 'Artikel gagal disimpan. Coba lagi.' }, 500);
+		return jsonResponse({ error: 'Story could not be saved. Try again.' }, 500);
 	}
 };
 
 export const DELETE: APIRoute = async ({ request, params }) => {
 	const loaded = await loadManageablePost(request, params.id);
 	if (!loaded.ok) return loaded.error;
-	if (!sameOrigin(request)) return jsonResponse({ error: 'Permintaan ditolak.' }, 403);
+	if (!sameOrigin(request)) return jsonResponse({ error: 'Request denied.' }, 403);
 	const deleted = await deletePost(loaded.post.id);
-	if (!deleted) return jsonResponse({ error: 'Artikel tidak ditemukan.' }, 404);
+	if (!deleted) return jsonResponse({ error: 'Story not found.' }, 404);
 	return jsonResponse({ ok: true });
 };

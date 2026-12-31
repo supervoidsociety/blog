@@ -2,7 +2,7 @@
 import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
 import StoryRow from '../components/StoryRow.astro';
-import { formatDateShortId, type BlogUser, type Post } from '../lib/cms';
+import { formatDateShort, type BlogUser, type Post } from '../lib/cms';
 
 interface Props {
 	post: Post;
@@ -21,7 +21,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 ---
 
 <!doctype html>
-<html lang="id">
+<html lang="en">
 	<head>
 		<BaseHead
 			title={`${post.title} — Hengker's Blog`}
@@ -38,7 +38,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 		>
 		</div>
 		<Header />
-		<main id="konten" class="mx-auto w-full max-w-[728px] px-5">
+		<main id="content" class="mx-auto w-full max-w-[728px] px-5">
 			<article class="pt-8 sm:pt-12">
 				<h1 class="text-balance font-display text-[34px] font-semibold leading-[1.14] tracking-[-0.015em] text-[#1c1b18] sm:text-[42px]">
 					{post.title}
@@ -58,11 +58,11 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 					}
 					<div class="min-w-0 flex-1 text-sm leading-snug">
 						<p class="break-words font-medium text-[#1c1b18]">{authorName}</p>
-						<p class="font-mono text-[13px] text-[#6f6a61]">{formatDateShortId(post.pubDate)}</p>
+						<p class="font-mono text-[13px] text-[#6f6a61]">{formatDateShort(post.pubDate)}</p>
 						{
 							showUpdated && (
 								<p class="font-mono text-[13px] text-[#6f6a61]">
-									Diperbarui {formatDateShortId(post.updatedAt)}
+									Updated {formatDateShort(post.updatedAt)}
 								</p>
 							)
 						}
@@ -73,8 +73,8 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 							type="button"
 							id="copy-link"
 							data-url={pageUrl}
-							aria-label="Salin tautan artikel"
-							title="Salin tautan"
+							aria-label="Copy story link"
+							title="Copy link"
 							class="flex h-11 w-11 items-center justify-center rounded-full text-[#6f6a61] hover:bg-[#f1efe9] hover:text-[#1c1b18]"
 						>
 							<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -86,8 +86,8 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 							href={shareX}
 							target="_blank"
 							rel="noreferrer"
-							aria-label="Bagikan ke X"
-							title="Bagikan ke X"
+							aria-label="Share on X"
+							title="Share on X"
 							class="flex h-11 w-11 items-center justify-center rounded-full text-[#6f6a61] hover:bg-[#f1efe9] hover:text-[#1c1b18]"
 						>
 							<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -98,8 +98,8 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 							href={shareWa}
 							target="_blank"
 							rel="noreferrer"
-							aria-label="Bagikan ke WhatsApp"
-							title="Bagikan ke WhatsApp"
+							aria-label="Share on WhatsApp"
+							title="Share on WhatsApp"
 							class="flex h-11 w-11 items-center justify-center rounded-full text-[#6f6a61] hover:bg-[#f1efe9] hover:text-[#1c1b18]"
 						>
 							<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -114,7 +114,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 					<slot />
 				</div>
 
-				<section aria-label="Tentang penulis" class="mt-14 border-t border-[#f1efe9] pt-8">
+				<section aria-label="About the author" class="mt-14 border-t border-[#f1efe9] pt-8">
 					<div class="flex items-start gap-4">
 						{
 							authorAvatar && (
@@ -129,7 +129,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 							)
 						}
 						<div class="min-w-0">
-							<p class="text-sm text-[#6f6a61]">Ditulis oleh</p>
+							<p class="text-sm text-[#6f6a61]">Written by</p>
 							<h2 class="mt-0.5 font-display text-[22px] font-semibold tracking-[-0.01em] text-[#1c1b18]">{authorName}</h2>
 							{author?.bio && <p class="mt-2 leading-relaxed text-[#1c1b18]">{author.bio}</p>}
 							{
@@ -140,7 +140,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 										rel="noreferrer"
 										class="mt-2 inline-block font-mono text-[13px] font-medium text-[#0c4a32] hover:text-[#093a27] hover:underline"
 									>
-										Lihat di GitHub
+										View on GitHub
 									</a>
 								)
 							}
@@ -151,8 +151,8 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 
 			{
 				related.length > 0 && (
-					<section aria-label="Artikel terkait" class="mt-16">
-						<h2 class="text-2xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">Baca juga</h2>
+					<section aria-label="Related stories" class="mt-16">
+						<h2 class="text-2xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">Read next</h2>
 						<div class="mt-2">
 							{related.map(({ post: rel, author: relAuthor }) => (
 								<StoryRow post={rel} author={relAuthor} />
@@ -194,7 +194,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 					wrap.appendChild(pre);
 					var label = document.createElement('span');
 					label.className = 'code-lang';
-					label.textContent = pre.getAttribute('data-language') || 'Teks biasa';
+					label.textContent = pre.getAttribute('data-language') || 'Plain text';
 					wrap.appendChild(label);
 					var copyIcon =
 						'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>';
@@ -204,19 +204,19 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 					copy.type = 'button';
 					copy.className = 'code-copy';
 					copy.innerHTML = copyIcon;
-					copy.setAttribute('aria-label', 'Salin kode');
-					copy.setAttribute('title', 'Salin');
+					copy.setAttribute('aria-label', 'Copy code');
+					copy.setAttribute('title', 'Copy');
 					copy.addEventListener('click', function () {
 						var code = pre.querySelector('code');
 						var text = code ? code.textContent : pre.textContent;
 						function done() {
 							copy.innerHTML = checkIcon;
-							copy.setAttribute('aria-label', 'Disalin');
-							copy.setAttribute('title', 'Disalin');
+							copy.setAttribute('aria-label', 'Copied');
+							copy.setAttribute('title', 'Copied');
 							setTimeout(function () {
 								copy.innerHTML = copyIcon;
-								copy.setAttribute('aria-label', 'Salin kode');
-								copy.setAttribute('title', 'Salin');
+								copy.setAttribute('aria-label', 'Copy code');
+								copy.setAttribute('title', 'Copy');
 							}, 2000);
 						}
 						if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -232,8 +232,8 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 					button.addEventListener('click', function () {
 						var url = button.getAttribute('data-url') || window.location.href;
 						function done() {
-							if (status) status.textContent = 'Tautan disalin.';
-							button.setAttribute('title', 'Tautan disalin');
+							if (status) status.textContent = 'Link copied.';
+							button.setAttribute('title', 'Link copied');
 						}
 						if (navigator.clipboard && navigator.clipboard.writeText) {
 							navigator.clipboard.writeText(url).then(done, function () {});

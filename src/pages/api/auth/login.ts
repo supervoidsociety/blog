@@ -6,7 +6,7 @@ export const prerender = false;
 
 export const GET: APIRoute = ({ request, redirect }) => {
 	if (!authConfigured()) {
-		return redirect('/admin?error=belum-dikonfigurasi');
+		return redirect('/admin?error=not-configured');
 	}
 	const state = randomToken();
 	const callback = new URL('/api/auth/callback', request.url);

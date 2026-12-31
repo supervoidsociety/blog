@@ -45,8 +45,8 @@ export default function ArticleEditor({
 	const [message, setMessage] = useState<string | null>(
 		savedNotice
 			? initial?.status === 'published'
-				? 'Terbit. Artikel sudah tampil di blog.'
-				: 'Draf tersimpan.'
+				? 'Published. The story is now live on the blog.'
+				: 'Draft saved.'
 			: null,
 	);
 	const [error, setError] = useState<string | null>(null);
@@ -104,7 +104,7 @@ export default function ArticleEditor({
 	const save = async (nextStatus: 'draft' | 'published') => {
 		if (saving) return;
 		if (!title.trim()) {
-			setError('Judul wajib diisi sebelum menyimpan.');
+			setError('A title is required before saving.');
 			return;
 		}
 		setSaving(true);
@@ -130,21 +130,21 @@ export default function ArticleEditor({
 				post?: Article;
 				error?: string;
 			};
-			if (!response.ok || !data.post) throw new Error(data.error ?? 'Artikel gagal disimpan.');
+			if (!response.ok || !data.post) throw new Error(data.error ?? 'Failed to save the story.');
 			setStatus(data.post.status);
 			setSlug(data.post.slug);
 			setDirty(false);
 			if (!initial) {
-				window.location.replace(`/admin/edit/${data.post.id}?tersimpan=1`);
+				window.location.replace(`/admin/edit/${data.post.id}?saved=1`);
 				return;
 			}
 			setMessage(
 				data.post.status === 'published'
-					? 'Terbit. Artikel sudah tampil di blog.'
-					: 'Draf tersimpan.',
+					? 'Published. The story is now live on the blog.'
+					: 'Draft saved.',
 			);
 		} catch (saveError) {
-			setError(saveError instanceof Error ? saveError.message : 'Artikel gagal disimpan.');
+			setError(saveError instanceof Error ? saveError.message : 'Failed to save the story.');
 		} finally {
 			setSaving(false);
 		}
@@ -169,10 +169,10 @@ export default function ArticleEditor({
 		try {
 			const response = await fetch(`/api/posts/${initial.id}`, { method: 'DELETE' });
 			const data = (await response.json().catch(() => ({}))) as { error?: string };
-			if (!response.ok) throw new Error(data.error ?? 'Artikel gagal dihapus.');
-			window.location.replace('/admin?terhapus=1');
+			if (!response.ok) throw new Error(data.error ?? 'Failed to delete the story.');
+			window.location.replace('/admin?deleted=1');
 		} catch (deleteError) {
-			setError(deleteError instanceof Error ? deleteError.message : 'Artikel gagal dihapus.');
+			setError(deleteError instanceof Error ? deleteError.message : 'Failed to delete the story.');
 			setDeleting(false);
 		}
 	};
@@ -182,9 +182,9 @@ export default function ArticleEditor({
 			<div className="py-4">
 				<div role="status" aria-live="polite">
 					<p className="text-sm font-medium text-[#1c1b18]">
-						{status === 'published' ? 'Terbit' : 'Draf'}
+						{status === 'published' ? 'Published' : 'Draft'}
 					</p>
-					{dirty && <p className="text-sm text-[#6f6a61]">Belum disimpan</p>}
+					{dirty && <p className="text-sm text-[#6f6a61]">Unsaved</p>}
 				</div>
 				<div className="mt-3 flex flex-wrap items-center justify-end gap-2">
 					<button
@@ -193,7 +193,7 @@ export default function ArticleEditor({
 						onClick={() => void save('draft')}
 						className="min-h-11 rounded-full px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#1c1b18] hover:bg-[#f1efe9] disabled:opacity-50"
 					>
-						{saving ? 'Menyimpan…' : status === 'published' ? 'Jadikan draf' : 'Simpan draf'}
+						{saving ? 'Saving…' : status === 'published' ? 'Move to draft' : 'Save draft'}
 					</button>
 					<button
 						type="button"
@@ -201,7 +201,7 @@ export default function ArticleEditor({
 						onClick={() => void save('published')}
 						className="min-h-11 rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 					>
-						{saving ? 'Menyimpan…' : status === 'published' ? 'Simpan' : 'Terbitkan'}
+						{saving ? 'Saving…' : status === 'published' ? 'Save' : 'Publish'}
 					</button>
 				</div>
 			</div>
@@ -234,7 +234,7 @@ export default function ArticleEditor({
 						<>
 							{' '}
 							<a href={`/posts/${slug}/`} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2">
-								Lihat artikel
+								View story
 							</a>
 						</>
 					)}
@@ -242,7 +242,7 @@ export default function ArticleEditor({
 			)}
 
 			<section
-				aria-label="Editor artikel"
+				aria-label="Story editor"
 				className="editor-surface mx-auto max-w-[680px] pt-4 sm:pt-8"
 				onContextMenu={(event) => {
 					// The black toolbar owns copy/cut/paste/select-all here, so
@@ -252,7 +252,7 @@ export default function ArticleEditor({
 					// pasting a URL into them is exactly where the native
 					// menu is useful and our toolbar does not reach.
 					const target = event.target as HTMLElement;
-					if (target.closest('input, textarea:not([aria-label="Judul artikel"]), select')) {
+					if (target.closest('input, textarea:not([aria-label="Story title"]), select')) {
 						return;
 					}
 					event.preventDefault();
@@ -265,8 +265,8 @@ export default function ArticleEditor({
 						setDirty(true);
 					}}
 					rows={2}
-					placeholder="Judul"
-					aria-label="Judul artikel"
+					placeholder="Title"
+					aria-label="Story title"
 					className="field-inner auto-grow w-full resize-none bg-transparent font-display text-[34px] font-semibold leading-[1.14] tracking-[-0.015em] text-[#1c1b18] outline-none placeholder:text-[#b5b0a4] sm:text-[42px]"
 				/>
 				<div className="relative mt-8">
@@ -287,28 +287,28 @@ export default function ArticleEditor({
 					{!editorReady && (
 						<div
 							className="article-body min-h-[46vh]"
-							aria-label="Isi artikel"
+							aria-label="Story body"
 							aria-busy="true"
 							// Stored content is sanitised server-side on save.
 							dangerouslySetInnerHTML={{
 								__html:
 									initial?.contentHtml && initial.contentHtml.trim() !== '<p></p>'
 										? initial.contentHtml
-										: '<p><span style="color:#b5b0a4">Tulis ceritamu</span></p>',
+										: '<p><span style="color:#b5b0a4">Tell your story</span></p>',
 							}}
 						/>
 					)}
 				</div>
 
 				<p className="mt-10 border-t border-[#f1efe9] pt-4 text-sm text-[#6f6a61]">
-					{wordCount.toLocaleString('id-ID')} kata
+					{wordCount.toLocaleString('en-US')} words
 				</p>
 				{initial && (
 					<div className="mt-10 border-t border-[#f1efe9] pt-5">
 						{confirmDelete ? (
 							<div>
 								<p className="text-sm leading-relaxed text-[#1c1b18]">
-									Hapus “{initial.title}” selamanya? Tindakan ini tidak bisa dibatalkan.
+									Delete “{initial.title}” permanently? This can't be undone.
 								</p>
 								<div className="mt-3 flex justify-end gap-2">
 									<button
@@ -317,14 +317,14 @@ export default function ArticleEditor({
 										onClick={() => void remove()}
 										className="min-h-11 rounded-full bg-[#c0392b] px-5 text-sm font-medium text-white disabled:opacity-50"
 									>
-										{deleting ? 'Menghapus…' : 'Ya, hapus'}
+										{deleting ? 'Deleting…' : 'Yes, delete'}
 									</button>
 									<button
 										type="button"
 										onClick={() => setConfirmDelete(false)}
 										className="min-h-11 rounded-full px-5 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#f1efe9]"
 									>
-										Batal
+										Cancel
 									</button>
 								</div>
 							</div>
@@ -334,12 +334,12 @@ export default function ArticleEditor({
 								onClick={() => setConfirmDelete(true)}
 								className="ml-auto block min-h-11 text-sm font-medium text-[#c0392b] hover:underline"
 							>
-								Hapus artikel ini
+								Delete this story
 							</button>
 						)}
 					</div>
 				)}
-				<span className="sr-only">Editor untuk {user.name}</span>
+				<span className="sr-only">Editor for {user.name}</span>
 			</section>
 		</main>
 	);

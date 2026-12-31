@@ -27,7 +27,7 @@ async function guardLastAdmin(targetLogin: string): Promise<Response | null> {
 	if (target?.role === 'admin' && target.status !== 'disabled') {
 		if ((await countActiveAdmins()) <= 1) {
 			return jsonResponse(
-				{ error: 'Admin terakhir tidak bisa dihapus, dinonaktifkan, atau diturunkan perannya.' },
+				{ error: 'The last admin cannot be deleted, disabled, or demoted.' },
 				409,
 			);
 		}
@@ -38,29 +38,29 @@ async function guardLastAdmin(targetLogin: string): Promise<Response | null> {
 export const PUT: APIRoute = async ({ request, params }) => {
 	const auth = await requireUser(request, ['admin']);
 	if (!auth.ok) return auth.error;
-	if (!sameOrigin(request)) return jsonResponse({ error: 'Permintaan ditolak.' }, 403);
-	if (!getDb()) return jsonResponse({ error: 'Database belum terhubung.' }, 503);
+	if (!sameOrigin(request)) return jsonResponse({ error: 'Request denied.' }, 403);
+	if (!getDb()) return jsonResponse({ error: 'Database is not connected.' }, 503);
 	const login = params.login ?? '';
 	const target = await getUserByLogin(login);
-	if (!target) return jsonResponse({ error: 'Pengguna tidak ditemukan.' }, 404);
+	if (!target) return jsonResponse({ error: 'User not found.' }, 404);
 
 	const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-	if (!body) return jsonResponse({ error: 'Data tidak valid.' }, 400);
+	if (!body) return jsonResponse({ error: 'Invalid data.' }, 400);
 	const patch: UserPatch = {};
 	if (typeof body.name === 'string') {
 		patch.name = body.name.trim().slice(0, 80);
-		if (!patch.name) return jsonResponse({ error: 'Nama tampil wajib diisi.' }, 400);
+		if (!patch.name) return jsonResponse({ error: 'Display name is required.' }, 400);
 	}
 	if (typeof body.bio === 'string') patch.bio = body.bio.trim().slice(0, 300);
 	if (typeof body.role === 'string') {
 		if (!ROLES.includes(body.role as UserRole)) {
-			return jsonResponse({ error: 'Peran tidak valid.' }, 400);
+			return jsonResponse({ error: 'Invalid role.' }, 400);
 		}
 		patch.role = body.role as UserRole;
 	}
 	if (typeof body.status === 'string') {
 		if (!STATUSES.includes(body.status as UserStatus)) {
-			return jsonResponse({ error: 'Status tidak valid.' }, 400);
+			return jsonResponse({ error: 'Invalid status.' }, 400);
 		}
 		patch.status = body.status as UserStatus;
 	}
@@ -70,7 +70,7 @@ export const PUT: APIRoute = async ({ request, params }) => {
 	const disabling = patch.status === 'disabled' && target.status !== 'disabled';
 	if (isSelf && (demoting || disabling)) {
 		return jsonResponse(
-			{ error: 'Kamu tidak bisa menurunkan peran atau menonaktifkan akunmu sendiri.' },
+			{ error: 'You cannot demote or disable your own account.' },
 			409,
 		);
 	}
@@ -80,25 +80,25 @@ export const PUT: APIRoute = async ({ request, params }) => {
 	}
 
 	const user = await updateUser(target.login, patch);
-	if (!user) return jsonResponse({ error: 'Pengguna tidak ditemukan.' }, 404);
+	if (!user) return jsonResponse({ error: 'User not found.' }, 404);
 	return jsonResponse({ user: publicUser(user) });
 };
 
 export const DELETE: APIRoute = async ({ request, params }) => {
 	const auth = await requireUser(request, ['admin']);
 	if (!auth.ok) return auth.error;
-	if (!sameOrigin(request)) return jsonResponse({ error: 'Permintaan ditolak.' }, 403);
-	if (!getDb()) return jsonResponse({ error: 'Database belum terhubung.' }, 503);
+	if (!sameOrigin(request)) return jsonResponse({ error: 'Request denied.' }, 403);
+	if (!getDb()) return jsonResponse({ error: 'Database is not connected.' }, 503);
 	const login = params.login ?? '';
 	const target = await getUserByLogin(login);
-	if (!target) return jsonResponse({ error: 'Pengguna tidak ditemukan.' }, 404);
+	if (!target) return jsonResponse({ error: 'User not found.' }, 404);
 	if (auth.user.login.toLowerCase() === target.login.toLowerCase()) {
-		return jsonResponse({ error: 'Kamu tidak bisa menghapus akunmu sendiri.' }, 409);
+		return jsonResponse({ error: 'You cannot delete your own account.' }, 409);
 	}
 	const guard = await guardLastAdmin(target.login);
 	if (guard) return guard;
 	// Posts and bylines stay; only CMS access is removed.
 	const deleted = await deleteUser(target.login);
-	if (!deleted) return jsonResponse({ error: 'Pengguna tidak ditemukan.' }, 404);
+	if (!deleted) return jsonResponse({ error: 'User not found.' }, 404);
 	return jsonResponse({ ok: true });
 };

@@ -6,16 +6,16 @@ import type { Article, CmsInitialData, CmsUser } from './types';
 import { UserEditPage, UserNewPage, UsersListPage } from './UsersPage';
 
 const ERROR_MESSAGES: Record<string, string> = {
-	'belum-dikonfigurasi':
-		'Login GitHub belum dikonfigurasi di server. Pasang GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, dan SESSION_SECRET sebagai secret Worker, lalu coba lagi.',
-	'state-tidak-valid': 'Sesi login kedaluwarsa. Coba login lagi.',
-	'login-gagal': 'GitHub menolak proses login. Coba lagi sebentar lagi.',
-	'akun-tidak-diizinkan':
-		'Akun GitHub itu belum ada di daftar pengguna blog ini, jadi akses ruang redaksi ditolak. Minta admin menambahkan username GitHub kamu di halaman Pengguna.',
+	'not-configured':
+		'GitHub sign-in is not configured on the server. Set GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, and SESSION_SECRET as Worker secrets, then try again.',
+	'invalid-state': 'Your sign-in session expired. Try signing in again.',
+	'login-failed': 'GitHub rejected the sign-in. Try again in a moment.',
+	'account-not-allowed':
+		'That GitHub account is not on this blog\'s user list, so newsroom access was denied. Ask an admin to add your GitHub username on the Users page.',
 };
 
 function formatDate(iso: string): string {
-	return new Intl.DateTimeFormat('id-ID', {
+	return new Intl.DateTimeFormat('en-US', {
 		day: 'numeric',
 		month: 'short',
 		year: 'numeric',
@@ -35,7 +35,7 @@ function LoginScreen({
 	return (
 		<main className="mx-auto flex min-h-[calc(100vh-180px)] w-full max-w-[600px] flex-col items-start justify-center px-5 py-16">
 <h1 className="text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">
-				Selamat datang kembali.
+				Welcome back.
 			</h1>
 			{error && ERROR_MESSAGES[error] && (
 				<p role="alert" className="mt-6 w-full rounded-lg bg-[#fdf3f1] px-4 py-3 text-left text-sm leading-relaxed text-[#8c2b1f]">
@@ -44,7 +44,7 @@ function LoginScreen({
 			)}
 			{!database && (
 				<p role="alert" className="mt-6 w-full rounded-lg bg-[#fdf3f1] px-4 py-3 text-left text-sm leading-relaxed text-[#8c2b1f]">
-					Database artikel belum terhubung ke Worker. Periksa binding D1 bernama DB.
+					The article database is not connected to the Worker. Check the D1 binding named DB.
 				</p>
 			)}
 			<a
@@ -59,11 +59,11 @@ function LoginScreen({
 				<svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor">
 					<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
 				</svg>
-				Masuk dengan GitHub
+				Sign in with GitHub
 			</a>
 			{!configured && (
 				<p className="mt-4 text-sm text-[#6f6a61]">
-					Login belum aktif karena GitHub OAuth App belum dipasang di server.
+					Sign-in is not active yet because the GitHub OAuth App is not set up on the server.
 				</p>
 			)}
 		</main>
@@ -84,7 +84,7 @@ function Dashboard({
 	const [query, setQuery] = useState('');
 	const [filter, setFilter] = useState<'published' | 'draft'>('published');
 	const [deletingId, setDeletingId] = useState<string | null>(null);
-	const notice = deletedNotice ? 'Artikel sudah dihapus.' : null;
+	const notice = deletedNotice ? 'The story has been deleted.' : null;
 	const listRef = useRef<HTMLUListElement | null>(null);
 	const hadSkeleton = useRef(initialPosts === null);
 
@@ -96,7 +96,7 @@ function Dashboard({
 					posts?: Article[];
 					error?: string;
 				};
-				if (!response.ok) throw new Error(data.error ?? 'Daftar artikel gagal dimuat.');
+				if (!response.ok) throw new Error(data.error ?? 'Failed to load the story list.');
 				setPosts(data.posts ?? []);
 			})
 			.catch((loadError: Error) => setError(loadError.message));
@@ -132,16 +132,16 @@ function Dashboard({
 	}, [posts, query, filter]);
 
 	const remove = async (post: Article) => {
-		if (!window.confirm(`Hapus “${post.title}” selamanya?`)) return;
+		if (!window.confirm(`Delete “${post.title}” permanently?`)) return;
 		setDeletingId(post.id);
 		setError(null);
 		try {
 			const response = await fetch(`/api/posts/${post.id}`, { method: 'DELETE' });
 			const data = (await response.json().catch(() => ({}))) as { error?: string };
-			if (!response.ok) throw new Error(data.error ?? 'Artikel gagal dihapus.');
+			if (!response.ok) throw new Error(data.error ?? 'Failed to delete the story.');
 			setPosts((current) => current?.filter((item) => item.id !== post.id) ?? current);
 		} catch (deleteError) {
-			setError(deleteError instanceof Error ? deleteError.message : 'Artikel gagal dihapus.');
+			setError(deleteError instanceof Error ? deleteError.message : 'Failed to delete the story.');
 		} finally {
 			setDeletingId(null);
 		}
@@ -151,12 +151,12 @@ function Dashboard({
 		<>
 			<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
 				<div className="pt-8 sm:pt-12">
-					<h1 className="text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">Cerita</h1>
+					<h1 className="text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">Stories</h1>
 					<a
 						href="/admin/new"
 						className="mt-5 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
 					>
-						Tulis cerita
+						Write a story
 					</a>
 				</div>
 
@@ -172,11 +172,11 @@ function Dashboard({
 				)}
 
 				<div className="mt-8 border-b border-[#f1efe9]">
-					<div className="flex gap-6" role="tablist" aria-label="Saring status">
+					<div className="flex gap-6" role="tablist" aria-label="Filter by status">
 						{(
 							[
-								['published', `Terbit ${counts.published}`],
-								['draft', `Draf ${counts.draft}`],
+								['published', `Published ${counts.published}`],
+								['draft', `Drafts ${counts.draft}`],
 							] as const
 						).map(([value, label]) => (
 							<button
@@ -198,35 +198,35 @@ function Dashboard({
 				</div>
 				<div className="mt-4 flex justify-end">
 						<label className="sr-only" htmlFor="stories-search">
-							Cari cerita
+							Search stories
 						</label>
 						<input
 							id="stories-search"
 							value={query}
 							onChange={(event) => setQuery(event.target.value)}
-							placeholder="Cari judul"
+							placeholder="Search titles"
 							autoComplete="off"
 							className="min-h-11 w-full rounded-full bg-[#faf9f6] px-4 py-2 text-sm outline-none placeholder:text-[#6f6a61] sm:w-72"
 						/>
 				</div>
 
-				{posts === null && !error && <SkeletonRows label="Memuat cerita" />}
+				{posts === null && !error && <SkeletonRows label="Loading stories" />}
 
 				{posts !== null && visible.length === 0 && (
 					<div className="py-16">
 						<p className="text-2xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">
 							{posts.length === 0
-								? 'Belum ada cerita.'
+								? 'No stories yet.'
 								: filter === 'draft'
-									? 'Tidak ada draf.'
-									: 'Tidak ada yang cocok.'}
+									? 'No drafts.'
+									: 'No matches.'}
 						</p>
 						{posts.length === 0 && (
 							<a
 								href="/admin/new"
 								className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
 							>
-								Tulis cerita pertama
+								Write your first story
 							</a>
 						)}
 					</div>
@@ -266,7 +266,7 @@ function Dashboard({
 												rel="noreferrer"
 												className="flex min-h-11 items-center rounded-full px-2 font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
 											>
-												Lihat
+												View
 											</a>
 										)}
 										<button
@@ -275,7 +275,7 @@ function Dashboard({
 											onClick={() => void remove(post)}
 											className="min-h-11 rounded-full px-2 font-medium text-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
 										>
-											{deletingId === post.id ? 'Menghapus…' : 'Hapus'}
+											{deletingId === post.id ? 'Deleting…' : 'Delete'}
 										</button>
 									</div>
 								</div>
@@ -334,7 +334,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 					post?: Article;
 					error?: string;
 				};
-				if (!response.ok || !data.post) throw new Error(data.error ?? 'Artikel tidak ditemukan.');
+				if (!response.ok || !data.post) throw new Error(data.error ?? 'Story not found.');
 				setArticle(data.post);
 			})
 			.catch((error: Error) => setLoadError(error.message));
@@ -345,7 +345,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 	if (!state) {
 		return (
 			<main className="mx-auto w-full max-w-[728px] px-5 pb-24 pt-8 sm:pt-12">
-				<SkeletonRows label="Memuat ruang redaksi" />
+				<SkeletonRows label="Loading newsroom" />
 			</main>
 		);
 	}
@@ -363,12 +363,12 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 		if (state.user.role !== 'admin') {
 			return (
 				<main className="mx-auto max-w-[728px] px-5 py-16">
-						<h1 className="text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">Khusus admin</h1>
+						<h1 className="text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">Admins only</h1>
 						<p className="mt-3 text-[#6f6a61]">
-							Halaman pengguna hanya bisa dibuka admin. Peranmu saat ini {state.user.role}.
+							Only admins can open the Users page. Your current role is {state.user.role}.
 						</p>
 						<a href="/admin" className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]">
-							Kembali ke Cerita
+							Back to Stories
 						</a>
 				</main>
 			);
@@ -407,11 +407,11 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 			return (
 				<main className="mx-auto max-w-[680px] px-5 py-16">
 					<h1 className="text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">
-						Artikel tidak bisa dibuka
+						This story can't be opened
 					</h1>
 					<p className="mt-3 text-[#6f6a61]">{loadError}</p>
 					<a href="/admin" className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]">
-						Kembali ke Cerita
+						Back to Stories
 					</a>
 				</main>
 			);

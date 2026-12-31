@@ -210,11 +210,11 @@ export async function requireUser(
 	roles?: UserRole[],
 ): Promise<{ ok: true; user: SessionUser } | { ok: false; error: Response }> {
 	const user = await getSessionUser(request);
-	if (!user) return { ok: false, error: jsonResponse({ error: 'Login dulu dengan GitHub.' }, 401) };
+	if (!user) return { ok: false, error: jsonResponse({ error: 'Sign in with GitHub first.' }, 401) };
 	if (roles && !roles.includes(user.role)) {
 		return {
 			ok: false,
-			error: jsonResponse({ error: 'Peranmu tidak punya akses untuk tindakan ini.' }, 403),
+			error: jsonResponse({ error: 'Your role does not have access to this action.' }, 403),
 		};
 	}
 	return { ok: true, user };

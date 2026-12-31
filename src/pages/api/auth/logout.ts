@@ -9,7 +9,7 @@ import {
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request }) => {
-	if (!sameOrigin(request)) return jsonResponse({ error: 'Permintaan ditolak.' }, 403);
+	if (!sameOrigin(request)) return jsonResponse({ error: 'Request denied.' }, 403);
 	await deleteCurrentSession(request);
 	return new Response(JSON.stringify({ ok: true }), {
 		headers: {

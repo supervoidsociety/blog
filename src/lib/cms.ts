@@ -320,7 +320,7 @@ export interface PostInput {
 }
 
 async function uniqueSlug(db: D1Database, title: string): Promise<string> {
-	const base = slugify(title) || 'artikel';
+	const base = slugify(title) || 'story';
 	const rows = await query<{ slug: string }>(
 		db,
 		'SELECT slug FROM posts WHERE slug = ? OR slug LIKE ?',
@@ -337,7 +337,7 @@ async function uniqueSlug(db: D1Database, title: string): Promise<string> {
 
 export async function createPost(input: PostInput, authorLogin: string): Promise<Post> {
 	const db = getDb();
-	if (!db) throw new Error('Database belum terhubung.');
+	if (!db) throw new Error('Database is not connected.');
 	await ensureSchema(db);
 	const now = new Date().toISOString();
 	// Slug is derived from the title and made unique; retry a few times in
@@ -366,14 +366,14 @@ export async function createPost(input: PostInput, authorLogin: string): Promise
 				)
 				.run();
 			const post = await getPostById(id);
-			if (!post) throw new Error('Artikel gagal disimpan.');
+			if (!post) throw new Error('Story could not be saved.');
 			return post;
 		} catch (error) {
 			if (attempt < 4 && error instanceof Error && /unique/i.test(error.message)) continue;
 			throw error;
 		}
 	}
-	throw new Error('Artikel gagal disimpan.');
+	throw new Error('Story could not be saved.');
 }
 
 export async function updatePost(
@@ -382,7 +382,7 @@ export async function updatePost(
 	existing: Post,
 ): Promise<Post | null> {
 	const db = getDb();
-	if (!db) throw new Error('Database belum terhubung.');
+	if (!db) throw new Error('Database is not connected.');
 	await ensureSchema(db);
 	const now = new Date().toISOString();
 	// Slug never changes on edit, so existing URLs keep working. The publish
@@ -403,7 +403,7 @@ export async function updatePost(
 
 export async function deletePost(id: string): Promise<boolean> {
 	const db = getDb();
-	if (!db) throw new Error('Database belum terhubung.');
+	if (!db) throw new Error('Database is not connected.');
 	await ensureSchema(db);
 	const result = await db.prepare('DELETE FROM posts WHERE id = ?').bind(id).run();
 	return Boolean(result.meta.changes);
@@ -499,15 +499,15 @@ export function sanitizeHtml(html: string): string {
 }
 
 export function validatePostInput(body: unknown): { input: PostInput } | { error: string } {
-	if (!body || typeof body !== 'object') return { error: 'Data artikel tidak valid.' };
+	if (!body || typeof body !== 'object') return { error: 'Invalid story data.' };
 	const data = body as Record<string, unknown>;
 
 	const title = typeof data.title === 'string' ? data.title.trim() : '';
-	if (!title) return { error: 'Judul wajib diisi.' };
-	if (title.length > 200) return { error: 'Judul maksimal 200 karakter.' };
+	if (!title) return { error: 'Title is required.' };
+	if (title.length > 200) return { error: 'Title must be at most 200 characters.' };
 
 	const contentHtml = typeof data.contentHtml === 'string' ? data.contentHtml : '';
-	if (contentHtml.length > 500_000) return { error: 'Isi artikel terlalu panjang.' };
+	if (contentHtml.length > 500_000) return { error: 'Story content is too long.' };
 
 	let contentJson: string | null = null;
 	if (typeof data.contentJson === 'string' && data.contentJson.length <= 500_000) {
@@ -568,7 +568,7 @@ export interface NewUser {
 
 export async function createUser(input: NewUser): Promise<BlogUser> {
 	const db = getDb();
-	if (!db) throw new Error('Database belum terhubung.');
+	if (!db) throw new Error('Database is not connected.');
 	await ensureSchema(db);
 	await db
 		.prepare(
@@ -587,7 +587,7 @@ export async function createUser(input: NewUser): Promise<BlogUser> {
 		)
 		.run();
 	const user = await getUserByLogin(input.login);
-	if (!user) throw new Error('Pengguna gagal dibuat.');
+	if (!user) throw new Error('User could not be created.');
 	return user;
 }
 
@@ -600,7 +600,7 @@ export interface UserPatch {
 
 export async function updateUser(login: string, patch: UserPatch): Promise<BlogUser | null> {
 	const db = getDb();
-	if (!db) throw new Error('Database belum terhubung.');
+	if (!db) throw new Error('Database is not connected.');
 	await ensureSchema(db);
 	const sets: string[] = [];
 	const params: unknown[] = [];
@@ -619,7 +619,7 @@ export async function updateUser(login: string, patch: UserPatch): Promise<BlogU
 
 export async function deleteUser(login: string): Promise<boolean> {
 	const db = getDb();
-	if (!db) throw new Error('Database belum terhubung.');
+	if (!db) throw new Error('Database is not connected.');
 	await ensureSchema(db);
 	await db.prepare('DELETE FROM sessions WHERE lower(user_login) = lower(?)').bind(login).run();
 	const result = await db
@@ -714,7 +714,7 @@ export async function createSessionRecord(input: {
 	expiresAt: string;
 }): Promise<SessionRecord> {
 	const db = getDb();
-	if (!db) throw new Error('Database belum terhubung.');
+	if (!db) throw new Error('Database is not connected.');
 	await ensureSchema(db);
 	const now = new Date().toISOString();
 	// Opportunistic cleanup of expired sessions.
@@ -808,12 +808,12 @@ export async function deleteOtherSessions(userLogin: string, keepId: string): Pr
 	return result.meta.changes ?? 0;
 }
 
-export function formatDateShortId(iso: string): string {
+export function formatDateShort(iso: string): string {
 	const date = new Date(iso);
 	if (Number.isNaN(date.getTime())) return '';
 	const now = new Date();
 	const sameYear = date.getFullYear() === now.getFullYear();
-	return new Intl.DateTimeFormat('id-ID', {
+	return new Intl.DateTimeFormat('en-US', {
 		day: 'numeric',
 		month: 'short',
 		...(sameYear ? {} : { year: 'numeric' as const }),
@@ -821,10 +821,10 @@ export function formatDateShortId(iso: string): string {
 	}).format(date);
 }
 
-export function formatDateId(iso: string): string {
+export function formatDateLong(iso: string): string {
 	const date = new Date(iso);
 	if (Number.isNaN(date.getTime())) return '';
-	return new Intl.DateTimeFormat('id-ID', {
+	return new Intl.DateTimeFormat('en-US', {
 		day: 'numeric',
 		month: 'long',
 		year: 'numeric',

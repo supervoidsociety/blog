@@ -12,7 +12,7 @@ export const prerender = false;
 const { slug } = Astro.params;
 const post = slug ? await getPublishedPostBySlug(slug) : null;
 if (!post) {
-	return new Response('Artikel tidak ditemukan.', { status: 404 });
+	return new Response('Story not found.', { status: 404 });
 }
 const users = await getUsersByLogin();
 const author = users.get(post.authorLogin.toLowerCase()) ?? null;

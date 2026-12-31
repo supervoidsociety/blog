@@ -8,9 +8,9 @@ export const prerender = false;
 export const GET: APIRoute = async ({ request }) => {
 	const auth = await requireUser(request);
 	if (!auth.ok) return auth.error;
-	if (!getDb()) return jsonResponse({ error: 'Database belum terhubung.' }, 503);
+	if (!getDb()) return jsonResponse({ error: 'Database is not connected.' }, 503);
 	const user = await getUserByLogin(auth.user.login);
-	if (!user) return jsonResponse({ error: 'Pengguna tidak ditemukan.' }, 404);
+	if (!user) return jsonResponse({ error: 'User not found.' }, 404);
 	const sessions = await listSessionsForUser(auth.user.login);
 	return jsonResponse({
 		profile: {
@@ -37,19 +37,19 @@ export const GET: APIRoute = async ({ request }) => {
 export const PUT: APIRoute = async ({ request }) => {
 	const auth = await requireUser(request);
 	if (!auth.ok) return auth.error;
-	if (!sameOrigin(request)) return jsonResponse({ error: 'Permintaan ditolak.' }, 403);
-	if (!getDb()) return jsonResponse({ error: 'Database belum terhubung.' }, 503);
+	if (!sameOrigin(request)) return jsonResponse({ error: 'Request denied.' }, 403);
+	if (!getDb()) return jsonResponse({ error: 'Database is not connected.' }, 503);
 	const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-	if (!body) return jsonResponse({ error: 'Data tidak valid.' }, 400);
+	if (!body) return jsonResponse({ error: 'Invalid data.' }, 400);
 
 	const name = typeof body.name === 'string' ? body.name.trim() : '';
-	if (!name) return jsonResponse({ error: 'Nama tampil wajib diisi.' }, 400);
-	if (name.length > 80) return jsonResponse({ error: 'Nama tampil maksimal 80 karakter.' }, 400);
+	if (!name) return jsonResponse({ error: 'Display name is required.' }, 400);
+	if (name.length > 80) return jsonResponse({ error: 'Display name must be at most 80 characters.' }, 400);
 	const bio = typeof body.bio === 'string' ? body.bio.trim() : '';
-	if (bio.length > 300) return jsonResponse({ error: 'Bio maksimal 300 karakter.' }, 400);
+	if (bio.length > 300) return jsonResponse({ error: 'Bio must be at most 300 characters.' }, 400);
 
 	const user = await updateUser(auth.user.login, { name, bio });
-	if (!user) return jsonResponse({ error: 'Pengguna tidak ditemukan.' }, 404);
+	if (!user) return jsonResponse({ error: 'User not found.' }, 404);
 	return jsonResponse({
 		profile: {
 			login: user.login,

@@ -79,7 +79,7 @@ function Block({ className }: { className: string }) {
 }
 
 /** Skeleton list rows shaped like story / user / session rows. */
-export function SkeletonRows({ rows = 3, label = 'Memuat' }: { rows?: number; label?: string }) {
+export function SkeletonRows({ rows = 3, label = 'Loading' }: { rows?: number; label?: string }) {
 	const ref = useSkeletonAnimation<HTMLDivElement>();
 	return (
 		<div ref={ref} role="status" aria-label={label} className="py-2">
@@ -109,8 +109,8 @@ export function SkeletonRows({ rows = 3, label = 'Memuat' }: { rows?: number; la
 export function SkeletonEditor() {
 	const ref = useSkeletonAnimation<HTMLDivElement>();
 	return (
-		<div ref={ref} role="status" aria-label="Memuat editor" className="mx-auto max-w-[680px]">
-			<span className="sr-only">Memuat editor</span>
+		<div ref={ref} role="status" aria-label="Loading editor" className="mx-auto max-w-[680px]">
+			<span className="sr-only">Loading editor</span>
 			<div className="flex justify-center pb-6">
 				<LoadingDots />
 			</div>

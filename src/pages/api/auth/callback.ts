@@ -18,14 +18,14 @@ function backToAdmin(request: Request, error?: string, cookies: string[] = []): 
 }
 
 export const GET: APIRoute = async ({ request }) => {
-	if (!authConfigured()) return backToAdmin(request, 'belum-dikonfigurasi');
+	if (!authConfigured()) return backToAdmin(request, 'not-configured');
 
 	const url = new URL(request.url);
 	const code = url.searchParams.get('code');
 	const state = url.searchParams.get('state');
 	const expectedState = readStateCookie(request);
 	if (!code || !state || !expectedState || state !== expectedState) {
-		return backToAdmin(request, 'state-tidak-valid', [clearStateCookie()]);
+		return backToAdmin(request, 'invalid-state', [clearStateCookie()]);
 	}
 
 	const tokenResponse = await fetch('https://github.com/login/oauth/access_token', {
@@ -40,7 +40,7 @@ export const GET: APIRoute = async ({ request }) => {
 	});
 	const tokenData = (await tokenResponse.json().catch(() => ({}))) as { access_token?: string };
 	if (!tokenResponse.ok || !tokenData.access_token) {
-		return backToAdmin(request, 'login-gagal', [clearStateCookie()]);
+		return backToAdmin(request, 'login-failed', [clearStateCookie()]);
 	}
 
 	const userResponse = await fetch('https://api.github.com/user', {
@@ -57,12 +57,12 @@ export const GET: APIRoute = async ({ request }) => {
 		avatar_url?: string;
 	};
 	if (!userResponse.ok || !user.login) {
-		return backToAdmin(request, 'login-gagal', [clearStateCookie()]);
+		return backToAdmin(request, 'login-failed', [clearStateCookie()]);
 	}
 	// Access is managed in the users table (/admin/users), not in env.
 	const blogUser = await getUserByLogin(user.login).catch(() => null);
 	if (!blogUser || blogUser.status === 'disabled') {
-		return backToAdmin(request, 'akun-tidak-diizinkan', [clearStateCookie()]);
+		return backToAdmin(request, 'account-not-allowed', [clearStateCookie()]);
 	}
 	await recordLogin(blogUser.login, {
 		githubId: user.id ?? null,

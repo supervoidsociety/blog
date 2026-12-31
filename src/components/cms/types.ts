@@ -64,9 +64,9 @@ export interface CmsInitialData {
 	path: string;
 	/** OAuth error code from ?error=, login screen only. */
 	loginError: string | null;
-	/** True when arriving with ?terhapus=1 after deleting a story. */
+	/** True when arriving with ?deleted=1 after deleting a story. */
 	deletedNotice: boolean;
-	/** True when arriving with ?tersimpan=1 after first save in the editor. */
+	/** True when arriving with ?saved=1 after first save in the editor. */
 	savedNotice: boolean;
 	user: CmsUser | null;
 	configured: boolean;

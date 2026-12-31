@@ -17,15 +17,15 @@ const ROLE_LABEL: Record<Role, string> = {
 };
 
 const ROLE_HINT: Record<Role, string> = {
-	admin: 'Semua akses, termasuk mengelola pengguna.',
-	editor: 'Mengelola semua artikel, tanpa mengelola pengguna.',
-	author: 'Menulis dan mengelola artikel sendiri saja.',
+	admin: 'Full access, including managing users.',
+	editor: 'Manages all stories, without managing users.',
+	author: 'Writes and manages only their own stories.',
 };
 
 const STATUS_LABEL: Record<Status, string> = {
-	invited: 'Diundang',
-	active: 'Aktif',
-	disabled: 'Nonaktif',
+	invited: 'Invited',
+	active: 'Active',
+	disabled: 'Disabled',
 };
 
 const inputClass =
@@ -37,7 +37,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 		headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
 	});
 	const data = (await response.json().catch(() => ({}))) as T & { error?: string };
-	if (!response.ok) throw new Error(data.error ?? 'Permintaan gagal. Coba lagi.');
+	if (!response.ok) throw new Error(data.error ?? 'Request failed. Try again.');
 	return data;
 }
 
@@ -67,7 +67,7 @@ function BackToUsers() {
 			href="/admin/users"
 			className="inline-flex min-h-11 items-center text-sm font-medium text-[#6f6a61] hover:text-[#1c1b18]"
 		>
-			Kembali ke Pengguna
+			Back to Users
 		</a>
 	);
 }
@@ -126,20 +126,20 @@ export function UsersListPage({
 		<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
 			<div className="pt-8 sm:pt-12">
 				<h1 className="text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">
-					Pengguna
+					Users
 				</h1>
 				<a
 					href="/admin/users/new"
 					className="mt-5 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
 				>
-					Tambah pengguna
+					Add user
 				</a>
 			</div>
 
 			{notice && <Notice>{notice}</Notice>}
 			{error && <ErrorBox>{error}</ErrorBox>}
 
-			{users === null && !error && <SkeletonRows label="Memuat pengguna" />}
+			{users === null && !error && <SkeletonRows label="Loading users" />}
 			{users !== null && (
 				<ul ref={listRef} className="mt-4">
 					{users.map((user) => (
@@ -159,7 +159,7 @@ export function UsersListPage({
 								</div>
 								{user.login.toLowerCase() === currentUser.login.toLowerCase() && (
 									<span className="rounded-full bg-[#e8f0ea] px-3 py-1 text-[13px] font-medium text-[#093a27]">
-										Kamu
+										You
 									</span>
 								)}
 								<RoleChip role={user.role} />
@@ -194,9 +194,9 @@ export function UserNewPage() {
 				method: 'POST',
 				body: JSON.stringify({ login: login.trim(), role }),
 			});
-			window.location.assign(`/admin/users?ditambah=${encodeURIComponent(data.user.login)}`);
+			window.location.assign(`/admin/users?added=${encodeURIComponent(data.user.login)}`);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : 'Pengguna gagal ditambahkan.');
+			setError(err instanceof Error ? err.message : 'Failed to add the user.');
 			setAdding(false);
 		}
 	};
@@ -207,7 +207,7 @@ export function UserNewPage() {
 				<BackToUsers />
 			</div>
 			<h1 className="mt-2 text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">
-				Tambah pengguna
+				Add user
 			</h1>
 
 			{error && <ErrorBox>{error}</ErrorBox>}
@@ -215,7 +215,7 @@ export function UserNewPage() {
 			<div className="mt-8 grid max-w-xl gap-5">
 				<div>
 					<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="new-user-login">
-						Username GitHub
+						GitHub username
 					</label>
 					<div className="mt-1.5 flex min-h-11 items-center rounded-lg border border-[#e3e0d6] bg-white px-3 focus-within:border-[#1c1b18]">
 						<span className="text-sm text-[#6f6a61]">@</span>
@@ -235,7 +235,7 @@ export function UserNewPage() {
 				</div>
 				<div>
 					<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="new-user-role">
-						Peran
+						Role
 					</label>
 					<select
 						id="new-user-role"
@@ -256,7 +256,7 @@ export function UserNewPage() {
 						onClick={() => void addUser()}
 						className="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 					>
-						{adding ? 'Memeriksa GitHub…' : 'Tambah pengguna'}
+						{adding ? 'Checking GitHub…' : 'Add user'}
 					</button>
 				</div>
 			</div>
@@ -290,7 +290,7 @@ export function UserEditPage({
 		api<{ users: BlogUser[] }>('/api/users')
 			.then((data) => {
 				const found = data.users.find((u) => u.login.toLowerCase() === login.toLowerCase());
-				if (!found) throw new Error('Pengguna tidak ditemukan.');
+				if (!found) throw new Error('User not found.');
 				setUser(found);
 				setName(found.name);
 				setBio(found.bio);
@@ -308,7 +308,7 @@ export function UserEditPage({
 		try {
 			await action();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : 'Permintaan gagal. Coba lagi.');
+			setError(err instanceof Error ? err.message : 'Request failed. Try again.');
 		} finally {
 			setBusy(false);
 		}
@@ -320,7 +320,7 @@ export function UserEditPage({
 				method: 'PUT',
 				body: JSON.stringify({ name, bio, role }),
 			});
-			window.location.assign(`/admin/users?tersimpan=${encodeURIComponent(login)}`);
+			window.location.assign(`/admin/users?saved=${encodeURIComponent(login)}`);
 		});
 
 	const toggleStatus = () =>
@@ -334,21 +334,21 @@ export function UserEditPage({
 			setUser(data.user);
 			setNotice(
 				next === 'disabled'
-					? `Akses @${login} dinonaktifkan. Sesinya langsung berakhir.`
-					: `@${login} aktif lagi.`,
+					? `Access for @${login} has been disabled. Their session ends immediately.`
+					: `@${login} is active again.`,
 			);
 		});
 
 	const remove = () =>
 		run(async () => {
 			await api(`/api/users/${login}`, { method: 'DELETE' });
-			window.location.assign(`/admin/users?dihapus=${encodeURIComponent(login)}`);
+			window.location.assign(`/admin/users?removed=${encodeURIComponent(login)}`);
 		});
 
 	if (!user && !error) {
 		return (
 			<main className="mx-auto w-full max-w-[728px] px-5 pb-24 pt-8 sm:pt-12">
-				<SkeletonRows label="Memuat pengguna" />
+				<SkeletonRows label="Loading users" />
 			</main>
 		);
 	}
@@ -360,7 +360,7 @@ export function UserEditPage({
 					<BackToUsers />
 				</div>
 				<h1 className="mt-2 text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">
-					Pengguna tidak bisa dibuka
+					This user can't be opened
 				</h1>
 				{error && <ErrorBox>{error}</ErrorBox>}
 			</main>
@@ -388,7 +388,7 @@ export function UserEditPage({
 				</div>
 				{isSelf && (
 					<span className="rounded-full bg-[#e8f0ea] px-3 py-1 text-[13px] font-medium text-[#093a27]">
-						Kamu
+						You
 					</span>
 				)}
 				<RoleChip role={user.role} />
@@ -401,7 +401,7 @@ export function UserEditPage({
 			<div className="mt-8 grid max-w-xl gap-5">
 				<div>
 					<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="edit-user-name">
-						Nama tampil
+						Display name
 					</label>
 					<input
 						id="edit-user-name"
@@ -412,7 +412,7 @@ export function UserEditPage({
 				</div>
 				<div>
 					<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="edit-user-role">
-						Peran
+						Role
 					</label>
 					<select
 						id="edit-user-role"
@@ -426,7 +426,7 @@ export function UserEditPage({
 						<option value="author">Author</option>
 					</select>
 					<p className="mt-1.5 text-[13px] text-[#6f6a61]">
-						{isSelf ? 'Peranmu sendiri tidak bisa diubah.' : ROLE_HINT[role]}
+						{isSelf ? "You can't change your own role." : ROLE_HINT[role]}
 					</p>
 				</div>
 				<div>
@@ -438,7 +438,7 @@ export function UserEditPage({
 						value={bio}
 						rows={3}
 						onChange={(event) => setBio(event.target.value)}
-						placeholder="Satu-dua kalimat tentang penulis ini"
+						placeholder="A sentence or two about this author"
 						className={`${inputClass} resize-y`}
 					/>
 				</div>
@@ -449,18 +449,18 @@ export function UserEditPage({
 						onClick={() => void save()}
 						className="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 					>
-						{busy ? 'Menyimpan…' : 'Simpan'}
+						{busy ? 'Saving…' : 'Save'}
 					</button>
 				</div>
 			</div>
 
 			{!isSelf && (
-				<section aria-label="Akses" className="mt-12 max-w-xl border-t border-[#f1efe9] pt-8">
-					<h2 className="text-xl font-bold text-[#1c1b18]">Akses</h2>
+				<section aria-label="Access" className="mt-12 max-w-xl border-t border-[#f1efe9] pt-8">
+					<h2 className="text-xl font-bold text-[#1c1b18]">Access</h2>
 					<p className="mt-2 leading-relaxed text-[#6f6a61]">
 						{user.status === 'disabled'
-							? 'Pengguna ini sedang nonaktif dan tidak bisa masuk ruang redaksi.'
-							: 'Nonaktifkan untuk mencabut akses masuk tanpa menghapus akunnya. Sesinya langsung berakhir.'}
+							? "This user is disabled and can't sign in to the newsroom."
+							: 'Disable to revoke sign-in access without deleting their account. Their session ends immediately.'}
 					</p>
 					<button
 						type="button"
@@ -468,16 +468,16 @@ export function UserEditPage({
 						onClick={() => void toggleStatus()}
 						className="mt-4 ml-auto block min-h-11 rounded-full px-5 text-sm font-medium text-[#1c1b18] ring-1 ring-[#1c1b18] hover:bg-[#f1efe9] disabled:opacity-50"
 					>
-						{user.status === 'disabled' ? 'Aktifkan lagi' : 'Nonaktifkan'}
+						{user.status === 'disabled' ? 'Enable again' : 'Disable'}
 					</button>
 
 					<p className="mt-8 leading-relaxed text-[#6f6a61]">
-						Hapus akses selamanya. Artikelnya tetap terbit dan byline-nya tidak berubah.
+						Remove access permanently. Their stories stay published and their byline doesn't change.
 					</p>
 					{confirmDelete ? (
 						<div className="mt-4 rounded-lg bg-[#fdf3f1] px-4 py-3">
 							<p className="text-sm leading-relaxed text-[#1c1b18]">
-								Hapus akses @{user.login} ke ruang redaksi?
+								Remove @{user.login}'s access to the newsroom?
 							</p>
 							<div className="mt-3 flex justify-end gap-2">
 								<button
@@ -486,14 +486,14 @@ export function UserEditPage({
 									onClick={() => void remove()}
 									className="min-h-11 rounded-full bg-[#c0392b] px-4 text-sm font-medium text-white disabled:opacity-50"
 								>
-									{busy ? 'Menghapus…' : 'Ya, hapus akses'}
+									{busy ? 'Deleting…' : 'Yes, remove access'}
 								</button>
 								<button
 									type="button"
 									onClick={() => setConfirmDelete(false)}
 									className="min-h-11 rounded-full bg-white px-4 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6]"
 								>
-									Batal
+									Cancel
 								</button>
 							</div>
 						</div>
@@ -504,7 +504,7 @@ export function UserEditPage({
 							onClick={() => setConfirmDelete(true)}
 							className="mt-4 ml-auto block min-h-11 rounded-full px-5 text-sm font-medium text-[#c0392b] ring-1 ring-[#c0392b] hover:bg-[#fdf3f1] disabled:opacity-50"
 						>
-							Hapus akses
+							Remove access
 						</button>
 					)}
 				</section>

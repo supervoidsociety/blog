@@ -59,14 +59,14 @@ pill buttons, near-zero shadows. Fully responsive (360px up), touch
 targets at least 44px.
 
 One app shell everywhere (public + CMS), navigation in exactly one place:
-slim fixed top navbar (wordmark, Tulis, avatar profile menu with
-Pengaturan then Keluar, or Masuk when signed out; no search bar in the
+slim fixed top navbar (wordmark, Write, avatar profile menu with
+Settings then Sign out, or Sign in when signed out; no search bar in the
 navbar, search lives in the sidebar/bottom nav and on its own page;
 the three-line (hamburger) button in the navbar closes/opens the desktop sidebar and the
 choice persists in `localStorage` across pages, content recentering when
 closed), left sidebar
-navigation on desktop (Beranda, Cari, Tulis, plus Cerita and
-Pengguna for signed-in users), bottom navigation bar below lg. No stacked
+navigation on desktop (Home, Search, Write, plus Stories and
+Users for signed-in users), bottom navigation bar below lg. No stacked
 or duplicated navigation, no right-hand widget sidebar, no page-level tab
 bars duplicating the shell. Each page does one thing: home is just the
 feed, an article is just the article, search is its own page, Stories is
@@ -90,7 +90,7 @@ editing; the shell reserves its height in the SSR first paint so
 nothing shifts when TipTap loads. Below lg the same toolbar is the
 sticky bottom bar above the bottom navigation, visible while the
 editor is focused. Image, code block, divider, and quote all live in
-that toolbar, alongside Salin, Potong, Tempel, and Pilih semua; link
+that toolbar, alongside Copy, Cut, Paste, and Select all; link
 and image panels anchor to the bar (below it on desktop, above it on
 mobile). The native long-press/right-click menu is
 suppressed on the editor title and body (`contextmenu` prevented,
@@ -106,10 +106,13 @@ wrap to a new line (`break-words`, `min-w-0` on flex children); excerpts
 are kept short server-side and shown in full without a trailing "…". Focus highlights follow each field's
 border radius (pill fields get a pill ring, never a square outline).
 
+The UI is in English, including endpoints, query params, error codes,
+and date formatting (en-US, Asia/Jakarta timezone). Article content is
+whatever the author writes.
 No long explanatory copy in the UI: no helper paragraphs under headings
-explaining what a page or button obviously does ("Ruang menulis
-hengker.tech. Masuk untuk menulis dan mengelola cerita." is the kind of
-text Mark rejected). Headings, labels, and buttons speak for themselves.
+explaining what a page or button obviously does ("The hengker.tech
+newsroom. Sign in to write and manage stories." is the kind of text
+Mark rejected). Headings, labels, and buttons speak for themselves.
 Keep only errors, confirmations, role hints, and the consequences of
 destructive actions.
 No AI-design slop: no decorative arrows (→ ↗ ← chevrons, "read more"
@@ -117,14 +120,14 @@ suffixes, arrow icons in buttons/links/nav), no gradient washes, no emoji
 as UI icons, no tracked-out ALL-CAPS eyebrow labels, no numbered 01/02/03
 markers, no separator-joined meta strings at all, and no inline label
 runs: at most two words share a line (a label plus its value, e.g.
-"Peran Admin" with the label gray and the value dark/medium). Anything
+"Role Admin" with the label gray and the value dark/medium). Anything
 more goes on its own line with styling that tells the items apart
 (gray label column, mono value, or a chip) — never a plain inline run
-like "@supervoidsociety Admin Aktif". No reading-duration ("mnt baca")
+like "@supervoidsociety Admin Active". No reading-duration ("min read")
 anywhere in the UI. Links and buttons
 are plain text or a genuinely functional icon (search, edit). Keep it
 plain and functional. The code-block copy control is the plain copy icon
-(two overlapping sheets) at the top-right, no card and no "Salin" text;
+(two overlapping sheets) at the top-right, no card and no "Copy" text;
 it swaps to a check icon briefly after copying.
 
 Articles are **title + content only**. No categories/tags, no description,

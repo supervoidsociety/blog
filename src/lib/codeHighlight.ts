@@ -70,7 +70,7 @@ lowlight.registerAlias({
 });
 
 export const CODE_LANGUAGES: { value: string; label: string }[] = [
-	{ value: '', label: 'Teks biasa' },
+	{ value: '', label: 'Plain text' },
 	{ value: 'typescript', label: 'TypeScript' },
 	{ value: 'javascript', label: 'JavaScript' },
 	{ value: 'bash', label: 'Bash' },
@@ -128,7 +128,7 @@ export function normalizeLanguage(value: string | null | undefined): string {
 
 export function languageLabel(value: string | null | undefined): string {
 	const normalized = normalizeLanguage(value);
-	return CODE_LANGUAGES.find((lang) => lang.value === normalized)?.label ?? 'Teks biasa';
+	return CODE_LANGUAGES.find((lang) => lang.value === normalized)?.label ?? 'Plain text';
 }
 
 function escapeHtml(text: string): string {
@@ -199,11 +199,11 @@ export function highlightCodeBlocks(html: string): string {
 					label = languageLabel(auto.data?.language);
 				} else {
 					highlighted = escapeHtml(code);
-					label = 'Teks biasa';
+					label = 'Plain text';
 				}
 			} else {
 				highlighted = escapeHtml(code);
-				label = 'Teks biasa';
+				label = 'Plain text';
 			}
 			const className = language ? `hljs language-${language}` : 'hljs';
 			return `<pre data-language="${escapeHtml(label)}"><code class="${className}">${highlighted}</code></pre>`;

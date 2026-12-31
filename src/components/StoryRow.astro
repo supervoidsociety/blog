@@ -16,7 +16,7 @@ const authorAvatar =
 const date = new Date(post.pubDate);
 const valid = !Number.isNaN(date.getTime());
 const parts = valid
-	? new Intl.DateTimeFormat('id-ID', {
+	? new Intl.DateTimeFormat('en-US', {
 			day: 'numeric',
 			month: 'short',
 			year: 'numeric',
