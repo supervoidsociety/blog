@@ -167,7 +167,8 @@ slim fixed top navbar (wordmark, no Write link in the top bar
 (Mark, 2026-12-31; Write lives in the sidebar/bottom nav),
 notification bell with unread badge and dropdown for
 signed-in users, avatar profile menu with Stories/Users when they
-apply, Bookmarks, Settings, then Sign out, or Sign in when signed
+apply, Settings, then Sign out (no Bookmarks there, Mark 2026-12-31;
+it lives in the sidebar/bottom nav), or Sign in when signed
 out; no search bar in the navbar, search lives in the sidebar/bottom
 nav and on its own page; the three-line (hamburger) button in the
 navbar closes/opens the desktop sidebar and the choice persists in

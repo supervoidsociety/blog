@@ -227,13 +227,24 @@ const bottomItems = items.filter(
 								<Avatar name={user.name} avatarUrl={user.avatarUrl} size={40} class="ring-1 ring-[#e3e0d6]" />
 								<p class="min-w-0 break-words font-bold leading-tight text-[#1c1b18]">{user.name}</p>
 							</div>
-							<a
-								href="/bookmarks"
-								role="menuitem"
-								class="flex min-h-11 items-center px-4 text-[15px] text-[#1c1b18] hover:bg-[#faf9f6]"
-							>
-								Bookmarks
-							</a>
+							{isWriter && (
+								<a
+									href="/dashboard"
+									role="menuitem"
+									class="flex min-h-11 items-center px-4 text-[15px] text-[#1c1b18] hover:bg-[#faf9f6]"
+								>
+									Stories
+								</a>
+							)}
+							{user.role === 'admin' && (
+								<a
+									href="/dashboard/users"
+									role="menuitem"
+									class="flex min-h-11 items-center px-4 text-[15px] text-[#1c1b18] hover:bg-[#faf9f6]"
+								>
+									Users
+								</a>
+							)}
 							<a
 								href="/dashboard/settings"
 								role="menuitem"

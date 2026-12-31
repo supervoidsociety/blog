@@ -310,7 +310,7 @@ export default function SettingsPage({
 						</p>
 					</div>
 				</div>
-				<dl className="mt-6 max-w-xl divide-y divide-[#f1efe9] border-y border-[#f1efe9] text-sm">
+				<dl className="mt-6 divide-y divide-[#f1efe9] border-y border-[#f1efe9] text-sm">
 					{profile && (
 						<>
 							<div className="flex items-center justify-between gap-6 py-3">
@@ -319,10 +319,7 @@ export default function SettingsPage({
 							</div>
 							<div className="flex items-center justify-between gap-6 py-3">
 								<dt className="text-[#6f6a61]">Status</dt>
-								<dd className="flex items-center gap-2 font-medium text-[#1c1b18]">
-									{profile.status === 'active' && (
-										<span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#0c4a32]" />
-									)}
+								<dd className="font-medium text-[#1c1b18]">
 									{STATUS_LABEL[profile.status]}
 								</dd>
 							</div>
@@ -383,7 +380,7 @@ export default function SettingsPage({
 
 			<section aria-label="Email" className="mt-12 border-t border-[#f1efe9] pt-8">
 				<h2 className="text-xl font-bold text-[#1c1b18]">Email</h2>
-				<div className="mt-4 grid max-w-xl gap-4">
+				<div className="mt-4 grid gap-4">
 					<div>
 						<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="settings-email">
 							Email address
@@ -459,7 +456,7 @@ export default function SettingsPage({
 
 			<section aria-label="Password" className="mt-12 border-t border-[#f1efe9] pt-8">
 				<h2 className="text-xl font-bold text-[#1c1b18]">Password</h2>
-				<div className="mt-4 grid max-w-xl gap-4">
+				<div className="mt-4 grid gap-4">
 					{profile?.hasPassword && (
 						<div>
 							<label
