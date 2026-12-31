@@ -1,7 +1,7 @@
 # Hengker's Blog
 
 Blog for [blog.hengker.tech](https://blog.hengker.tech) with a built-in CMS at
-[`/admin`](https://blog.hengker.tech/admin) — the *ruang redaksi*.
+[`/dashboard`](https://blog.hengker.tech/dashboard) — the *ruang redaksi*.
 
 ## How it works
 
@@ -16,7 +16,7 @@ Blog for [blog.hengker.tech](https://blog.hengker.tech) with a built-in CMS at
   (first image in the content) are all derived automatically. Drafts are
   supported.
 - **Login: GitHub OAuth** (`src/pages/api/auth/`). Who may enter lives in the
-  D1 `users` table, managed in the CMS at `/admin/users` with three roles:
+  D1 `users` table, managed in the CMS at `/dashboard/users` with three roles:
   admin (everything, including user management), editor (all articles), and
   author (own articles only). Sessions are HMAC-signed, HttpOnly cookies that
   only carry the login; role and status are re-read from D1 on every request,

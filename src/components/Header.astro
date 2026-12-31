@@ -26,25 +26,25 @@ const items: NavItem[] = [
 	{ href: '/', label: 'Home', icon: 'home', active: path === '/' || path.startsWith('/posts/') },
 	{ href: '/search', label: 'Search', icon: 'search', active: path === '/search' },
 	{
-		href: '/admin/new',
+		href: '/dashboard/new',
 		label: 'Write',
 		icon: 'pen',
-		active: path === '/admin/new' || path.startsWith('/admin/edit'),
+		active: path === '/dashboard/new' || path.startsWith('/dashboard/edit'),
 	},
 ];
 if (user) {
 	items.push({
-		href: '/admin',
+		href: '/dashboard',
 		label: 'Stories',
 		icon: 'stories',
-		active: path === '/admin',
+		active: path === '/dashboard',
 	});
 	if (user.role === 'admin') {
 		items.push({
-			href: '/admin/users',
+			href: '/dashboard/users',
 			label: 'Users',
 			icon: 'users',
-			active: path.startsWith('/admin/users'),
+			active: path.startsWith('/dashboard/users'),
 		});
 	}
 }
@@ -90,7 +90,7 @@ const bottomItems = items;
 
 		<div class="ml-auto flex items-center gap-1 sm:gap-2">
 			<a
-				href="/admin/new"
+				href="/dashboard/new"
 				class="flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-[#6f6a61] hover:text-[#1c1b18]"
 			>
 				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -136,7 +136,7 @@ const bottomItems = items;
 								<p class="min-w-0 break-words font-bold leading-tight text-[#1c1b18]">{user.name}</p>
 							</div>
 							<a
-								href="/admin/settings"
+								href="/dashboard/settings"
 								role="menuitem"
 								class="flex min-h-11 items-center px-4 text-[15px] text-[#1c1b18] hover:bg-[#faf9f6]"
 							>
@@ -154,7 +154,7 @@ const bottomItems = items;
 					</div>
 				) : (
 					<a
-						href="/admin"
+						href="/dashboard"
 						class="flex min-h-11 items-center rounded-full bg-[#0c4a32] px-4 text-sm font-medium text-white hover:bg-[#093a27]"
 					>
 						Sign in
@@ -201,25 +201,6 @@ const bottomItems = items;
 			))
 		}
 	</nav>
-
-	{
-		user && (
-			<div class="mt-auto border-t border-[#f1efe9] px-5 py-4">
-				<div class="flex items-center gap-3">
-					<img
-						src={user.avatarUrl}
-						alt=""
-						width="36"
-						height="36"
-						class="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[#e3e0d6]"
-					/>
-					<p class="min-w-0 flex-1 break-words text-sm font-medium leading-tight text-[#1c1b18]">
-						{user.name}
-					</p>
-				</div>
-			</div>
-		)
-	}
 </aside>
 
 <nav

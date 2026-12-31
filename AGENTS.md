@@ -19,13 +19,13 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
 
 - Articles live in Cloudflare D1 (`blog-cms`, binding `DB`); the Markdown files
   in `src/content/blog/` are an archive of the original template posts only.
-- `/admin` is the CMS (React + TipTap). Login is GitHub OAuth; who may enter
-  lives in the D1 `users` table, managed at `/admin/users` (roles: admin,
+- `/dashboard` is the CMS (React + TipTap). Login is GitHub OAuth; who may enter
+  lives in the D1 `users` table, managed at `/dashboard/users` (roles: admin,
   editor, author). Never hardcode allowed logins in env or code. Session
   cookies carry the login plus a random token whose SHA-256 hash is a row
   in the D1 `sessions` table; role/status and the session row are re-read
   from D1 per request, so revoking a user or a session (in
-  `/admin/settings`) takes effect immediately. There is no blog password:
+  `/dashboard/settings`) takes effect immediately. There is no blog password:
   sign-in is GitHub OAuth, and Settings links to GitHub for password
   changes while listing/revoking the user's own sessions.
   See `src/lib/auth.ts`, `src/lib/cms.ts`, and `src/pages/api/`.
@@ -72,8 +72,8 @@ or duplicated navigation, no right-hand widget sidebar, no page-level tab
 bars duplicating the shell. Each page does one thing: home is just the
 feed, an article is just the article (byline at the top, no author
 section below it), search is its own page, Stories is
-just the list, Users is three pages (list at `/admin/users`, add at
-`/admin/users/new`, edit at `/admin/users/<login>`), Settings is just account and
+just the list, Users is three pages (list at `/dashboard/users`, add at
+`/dashboard/users/new`, edit at `/dashboard/users/<login>`), Settings is just account and
 sessions, the editor is just writing. Logout lives only in the profile
 menu, never as a standalone button.
 Action buttons sit on their own line below the heading/text they belong
@@ -164,7 +164,7 @@ Consult these guides before working on related tasks:
 ## Rendering and loading
 
 Full SSR everywhere: every route is `prerender = false`, including the CMS.
-`src/pages/admin/[...path].astro` resolves the session and the route's
+`src/pages/dashboard/[...path].astro` resolves the session and the route's
 initial data on the server and passes it as props to `CmsApp`
 (`client:load`, never `client:only`), so the first paint is real content
 or the login screen and hydration only adds interactivity. Permissions in

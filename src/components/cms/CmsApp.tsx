@@ -153,7 +153,7 @@ function Dashboard({
 				<div className="pt-8 sm:pt-12">
 					<h1 className="text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">Stories</h1>
 					<a
-						href="/admin/new"
+						href="/dashboard/new"
 						className="mt-5 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
 					>
 						Write a story
@@ -223,7 +223,7 @@ function Dashboard({
 						</p>
 						{posts.length === 0 && (
 							<a
-								href="/admin/new"
+								href="/dashboard/new"
 								className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
 							>
 								Write your first story
@@ -238,7 +238,7 @@ function Dashboard({
 							<div className="flex items-start justify-between gap-5 sm:gap-8">
 								<div className="min-w-0 flex-1">
 									<a
-										href={`/admin/edit/${post.id}`}
+										href={`/dashboard/edit/${post.id}`}
 										className="font-display text-[22px] font-semibold leading-snug tracking-[-0.01em] sm:text-[26px] text-[#1c1b18] hover:underline hover:decoration-[#e3e0d6] hover:underline-offset-4 sm:text-2xl"
 									>
 										{post.title}
@@ -270,7 +270,7 @@ function Dashboard({
 									)}
 									<div className="mt-1 flex items-center justify-end gap-1 text-sm">
 										<a
-											href={`/admin/edit/${post.id}`}
+											href={`/dashboard/edit/${post.id}`}
 											className="flex min-h-11 items-center rounded-full px-2 font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
 										>
 											Edit
@@ -331,7 +331,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 	);
 	const [loadError, setLoadError] = useState<string | null>(initial.articleError);
 	const path = initial.path;
-	const editMatch = path.match(/^\/admin\/edit\/([^/]+)$/);
+	const editMatch = path.match(/^\/dashboard\/edit\/([^/]+)$/);
 
 	useEffect(() => {
 		if (state) return;
@@ -374,8 +374,8 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 			/>
 		);
 	}
-	const userEditMatch = path.match(/^\/admin\/users\/([^/]+)$/);
-	if (path === '/admin/users' || path === '/admin/users/new' || userEditMatch) {
+	const userEditMatch = path.match(/^\/dashboard\/users\/([^/]+)$/);
+	if (path === '/dashboard/users' || path === '/dashboard/users/new' || userEditMatch) {
 		if (state.user.role !== 'admin') {
 			return (
 				<main className="mx-auto max-w-[728px] px-5 py-16">
@@ -383,13 +383,13 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 						<p className="mt-3 text-[#6f6a61]">
 							Only admins can open the Users page. Your current role is {state.user.role}.
 						</p>
-						<a href="/admin" className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]">
+						<a href="/dashboard" className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]">
 							Back to Stories
 						</a>
 				</main>
 			);
 		}
-		if (path === '/admin/users/new') return <UserNewPage />;
+		if (path === '/dashboard/users/new') return <UserNewPage />;
 		if (userEditMatch) {
 			return (
 				<UserEditPage
@@ -408,7 +408,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 			/>
 		);
 	}
-	if (path === '/admin/settings') {
+	if (path === '/dashboard/settings') {
 		return (
 			<SettingsPage
 				currentUser={state.user}
@@ -417,7 +417,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 			/>
 		);
 	}
-	if (path === '/admin/new') return <ArticleEditor initial={null} user={state.user} />;
+	if (path === '/dashboard/new') return <ArticleEditor initial={null} user={state.user} />;
 	if (editMatch) {
 		if (loadError) {
 			return (
@@ -426,7 +426,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 						This story can't be opened
 					</h1>
 					<p className="mt-3 text-[#6f6a61]">{loadError}</p>
-					<a href="/admin" className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]">
+					<a href="/dashboard" className="mt-6 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]">
 						Back to Stories
 					</a>
 				</main>

@@ -75,7 +75,7 @@ export interface CmsInitialData {
 	database: boolean;
 	posts: Article[] | null;
 	users: CmsBlogUser[] | null;
-	/** Single user for /admin/users/<login>, null when not fetched. */
+	/** Single user for /dashboard/users/<login>, null when not fetched. */
 	editedUser: CmsBlogUser | null;
 	userError: string | null;
 	/** Success notice on the users list after add/edit/delete. */

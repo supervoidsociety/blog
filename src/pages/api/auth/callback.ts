@@ -10,7 +10,7 @@ import { cmsEnv, getUserByLogin, recordLogin } from '../../../lib/cms';
 export const prerender = false;
 
 function backToAdmin(request: Request, error?: string, cookies: string[] = []): Response {
-	const url = new URL('/admin', request.url);
+	const url = new URL('/dashboard', request.url);
 	if (error) url.searchParams.set('error', error);
 	const headers = new Headers({ location: url.toString(), 'cache-control': 'no-store' });
 	for (const cookie of cookies) headers.append('set-cookie', cookie);
@@ -59,7 +59,7 @@ export const GET: APIRoute = async ({ request }) => {
 	if (!userResponse.ok || !user.login) {
 		return backToAdmin(request, 'login-failed', [clearStateCookie()]);
 	}
-	// Access is managed in the users table (/admin/users), not in env.
+	// Access is managed in the users table (/dashboard/users), not in env.
 	const blogUser = await getUserByLogin(user.login).catch(() => null);
 	if (!blogUser || blogUser.status === 'disabled') {
 		return backToAdmin(request, 'account-not-allowed', [clearStateCookie()]);

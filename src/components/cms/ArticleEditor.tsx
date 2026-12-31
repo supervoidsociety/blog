@@ -135,7 +135,7 @@ export default function ArticleEditor({
 			setSlug(data.post.slug);
 			setDirty(false);
 			if (!initial) {
-				window.location.replace(`/admin/edit/${data.post.id}?saved=1`);
+				window.location.replace(`/dashboard/edit/${data.post.id}?saved=1`);
 				return;
 			}
 			setMessage(
@@ -170,7 +170,7 @@ export default function ArticleEditor({
 			const response = await fetch(`/api/posts/${initial.id}`, { method: 'DELETE' });
 			const data = (await response.json().catch(() => ({}))) as { error?: string };
 			if (!response.ok) throw new Error(data.error ?? 'Failed to delete the story.');
-			window.location.replace('/admin?deleted=1');
+			window.location.replace('/dashboard?deleted=1');
 		} catch (deleteError) {
 			setError(deleteError instanceof Error ? deleteError.message : 'Failed to delete the story.');
 			setDeleting(false);

@@ -4,7 +4,7 @@ import { getDb, getUserByLogin, listSessionsForUser, updateUser } from '../../..
 
 export const prerender = false;
 
-/** Own account + own sessions, for /admin/settings. */
+/** Own account + own sessions, for /dashboard/settings. */
 export const GET: APIRoute = async ({ request }) => {
 	const auth = await requireUser(request);
 	if (!auth.ok) return auth.error;
