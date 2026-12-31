@@ -34,8 +34,20 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
   whose SHA-256 hash is a row in the D1 `sessions` table; role/status
   and the session row are re-read from D1 per request, so revoking a
   user or a session (in `/dashboard/settings`) takes effect
-  immediately. Settings manages the profile, email + password (changing
-  the password ends other sessions), connected agents, and sessions.
+  immediately. Settings manages the profile, email and password as
+  separate sections/forms (Mark, 2026-12-31; changing the password ends
+  other sessions), connected agents, and sessions. Email verification
+  and password reset go through Resend (`src/lib/email.ts`;
+  `RESEND_API_KEY` + `EMAIL_FROM` are dashboard secrets Mark sets, read
+  from env, not declared in `cloudflare.config.ts` so deploys work
+  before they exist). Until both are set, no mail is attempted and
+  emails count as verified; once set, a new/changed email starts
+  unverified (24h single-use hashed token in `email_tokens`,
+  `/verify-email`, resend from Settings) and commenting waits for
+  verification, while love/bookmark still work. Existing accounts
+  were grandfathered verified. Forgot password (`/forgot-password`,
+  1h reset token) always answers generically; a reset ends all
+  sessions.
   Email is serialized only to its owner (Settings) and admins (Users);
   the password hash never leaves the server. Password accounts may
   have no avatar: identity renders as an initial-letter circle plus
@@ -43,9 +55,13 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
   GitHub-linked accounts. See `src/lib/auth.ts`, `src/lib/cms.ts`, and
   `src/pages/api/`.
 - Engagement lives in D1 too: `comments` (plain text, one reply level,
-  soft delete, snapshot byline), `post_loves`, `bookmarks`, plus a
-  `rate_limits` table throttling password failures, registrations, and
-  comments. The article page carries a love/comment/bookmark bar and a
+  soft delete, snapshot byline, @mention autocomplete in the composer
+  via `/api/users/search`, validated mentions link to profiles),
+  `post_loves`, `bookmarks`, `notifications` (mention, reply, comment
+  on your story, love; one per person per event, most specific type
+  wins, never for your own actions, repeated unread loves do not
+  stack), plus a `rate_limits` table throttling password failures,
+  registrations, comments, and verification/reset emails. The article page carries a love/comment/bookmark bar and a
   comments section (`src/components/Engagement.tsx`, two islands synced
   by a window event); feed rows show love/comment counts and a bookmark
   toggle (`StoryRow` + `BookmarkScript`); `/bookmarks` lists the
@@ -148,16 +164,21 @@ targets at least 44px. No visible scrollbars anywhere
 
 One app shell everywhere (public + CMS), navigation in exactly one place:
 slim fixed top navbar (wordmark, Write for writers and signed-out
-visitors only, avatar profile menu with Bookmarks, Settings, then Sign
-out, or Sign in when signed out; no search bar in the
-navbar, search lives in the sidebar/bottom nav and on its own page;
-the three-line (hamburger) button in the navbar closes/opens the desktop sidebar and the
-choice persists in `localStorage` across pages, content recentering when
-closed), left sidebar
-navigation on desktop (Home, Search, Write when shown, Bookmarks for
-signed-in users, plus Stories for writers and Users for admins),
-bottom navigation bar below lg (readers: Home, Search, Bookmarks;
-writers keep their newsroom items). No stacked
+visitors only, notification bell with unread badge and dropdown for
+signed-in users, avatar profile menu with Stories/Users when they
+apply, Bookmarks, Settings, then Sign out, or Sign in when signed
+out; no search bar in the navbar, search lives in the sidebar/bottom
+nav and on its own page; the three-line (hamburger) button in the
+navbar closes/opens the desktop sidebar and the choice persists in
+`localStorage` across pages, content recentering when closed), left
+sidebar navigation on desktop, reading first then the newsroom below
+a hairline (Home, Search, Notifications for signed-in users with an
+unread badge, Bookmarks always — signed-out visitors tapping it sign
+in first and return to their saved list — then Write when shown,
+Stories for writers, Users for admins), bottom navigation bar below
+lg capped at five (Home, Search, Write when shown, Notifications
+when signed in, Bookmarks; Stories/Users live in the profile menu on
+mobile). No stacked
 or duplicated navigation, no right-hand widget sidebar, no page-level tab
 bars duplicating the shell. Each page does one thing: home is just the
 feed, an article is just the article (byline at the top, no author
@@ -167,9 +188,10 @@ from the feed and article bylines; no `@username` shown on the page),
 search is its own page, Stories is
 just the list, Users is three pages (list at `/dashboard/users`, add at
 `/dashboard/users/new`, edit at `/dashboard/users/<login>`), Settings is just account,
-email and password, connected agents, and sessions, the editor is just
-writing, sign-in/sign-up are one form each, bookmarks is just the
-saved list. Logout lives only in the profile
+email, password, connected agents, and sessions, the editor is just
+writing, sign-in/sign-up/forgot-password/reset-password/verify-email
+are one form or message each, bookmarks is just the saved list,
+notifications is just the notification list. Logout lives only in the profile
 menu, never as a standalone button.
 Action buttons sit on their own line below the heading/text they belong
 to, right-aligned, at every width: never squeezed beside a heading,

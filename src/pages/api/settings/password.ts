@@ -2,21 +2,20 @@ import type { APIRoute } from 'astro';
 import { jsonResponse, requireUser, sameOrigin } from '../../../lib/auth';
 import {
 	deleteOtherSessions,
-	emailTaken,
 	getDb,
 	getPasswordHash,
 	getUserByLogin,
 	selfProfile,
 	updateUser,
 } from '../../../lib/cms';
-import { hashPassword, isValidEmail, passwordError, verifyPassword } from '../../../lib/password';
+import { hashPassword, passwordError, verifyPassword } from '../../../lib/password';
 
 export const prerender = false;
 
 /**
- * Set or change the account's email + password sign-in. Accounts that
- * already have a password must prove the current one; changing the
- * password ends every other session.
+ * Set or change the account password, on its own (the email lives in
+ * /api/settings/email). Accounts that already have a password must
+ * prove the current one; changing it ends every other session.
  */
 export const POST: APIRoute = async ({ request }) => {
 	const auth = await requireUser(request);
@@ -26,12 +25,10 @@ export const POST: APIRoute = async ({ request }) => {
 
 	const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
 	if (!body) return jsonResponse({ error: 'Invalid data.' }, 400);
-	const email = typeof body.email === 'string' ? body.email.trim() : '';
 	const currentPassword =
 		typeof body.currentPassword === 'string' ? body.currentPassword : '';
 	const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
 
-	if (!isValidEmail(email)) return jsonResponse({ error: 'Enter a valid email address.' }, 400);
 	const weak = passwordError(newPassword);
 	if (weak) return jsonResponse({ error: weak }, 400);
 
@@ -41,22 +38,9 @@ export const POST: APIRoute = async ({ request }) => {
 			return jsonResponse({ error: 'Current password is incorrect.' }, 401);
 		}
 	}
-	if (await emailTaken(email, auth.user.login)) {
-		return jsonResponse({ error: 'That email is already used by another account.' }, 409);
-	}
-
-	let user;
-	try {
-		user = await updateUser(auth.user.login, {
-			email,
-			passwordHash: await hashPassword(newPassword),
-		});
-	} catch (error) {
-		if (error instanceof Error && /unique/i.test(error.message)) {
-			return jsonResponse({ error: 'That email is already used by another account.' }, 409);
-		}
-		throw error;
-	}
+	const user = await updateUser(auth.user.login, {
+		passwordHash: await hashPassword(newPassword),
+	});
 	if (!user) return jsonResponse({ error: 'User not found.' }, 404);
 
 	// A new password should not leave old sessions signed in elsewhere.

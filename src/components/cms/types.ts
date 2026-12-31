@@ -55,6 +55,7 @@ export interface CmsProfile {
 	email: string;
 	hasPassword: boolean;
 	hasGithub: boolean;
+	emailVerified: boolean;
 }
 
 export interface CmsAgentConnection {

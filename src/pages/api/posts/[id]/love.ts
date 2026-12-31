@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { jsonResponse, requireUser, sameOrigin } from '../../../../lib/auth';
-import { getDb, getPublishedPostById, setLove } from '../../../../lib/cms';
+import { createNotification, getDb, getPublishedPostById, setLove } from '../../../../lib/cms';
 
 export const prerender = false;
 
@@ -18,5 +18,17 @@ export const POST: APIRoute = async ({ request, params }) => {
 	if (typeof body?.loved !== 'boolean') return jsonResponse({ error: 'Invalid data.' }, 400);
 
 	const loveCount = await setLove(post.id, auth.user.login, body.loved);
+	if (body.loved) {
+		await createNotification({
+			userLogin: post.authorLogin,
+			type: 'love',
+			actor: {
+				login: auth.user.login,
+				name: auth.user.name,
+				avatarUrl: auth.user.avatarUrl,
+			},
+			post: { id: post.id, slug: post.slug, title: post.title },
+		}).catch((error) => console.error('notification failed', error));
+	}
 	return jsonResponse({ loved: body.loved, loveCount });
 };

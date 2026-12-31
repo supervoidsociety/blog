@@ -1,0 +1,71 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import NotificationRow from '../components/NotificationRow.astro';
+import { getSessionUser } from '../lib/auth';
+import { countUnreadNotifications, listNotifications } from '../lib/cms';
+
+export const prerender = false;
+
+const sessionUser = await getSessionUser(Astro.request).catch(() => null);
+if (!sessionUser) return Astro.redirect('/sign-in?return_to=/notifications');
+
+const notifications = await listNotifications(sessionUser.login);
+const unread = await countUnreadNotifications(sessionUser.login);
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title="Notifications — Hengker's Blog" description="Your notifications." noindex />
+	</head>
+	<body>
+		<Header />
+		<main id="content" class="mx-auto w-full max-w-[728px] px-5 pb-24">
+			<section aria-label="Notifications">
+				<div class="border-b border-[#f1efe9] pb-4 pt-8">
+					<h1 class="font-display text-[34px] italic leading-none tracking-tight text-[#1c1b18]">
+						Notifications
+					</h1>
+				</div>
+				{
+					unread > 0 && (
+						<button
+							type="button"
+							data-mark-all-read
+							class="mt-4 ml-auto block min-h-11 rounded-full px-4 text-sm font-medium text-[#0c4a32] hover:bg-[#e8f0ea]"
+						>
+							Mark all read
+						</button>
+					)
+				}
+				{
+					notifications.length > 0 ? (
+						<div class="mt-2 divide-y divide-[#f1efe9]">
+							{notifications.map((notification) => (
+								<NotificationRow notification={notification} />
+							))}
+						</div>
+					) : (
+						<div class="py-20">
+							<h2 class="text-[34px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18]">
+								No notifications yet.
+							</h2>
+						</div>
+					)
+				}
+			</section>
+		</main>
+		<script is:inline>
+			(function () {
+				var button = document.querySelector('main [data-mark-all-read]');
+				if (!button) return;
+				button.addEventListener('click', function () {
+					fetch('/api/notifications/read-all', { method: 'POST' }).then(function () {
+						window.location.reload();
+					});
+				});
+			})();
+		</script>
+	</body>
+</html>

@@ -1,10 +1,12 @@
 import type { APIRoute } from 'astro';
 import { jsonResponse, requireUser, sameOrigin } from '../../../lib/auth';
 import {
+	createNotification,
 	deleteComment,
 	getCommentById,
 	getDb,
 	getPostById,
+	parseMentions,
 	updateComment,
 } from '../../../lib/cms';
 
@@ -30,8 +32,27 @@ export const PUT: APIRoute = async ({ request, params }) => {
 		return jsonResponse({ error: 'Comments must be at most 2000 characters.' }, 400);
 	}
 
+	const before = new Set(parseMentions(comment.body));
 	const updated = await updateComment(comment.id, text);
 	if (!updated) return jsonResponse({ error: 'Comment not found.' }, 404);
+	updated.mentions = parseMentions(updated.body);
+	const post = await getPostById(comment.postId).catch(() => null);
+	if (post) {
+		for (const mention of updated.mentions) {
+			if (before.has(mention)) continue;
+			await createNotification({
+				userLogin: mention,
+				type: 'mention',
+				actor: {
+					login: auth.user.login,
+					name: auth.user.name,
+					avatarUrl: auth.user.avatarUrl,
+				},
+				post: { id: post.id, slug: post.slug, title: post.title },
+				commentId: updated.id,
+			}).catch((error) => console.error('notification failed', error));
+		}
+	}
 	return jsonResponse({ comment: updated });
 };
 

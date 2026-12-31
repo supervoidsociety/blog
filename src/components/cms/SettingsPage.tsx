@@ -99,6 +99,9 @@ export default function SettingsPage({
 	const [notice, setNotice] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [email, setEmail] = useState(initialProfile?.email ?? '');
+	const [emailCurrentPassword, setEmailCurrentPassword] = useState('');
+	const [savingEmail, setSavingEmail] = useState(false);
+	const [resending, setResending] = useState(false);
 	const [currentPassword, setCurrentPassword] = useState('');
 	const [newPassword, setNewPassword] = useState('');
 	const [savingPassword, setSavingPassword] = useState(false);
@@ -149,6 +152,49 @@ export default function SettingsPage({
 		}
 	};
 
+	const saveEmail = async () => {
+		if (savingEmail) return;
+		setSavingEmail(true);
+		setError(null);
+		setNotice(null);
+		try {
+			const data = await api<{ profile: Profile; verificationSent: boolean }>(
+				'/api/settings/email',
+				{
+					method: 'POST',
+					body: JSON.stringify({ email, currentPassword: emailCurrentPassword }),
+				},
+			);
+			setProfile(data.profile);
+			setEmail(data.profile.email);
+			setEmailCurrentPassword('');
+			setNotice(
+				data.verificationSent
+					? 'Email saved. Open the verification link we sent to confirm it.'
+					: 'Email saved.',
+			);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : 'Failed to save the email.');
+		} finally {
+			setSavingEmail(false);
+		}
+	};
+
+	const resendVerification = async () => {
+		if (resending) return;
+		setResending(true);
+		setError(null);
+		setNotice(null);
+		try {
+			await api('/api/settings/resend-verification', { method: 'POST' });
+			setNotice('Verification email sent.');
+		} catch (err) {
+			setError(err instanceof Error ? err.message : 'Failed to send the verification email.');
+		} finally {
+			setResending(false);
+		}
+	};
+
 	const savePassword = async () => {
 		if (savingPassword) return;
 		setSavingPassword(true);
@@ -157,15 +203,14 @@ export default function SettingsPage({
 		try {
 			const data = await api<{ profile: Profile }>('/api/settings/password', {
 				method: 'POST',
-				body: JSON.stringify({ email, currentPassword, newPassword }),
+				body: JSON.stringify({ currentPassword, newPassword }),
 			});
 			setProfile(data.profile);
-			setEmail(data.profile.email);
 			setCurrentPassword('');
 			setNewPassword('');
-			setNotice('Email and password saved.');
+			setNotice('Password saved.');
 		} catch (err) {
-			setError(err instanceof Error ? err.message : 'Failed to save email and password.');
+			setError(err instanceof Error ? err.message : 'Failed to save the password.');
 		} finally {
 			setSavingPassword(false);
 		}
@@ -254,40 +299,46 @@ export default function SettingsPage({
 
 			<section aria-label="Account" className="mt-10">
 				<h2 className="text-xl font-bold text-[#1c1b18]">Account</h2>
-				<div className="mt-4 flex items-start gap-4">
-					<Avatar name={profile?.name ?? currentUser.name} avatarUrl={profile?.avatarUrl ?? currentUser.avatarUrl} size={56} className="ring-1 ring-[#e3e0d6]" />
+				<div className="mt-5 flex items-center gap-4">
+					<Avatar name={profile?.name ?? currentUser.name} avatarUrl={profile?.avatarUrl ?? currentUser.avatarUrl} size={64} className="ring-1 ring-[#e3e0d6]" />
 					<div className="min-w-0">
-						<p className="break-words font-bold leading-tight text-[#1c1b18]">
+						<p className="break-words text-xl font-bold leading-tight text-[#1c1b18]">
 							{profile?.name ?? currentUser.name}
 						</p>
-						<div className="mt-2.5 space-y-1 text-sm">
-							{profile && (
-								<>
-									<p>
-										<span className="inline-block w-14 text-[#6f6a61]">Role</span>
-										<span className="font-medium text-[#1c1b18]">{ROLE_LABEL[profile.role]}</span>
-									</p>
-									<p>
-										<span className="inline-block w-14 text-[#6f6a61]">Status</span>
-										<span className="font-medium text-[#1c1b18]">
-											{STATUS_LABEL[profile.status]}
-										</span>
-									</p>
-								</>
-							)}
-							<p>
-								<span className="inline-block w-14 text-[#6f6a61]">Sign-in</span>
-								<span className="font-medium text-[#1c1b18]">
-									{profile?.hasGithub && profile?.hasPassword
-										? 'GitHub and email'
-										: profile?.hasPassword
-											? 'Email'
-											: 'GitHub'}
-								</span>
-							</p>
-						</div>
+						<p className="mt-1 break-words font-mono text-[13px] text-[#6f6a61]">
+							{profile?.login ?? currentUser.login}
+						</p>
 					</div>
 				</div>
+				<dl className="mt-6 max-w-xl divide-y divide-[#f1efe9] border-y border-[#f1efe9] text-sm">
+					{profile && (
+						<>
+							<div className="flex items-center justify-between gap-6 py-3">
+								<dt className="text-[#6f6a61]">Role</dt>
+								<dd className="font-medium text-[#1c1b18]">{ROLE_LABEL[profile.role]}</dd>
+							</div>
+							<div className="flex items-center justify-between gap-6 py-3">
+								<dt className="text-[#6f6a61]">Status</dt>
+								<dd className="flex items-center gap-2 font-medium text-[#1c1b18]">
+									{profile.status === 'active' && (
+										<span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#0c4a32]" />
+									)}
+									{STATUS_LABEL[profile.status]}
+								</dd>
+							</div>
+						</>
+					)}
+					<div className="flex items-center justify-between gap-6 py-3">
+						<dt className="text-[#6f6a61]">Sign-in</dt>
+						<dd className="font-medium text-[#1c1b18]">
+							{profile?.hasGithub && profile?.hasPassword
+								? 'GitHub and password'
+								: profile?.hasPassword
+									? 'Password'
+									: 'GitHub'}
+						</dd>
+					</div>
+				</dl>
 
 				<div className="mt-6 grid gap-4">
 					<div>
@@ -330,12 +381,12 @@ export default function SettingsPage({
 			</section>
 
 
-			<section aria-label="Email and password" className="mt-12 border-t border-[#f1efe9] pt-8">
-				<h2 className="text-xl font-bold text-[#1c1b18]">Email and password</h2>
+			<section aria-label="Email" className="mt-12 border-t border-[#f1efe9] pt-8">
+				<h2 className="text-xl font-bold text-[#1c1b18]">Email</h2>
 				<div className="mt-4 grid max-w-xl gap-4">
 					<div>
 						<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="settings-email">
-							Email
+							Email address
 						</label>
 						<input
 							id="settings-email"
@@ -346,7 +397,69 @@ export default function SettingsPage({
 							onChange={(event) => setEmail(event.target.value)}
 							className={inputClass}
 						/>
+						{profile?.email && (
+							<p className="mt-2">
+								<span
+									className={`rounded-full px-3 py-1 text-[13px] font-medium ${
+										profile.emailVerified
+											? 'bg-[#e8f0ea] text-[#093a27]'
+											: 'bg-[#fdf3f1] text-[#8c2b1f]'
+									}`}
+								>
+									{profile.emailVerified ? 'Verified' : 'Not verified'}
+								</span>
+							</p>
+						)}
 					</div>
+					{profile?.hasPassword && (
+						<div>
+							<label
+								className="block text-sm font-medium text-[#1c1b18]"
+								htmlFor="settings-email-password"
+							>
+								Current password
+							</label>
+							<input
+								id="settings-email-password"
+								type="password"
+								autoComplete="current-password"
+								value={emailCurrentPassword}
+								maxLength={128}
+								onChange={(event) => setEmailCurrentPassword(event.target.value)}
+								className={inputClass}
+							/>
+						</div>
+					)}
+					<div className="flex flex-wrap items-center justify-end gap-2">
+						{profile?.email && !profile.emailVerified && (
+							<button
+								type="button"
+								disabled={resending}
+								onClick={() => void resendVerification()}
+								className="min-h-11 rounded-full px-5 text-sm font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#faf9f6] disabled:opacity-50"
+							>
+								{resending ? 'Sending…' : 'Resend verification'}
+							</button>
+						)}
+						<button
+							type="button"
+							disabled={
+								savingEmail ||
+								!email.trim() ||
+								Boolean(profile?.hasPassword && !emailCurrentPassword)
+							}
+							onClick={() => void saveEmail()}
+							className="min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
+						>
+							{savingEmail ? 'Saving…' : 'Save email'}
+						</button>
+					</div>
+				</div>
+			</section>
+
+			<section aria-label="Password" className="mt-12 border-t border-[#f1efe9] pt-8">
+				<h2 className="text-xl font-bold text-[#1c1b18]">Password</h2>
+				<div className="mt-4 grid max-w-xl gap-4">
 					{profile?.hasPassword && (
 						<div>
 							<label
@@ -388,14 +501,13 @@ export default function SettingsPage({
 							type="button"
 							disabled={
 								savingPassword ||
-								!email.trim() ||
 								!newPassword ||
 								Boolean(profile?.hasPassword && !currentPassword)
 							}
 							onClick={() => void savePassword()}
 							className="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 						>
-							{savingPassword ? 'Saving…' : 'Save email and password'}
+							{savingPassword ? 'Saving…' : 'Save password'}
 						</button>
 					</div>
 				</div>

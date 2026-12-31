@@ -18,6 +18,10 @@ export default defineConfig({
 			GITHUB_CLIENT_ID: bindings.secret(),
 			GITHUB_CLIENT_SECRET: bindings.secret(),
 			SESSION_SECRET: bindings.secret(),
+			// RESEND_API_KEY + EMAIL_FROM (email verification and
+			// password reset) are set by Mark as dashboard secrets and
+			// read from env directly; they are deliberately not declared
+			// here so deploys work before they exist.
 			// Who may enter /admin lives in the D1 users table
 			// (managed at /admin/users), not in env.
 		},

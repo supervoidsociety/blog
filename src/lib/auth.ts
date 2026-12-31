@@ -25,6 +25,8 @@ export interface SessionUser {
 	avatarUrl: string;
 	bio: string;
 	role: UserRole;
+	email: string;
+	emailVerified: boolean;
 	/** Public id of the current session row. Never send this to clients. */
 	sessionId: string;
 }
@@ -172,6 +174,8 @@ export async function getSessionUser(request: Request): Promise<SessionUser | nu
 		avatarUrl: user.avatarUrl,
 		bio: user.bio,
 		role: user.role,
+		email: user.email,
+		emailVerified: user.emailVerified,
 		sessionId: session.id,
 	};
 }

@@ -15,6 +15,7 @@ export interface EngagementComment {
 	createdAt: string;
 	updatedAt: string;
 	deleted: boolean;
+	mentions?: string[];
 	replies: EngagementComment[];
 }
 
@@ -256,6 +257,143 @@ function countComments(comments: EngagementComment[]): number {
 const textareaClass =
 	'min-h-11 w-full rounded-lg border border-[#e3e0d6] bg-white px-3 py-2.5 text-[15px] leading-relaxed text-[#1c1b18] outline-none placeholder:text-[#b5b0a4]';
 
+
+interface MentionCandidate {
+	login: string;
+	name: string;
+	avatarUrl: string;
+}
+
+/**
+ * Comment textarea with @mention autocomplete: typing @ opens account
+ * suggestions, picking one inserts @username (which notifies them).
+ */
+function MentionTextarea({
+	value,
+	onChange,
+	placeholder,
+	autoFocus = false,
+}: {
+	value: string;
+	onChange: (value: string) => void;
+	placeholder: string;
+	autoFocus?: boolean;
+}) {
+	const [candidates, setCandidates] = useState<MentionCandidate[]>([]);
+	const [open, setOpen] = useState(false);
+	const ref = useRef<HTMLTextAreaElement | null>(null);
+	const requestId = useRef(0);
+
+	const checkMention = (text: string, cursor: number) => {
+		const before = text.slice(0, cursor);
+		const match = before.match(/(?:^|\s)@([a-zA-Z0-9_-]*)$/);
+		if (!match) {
+			setOpen(false);
+			return;
+		}
+		const term = match[1];
+		const id = ++requestId.current;
+		fetch(`/api/users/search?q=${encodeURIComponent(term || 'a')}`)
+			.then((response) => response.json() as Promise<{ users?: MentionCandidate[] }>)
+			.then((data) => {
+				if (requestId.current !== id) return;
+				const users = (data.users ?? []).filter((user) =>
+					user.login.toLowerCase().startsWith(term.toLowerCase()),
+				);
+				setCandidates(users);
+				setOpen(users.length > 0);
+			})
+			.catch(() => setOpen(false));
+	};
+
+	const pick = (candidate: MentionCandidate) => {
+		const el = ref.current;
+		const cursor = el?.selectionStart ?? value.length;
+		const before = value.slice(0, cursor).replace(/@([a-zA-Z0-9_-]*)$/, `@${candidate.login} `);
+		const next = before + value.slice(cursor);
+		onChange(next);
+		setOpen(false);
+		requestAnimationFrame(() => {
+			el?.focus();
+			el?.setSelectionRange(before.length, before.length);
+		});
+	};
+
+	return (
+		<div className="relative">
+			<textarea
+				ref={ref}
+				aria-label={placeholder}
+				value={value}
+				rows={3}
+				maxLength={2000}
+				placeholder={placeholder}
+				autoFocus={autoFocus}
+				onChange={(event) => {
+					onChange(event.target.value);
+					checkMention(event.target.value, event.target.selectionStart ?? 0);
+				}}
+				onBlur={() => setTimeout(() => setOpen(false), 150)}
+				className={`${textareaClass} resize-y`}
+			/>
+			{open && (
+				<ul
+					aria-label="Mention an account"
+					className="absolute left-0 top-[calc(100%+4px)] z-30 w-72 max-w-full overflow-hidden rounded-2xl border border-[#e3e0d6] bg-white py-1 shadow-lg"
+				>
+					{candidates.map((candidate) => (
+						<li key={candidate.login}>
+							<button
+								type="button"
+								onMouseDown={(event) => {
+									event.preventDefault();
+									pick(candidate);
+								}}
+								className="flex min-h-11 w-full items-center gap-3 px-3 text-left hover:bg-[#faf9f6]"
+							>
+								<Avatar name={candidate.name} avatarUrl={candidate.avatarUrl} size={28} />
+								<span className="min-w-0">
+									<span className="block break-words text-sm font-medium leading-tight text-[#1c1b18]">
+										{candidate.name}
+									</span>
+									<span className="block font-mono text-[12px] text-[#6f6a61]">
+										@{candidate.login}
+									</span>
+								</span>
+							</button>
+						</li>
+					))}
+				</ul>
+			)}
+		</div>
+	);
+}
+
+/** Plain text with validated @mentions linked to profiles. */
+function CommentBody({ comment }: { comment: EngagementComment }) {
+	const mentions = new Set((comment.mentions ?? []).map((m) => m.toLowerCase()));
+	const parts = comment.body.split(/(@[a-zA-Z0-9][a-zA-Z0-9_-]{2,29})/g);
+	return (
+		<p className="mt-2 whitespace-pre-wrap break-words text-[16px] leading-[1.65] text-[#1c1b18]">
+			{parts.map((part, index) => {
+				const login = part.startsWith('@') ? part.slice(1) : null;
+				if (login && mentions.has(login.toLowerCase())) {
+					return (
+						<a
+							key={index}
+							href={`/users/${login}/`}
+							className="font-medium text-[#0c4a32] hover:underline hover:underline-offset-4"
+						>
+							{part}
+						</a>
+					);
+				}
+				return <span key={index}>{part}</span>;
+			})}
+		</p>
+	);
+}
+
 function Composer({
 	user,
 	placeholder,
@@ -278,15 +416,11 @@ function Composer({
 		<div className="flex items-start gap-3">
 			<Avatar name={user.name} avatarUrl={user.avatarUrl} size={36} />
 			<div className="min-w-0 flex-1">
-				<textarea
-					aria-label={placeholder}
+				<MentionTextarea
 					value={body}
-					rows={3}
-					maxLength={2000}
+					onChange={setBody}
 					placeholder={placeholder}
 					autoFocus={autoFocus}
-					onChange={(event) => setBody(event.target.value)}
-					className={`${textareaClass} resize-y`}
 				/>
 				<div className="mt-2 flex items-center justify-end gap-2">
 					{onCancel && (
@@ -431,7 +565,7 @@ export function CommentsSection({
 			currentUser &&
 			comment.authorLogin.toLowerCase() === currentUser.login.toLowerCase();
 		return (
-			<div>
+			<div id={`comment-${comment.id}`} className="scroll-mt-24">
 				<div className="flex items-start gap-3">
 					<a href={`/users/${comment.authorLogin}/`} className="shrink-0" aria-label={`Profile of ${comment.authorName}`}>
 						<Avatar name={comment.authorName} avatarUrl={comment.authorAvatarUrl} size={36} />
@@ -453,14 +587,11 @@ export function CommentsSection({
 						</p>
 						{editingId === comment.id ? (
 							<div className="mt-2">
-								<textarea
+								<MentionTextarea
 									value={editBody}
-									rows={3}
-									maxLength={2000}
+									onChange={setEditBody}
+									placeholder="Edit comment"
 									autoFocus
-									onChange={(event) => setEditBody(event.target.value)}
-									className={`${textareaClass} resize-y`}
-									aria-label="Edit comment"
 								/>
 								<div className="mt-2 flex items-center justify-end gap-2">
 									<button
@@ -481,9 +612,7 @@ export function CommentsSection({
 								</div>
 							</div>
 						) : (
-							<p className="mt-2 whitespace-pre-wrap break-words text-[16px] leading-[1.65] text-[#1c1b18]">
-								{comment.body}
-							</p>
+							<CommentBody comment={comment} />
 						)}
 						{editingId !== comment.id && (
 							<div className="flex items-center justify-end gap-1 text-sm">

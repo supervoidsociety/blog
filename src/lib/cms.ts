@@ -22,6 +22,9 @@ export interface CmsEnv {
 	GITHUB_CLIENT_ID?: string;
 	GITHUB_CLIENT_SECRET?: string;
 	SESSION_SECRET?: string;
+	/** Resend API key + sender, set by Mark as dashboard secrets. */
+	RESEND_API_KEY?: string;
+	EMAIL_FROM?: string;
 }
 
 export const cmsEnv = env as unknown as CmsEnv;
@@ -50,6 +53,7 @@ export interface BlogUser {
 	/** Only ever serialized to the account owner and admins. */
 	email: string;
 	hasPassword: boolean;
+	emailVerified: boolean;
 }
 
 interface UserRow {
@@ -65,6 +69,7 @@ interface UserRow {
 	last_login_at: string | null;
 	email: string | null;
 	password_hash: string | null;
+	email_verified_at: string | null;
 }
 
 const rowToUser = (row: UserRow): BlogUser => ({
@@ -84,6 +89,7 @@ const rowToUser = (row: UserRow): BlogUser => ({
 	lastLoginAt: row.last_login_at,
 	email: row.email ?? '',
 	hasPassword: Boolean(row.password_hash),
+	emailVerified: Boolean(row.email_verified_at),
 });
 
 /**
@@ -101,6 +107,7 @@ export function selfProfile(user: BlogUser) {
 		status: user.status,
 		email: user.email,
 		hasPassword: user.hasPassword,
+		emailVerified: user.emailVerified,
 		hasGithub: user.githubId !== null,
 	};
 }
@@ -255,8 +262,20 @@ CREATE TABLE IF NOT EXISTS users (
 	created_at TEXT NOT NULL,
 	last_login_at TEXT,
 	email TEXT,
-	password_hash TEXT
+	password_hash TEXT,
+	email_verified_at TEXT
 );
+CREATE TABLE IF NOT EXISTS email_tokens (
+	token_hash TEXT PRIMARY KEY,
+	user_login TEXT NOT NULL,
+	purpose TEXT NOT NULL CHECK (purpose IN ('verify', 'reset')),
+	email TEXT NOT NULL,
+	created_at TEXT NOT NULL,
+	expires_at TEXT NOT NULL,
+	used_at TEXT
+);
+CREATE INDEX IF NOT EXISTS email_tokens_user_idx
+	ON email_tokens (user_login, purpose);
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique_idx
 	ON users (lower(email)) WHERE email IS NOT NULL AND email != '';
 CREATE TABLE IF NOT EXISTS comments (
@@ -287,6 +306,22 @@ CREATE TABLE IF NOT EXISTS bookmarks (
 );
 CREATE INDEX IF NOT EXISTS bookmarks_user_idx
 	ON bookmarks (user_login, created_at DESC);
+CREATE TABLE IF NOT EXISTS notifications (
+	id TEXT PRIMARY KEY,
+	user_login TEXT NOT NULL,
+	type TEXT NOT NULL CHECK (type IN ('mention', 'reply', 'comment', 'love')),
+	actor_login TEXT NOT NULL,
+	actor_name TEXT NOT NULL DEFAULT '',
+	actor_avatar_url TEXT NOT NULL DEFAULT '',
+	post_id TEXT NOT NULL,
+	post_slug TEXT NOT NULL DEFAULT '',
+	post_title TEXT NOT NULL DEFAULT '',
+	comment_id TEXT,
+	created_at TEXT NOT NULL,
+	read_at TEXT
+);
+CREATE INDEX IF NOT EXISTS notifications_user_idx
+	ON notifications (user_login, created_at DESC);
 CREATE TABLE IF NOT EXISTS rate_limits (
 	key TEXT PRIMARY KEY,
 	window_start TEXT NOT NULL,
@@ -410,6 +445,24 @@ async function migrateUsersTable(db: D1Database): Promise<void> {
 	]);
 }
 
+/**
+ * email_verified_at arrived after the reader migration. Existing
+ * accounts are grandfathered as verified (their email predates
+ * verification); only emails set from now on start unverified.
+ */
+async function ensureEmailVerifiedColumn(db: D1Database): Promise<void> {
+	const columns = await db.prepare('PRAGMA table_info(users)').all<{ name: string }>();
+	const names = new Set((columns.results ?? []).map((column) => column.name));
+	if (names.has('email_verified_at')) return;
+	await db.batch([
+		db.prepare('ALTER TABLE users ADD COLUMN email_verified_at TEXT'),
+		db.prepare(
+			`UPDATE users SET email_verified_at = created_at
+			 WHERE email IS NOT NULL AND email != ''`,
+		),
+	]);
+}
+
 async function ensureSchema(db: D1Database): Promise<void> {
 	if (!schemaReady) {
 		schemaReady = (async () => {
@@ -417,6 +470,7 @@ async function ensureSchema(db: D1Database): Promise<void> {
 			// column the old table does not have yet.
 			await migrateUsersTable(db);
 			await db.exec(SCHEMA_SQL.replace(/\n/g, ' '));
+			await ensureEmailVerifiedColumn(db);
 			// Seed the first admin only when nobody exists yet, so removing a
 			// user later never resurrects them on the next cold start.
 			const count = await db
@@ -647,6 +701,7 @@ export async function deletePost(id: string): Promise<boolean> {
 		db.prepare('DELETE FROM comments WHERE post_id = ?').bind(id),
 		db.prepare('DELETE FROM post_loves WHERE post_id = ?').bind(id),
 		db.prepare('DELETE FROM bookmarks WHERE post_id = ?').bind(id),
+		db.prepare('DELETE FROM notifications WHERE post_id = ?').bind(id),
 	]);
 	const result = await db.prepare('DELETE FROM posts WHERE id = ?').bind(id).run();
 	return Boolean(result.meta.changes);
@@ -838,6 +893,7 @@ export interface NewUser {
 	status?: UserStatus;
 	email?: string;
 	passwordHash?: string;
+	emailVerifiedAt?: string | null;
 }
 
 export async function createUser(input: NewUser): Promise<BlogUser> {
@@ -847,8 +903,8 @@ export async function createUser(input: NewUser): Promise<BlogUser> {
 	await db
 		.prepare(
 			`INSERT INTO users
-			 (github_login, github_id, display_name, avatar_url, bio, role, status, created_by, created_at, email, password_hash)
-			 VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?)`,
+			 (github_login, github_id, display_name, avatar_url, bio, role, status, created_by, created_at, email, password_hash, email_verified_at)
+			 VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?)`,
 		)
 		.bind(
 			input.login,
@@ -861,6 +917,7 @@ export async function createUser(input: NewUser): Promise<BlogUser> {
 			new Date().toISOString(),
 			input.email ? input.email : null,
 			input.passwordHash ?? null,
+			input.emailVerifiedAt ?? null,
 		)
 		.run();
 	const user = await getUserByLogin(input.login);
@@ -930,6 +987,7 @@ export interface UserPatch {
 	/** '' clears the email (stored as NULL). */
 	email?: string;
 	passwordHash?: string;
+	emailVerifiedAt?: string | null;
 }
 
 export async function updateUser(login: string, patch: UserPatch): Promise<BlogUser | null> {
@@ -944,6 +1002,7 @@ export async function updateUser(login: string, patch: UserPatch): Promise<BlogU
 	if (patch.status !== undefined) { sets.push('status = ?'); params.push(patch.status); }
 	if (patch.email !== undefined) { sets.push('email = ?'); params.push(patch.email || null); }
 	if (patch.passwordHash !== undefined) { sets.push('password_hash = ?'); params.push(patch.passwordHash); }
+	if (patch.emailVerifiedAt !== undefined) { sets.push('email_verified_at = ?'); params.push(patch.emailVerifiedAt); }
 	if (sets.length === 0) return getUserByLogin(login);
 	const result = await db
 		.prepare(`UPDATE users SET ${sets.join(', ')} WHERE lower(github_login) = lower(?)`)
@@ -966,6 +1025,8 @@ export async function deleteUser(login: string): Promise<boolean> {
 		.run();
 	// Loves and bookmarks go; comments stay with their snapshot byline,
 	// the same way the user's stories stay published.
+	await db.prepare('DELETE FROM email_tokens WHERE lower(user_login) = lower(?)').bind(login).run();
+	await db.prepare('DELETE FROM notifications WHERE lower(user_login) = lower(?)').bind(login).run();
 	await db.prepare('DELETE FROM post_loves WHERE lower(user_login) = lower(?)').bind(login).run();
 	await db.prepare('DELETE FROM bookmarks WHERE lower(user_login) = lower(?)').bind(login).run();
 	const result = await db
@@ -1043,6 +1104,8 @@ export interface Comment {
 	createdAt: string;
 	updatedAt: string;
 	deleted: boolean;
+	/** Validated @username mentions in the body (existing accounts). */
+	mentions: string[];
 	replies: Comment[];
 }
 
@@ -1083,8 +1146,18 @@ const rowToComment = (row: CommentRow): Comment => ({
 	createdAt: row.created_at,
 	updatedAt: row.updated_at,
 	deleted: Boolean(row.deleted_at),
+	mentions: [],
 	replies: [],
 });
+
+/** @username tokens in plain text (not emails: @ must start a word). */
+export function parseMentions(body: string): string[] {
+	const found = new Set<string>();
+	for (const match of body.matchAll(/(?:^|[^a-zA-Z0-9_])@([a-zA-Z0-9][a-zA-Z0-9_-]{2,29})/g)) {
+		found.add(match[1].toLowerCase());
+	}
+	return [...found];
+}
 
 /**
  * Threaded comments in conversation order (oldest first, replies oldest
@@ -1112,7 +1185,36 @@ export async function listComments(postId: string): Promise<Comment[]> {
 		const reply = byId.get(row.id);
 		if (parent && reply && !reply.deleted) parent.replies.push(reply);
 	}
-	return topLevel.filter((comment) => !comment.deleted || comment.replies.length > 0);
+	const visible = topLevel.filter(
+		(comment) => !comment.deleted || comment.replies.length > 0,
+	);
+	// A mention only links (and notifies) when the account exists.
+	const candidates = new Set<string>();
+	const collect = (comment: Comment) => {
+		if (!comment.deleted) {
+			for (const mention of parseMentions(comment.body)) candidates.add(mention);
+		}
+		comment.replies.forEach(collect);
+	};
+	visible.forEach(collect);
+	if (candidates.size > 0) {
+		const list = [...candidates];
+		const placeholders = list.map(() => '?').join(', ');
+		const known = await query<{ github_login: string }>(
+			db,
+			`SELECT github_login FROM users WHERE lower(github_login) IN (${placeholders})`,
+			...list,
+		);
+		const knownSet = new Set(known.map((row) => row.github_login.toLowerCase()));
+		const attach = (comment: Comment) => {
+			comment.mentions = parseMentions(comment.body).filter((mention) =>
+				knownSet.has(mention),
+			);
+			comment.replies.forEach(attach);
+		};
+		visible.forEach(attach);
+	}
+	return visible;
 }
 
 export async function getCommentById(id: string): Promise<Comment | null> {
@@ -1163,7 +1265,21 @@ export async function createComment(input: {
 			now,
 		)
 		.run();
-	return getCommentById(id);
+	const created = await getCommentById(id);
+	if (created) {
+		const candidates = parseMentions(created.body);
+		if (candidates.length > 0) {
+			const placeholders = candidates.map(() => '?').join(', ');
+			const known = await query<{ github_login: string }>(
+				db,
+				`SELECT github_login FROM users WHERE lower(github_login) IN (${placeholders})`,
+				...candidates,
+			);
+			const knownSet = new Set(known.map((row) => row.github_login.toLowerCase()));
+			created.mentions = candidates.filter((mention) => knownSet.has(mention));
+		}
+	}
+	return created;
 }
 
 export async function updateComment(id: string, body: string): Promise<Comment | null> {
@@ -1335,6 +1451,193 @@ export async function listBookmarkedPosts(login: string): Promise<Post[]> {
 	return rows.map(rowToPost);
 }
 
+
+// ---------------------------------------------------------- notifications ---
+
+export type NotificationType = 'mention' | 'reply' | 'comment' | 'love';
+
+export interface BlogNotification {
+	id: string;
+	type: NotificationType;
+	actorLogin: string;
+	actorName: string;
+	actorAvatarUrl: string;
+	postId: string;
+	postSlug: string;
+	postTitle: string;
+	commentId: string | null;
+	createdAt: string;
+	read: boolean;
+}
+
+interface NotificationRow {
+	id: string;
+	type: NotificationType;
+	actor_login: string;
+	actor_name: string;
+	actor_avatar_url: string;
+	post_id: string;
+	post_slug: string;
+	post_title: string;
+	comment_id: string | null;
+	created_at: string;
+	read_at: string | null;
+	current_name?: string | null;
+	current_avatar_url?: string | null;
+	current_github_id?: number | null;
+}
+
+const rowToNotification = (row: NotificationRow): BlogNotification => ({
+	id: row.id,
+	type: row.type,
+	actorLogin: row.actor_login,
+	actorName: row.current_name || row.actor_name || row.actor_login,
+	actorAvatarUrl:
+		row.current_avatar_url ||
+		(row.current_github_id ? `https://github.com/${row.actor_login}.png` : '') ||
+		row.actor_avatar_url ||
+		'',
+	postId: row.post_id,
+	postSlug: row.post_slug,
+	postTitle: row.post_title,
+	commentId: row.comment_id,
+	createdAt: row.created_at,
+	read: Boolean(row.read_at),
+});
+
+/**
+ * Notify one account. Self-notifications never happen; a repeated love
+ * from the same person on the same story does not stack unread rows.
+ */
+export async function createNotification(input: {
+	userLogin: string;
+	type: NotificationType;
+	actor: { login: string; name: string; avatarUrl: string };
+	post: { id: string; slug: string; title: string };
+	commentId?: string | null;
+}): Promise<void> {
+	if (input.userLogin.toLowerCase() === input.actor.login.toLowerCase()) return;
+	const db = getDb();
+	if (!db) return;
+	await ensureSchema(db);
+	if (input.type === 'love') {
+		const existing = await query<{ id: string }>(
+			db,
+			`SELECT id FROM notifications
+			 WHERE lower(user_login) = lower(?) AND type = 'love'
+			   AND lower(actor_login) = lower(?) AND post_id = ? AND read_at IS NULL
+			 LIMIT 1`,
+			input.userLogin,
+			input.actor.login,
+			input.post.id,
+		);
+		if (existing.length > 0) return;
+	}
+	await db
+		.prepare(
+			`INSERT INTO notifications
+			 (id, user_login, type, actor_login, actor_name, actor_avatar_url,
+			  post_id, post_slug, post_title, comment_id, created_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		)
+		.bind(
+			crypto.randomUUID(),
+			input.userLogin,
+			input.type,
+			input.actor.login,
+			input.actor.name,
+			input.actor.avatarUrl,
+			input.post.id,
+			input.post.slug,
+			input.post.title,
+			input.commentId ?? null,
+			new Date().toISOString(),
+		)
+		.run();
+}
+
+export async function listNotifications(
+	userLogin: string,
+	limit = 50,
+): Promise<BlogNotification[]> {
+	const db = getDb();
+	if (!db) return [];
+	const rows = await query<NotificationRow>(
+		db,
+		`SELECT notifications.*, u.display_name AS current_name,
+			u.avatar_url AS current_avatar_url, u.github_id AS current_github_id
+		 FROM notifications
+		 LEFT JOIN users u ON lower(u.github_login) = lower(notifications.actor_login)
+		 WHERE lower(notifications.user_login) = lower(?)
+		 ORDER BY notifications.created_at DESC, notifications.rowid DESC
+		 LIMIT ?`,
+		userLogin,
+		limit,
+	);
+	return rows.map(rowToNotification);
+}
+
+export async function countUnreadNotifications(userLogin: string): Promise<number> {
+	const db = getDb();
+	if (!db) return 0;
+	const rows = await query<{ n: number }>(
+		db,
+		'SELECT COUNT(*) AS n FROM notifications WHERE lower(user_login) = lower(?) AND read_at IS NULL',
+		userLogin,
+	);
+	return rows[0]?.n ?? 0;
+}
+
+export async function markNotificationRead(id: string, userLogin: string): Promise<boolean> {
+	const db = getDb();
+	if (!db) return false;
+	await ensureSchema(db);
+	const result = await db
+		.prepare(
+			'UPDATE notifications SET read_at = ? WHERE id = ? AND lower(user_login) = lower(?) AND read_at IS NULL',
+		)
+		.bind(new Date().toISOString(), id, userLogin)
+		.run();
+	return Boolean(result.meta.changes);
+}
+
+export async function markAllNotificationsRead(userLogin: string): Promise<number> {
+	const db = getDb();
+	if (!db) return 0;
+	await ensureSchema(db);
+	const result = await db
+		.prepare(
+			'UPDATE notifications SET read_at = ? WHERE lower(user_login) = lower(?) AND read_at IS NULL',
+		)
+		.bind(new Date().toISOString(), userLogin)
+		.run();
+	return result.meta.changes ?? 0;
+}
+
+/** Mention autocomplete: accounts matching a username/name prefix. */
+export async function searchUsersForMention(
+	term: string,
+	exceptLogin: string,
+): Promise<{ login: string; name: string; avatarUrl: string }[]> {
+	const db = getDb();
+	if (!db) return [];
+	const needle = term.trim().toLowerCase().replace(/[%_]/g, '');
+	const rows = await query<UserRow>(
+		db,
+		`SELECT * FROM users
+		 WHERE status != 'disabled' AND lower(github_login) != lower(?)
+		   AND (lower(github_login) LIKE ? OR lower(display_name) LIKE ?)
+		 ORDER BY lower(github_login) LIMIT 8`,
+		exceptLogin,
+		`${needle}%`,
+		`%${needle}%`,
+	);
+	return rows.map((row) => {
+		const user = rowToUser(row);
+		return { login: user.login, name: user.name, avatarUrl: user.avatarUrl };
+	});
+}
+
 // ----------------------------------------------------------- rate limits ---
 
 /**
@@ -1390,6 +1693,108 @@ export async function clearRateLimit(key: string): Promise<void> {
 	if (!db) return;
 	await ensureSchema(db);
 	await db.prepare('DELETE FROM rate_limits WHERE key = ?').bind(key).run();
+}
+
+
+// ---------------------------------------------------------- email tokens ---
+
+export type EmailTokenPurpose = 'verify' | 'reset';
+
+async function hashEmailToken(token: string): Promise<string> {
+	const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+	return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * One live token per account+purpose: issuing a new link kills the old
+ * ones. Only the SHA-256 hash is stored; the raw token goes in the email.
+ */
+export async function createEmailToken(input: {
+	login: string;
+	purpose: EmailTokenPurpose;
+	email: string;
+	ttlMs: number;
+	rawToken: string;
+}): Promise<void> {
+	const db = getDb();
+	if (!db) throw new Error('Database is not connected.');
+	await ensureSchema(db);
+	const now = new Date();
+	await db.batch([
+		db
+			.prepare('DELETE FROM email_tokens WHERE lower(user_login) = lower(?) AND purpose = ?')
+			.bind(input.login, input.purpose),
+		db
+			.prepare(
+				`INSERT INTO email_tokens
+				 (token_hash, user_login, purpose, email, created_at, expires_at)
+				 VALUES (?, ?, ?, ?, ?, ?)`,
+			)
+			.bind(
+				await hashEmailToken(input.rawToken),
+				input.login,
+				input.purpose,
+				input.email,
+				now.toISOString(),
+				new Date(now.getTime() + input.ttlMs).toISOString(),
+			),
+	]);
+}
+
+/** Consume a token exactly once; null when unknown, used, or expired. */
+export async function consumeEmailToken(
+	rawToken: string,
+	purpose: EmailTokenPurpose,
+): Promise<{ login: string; email: string } | null> {
+	const db = getDb();
+	if (!db || !rawToken) return null;
+	const tokenHash = await hashEmailToken(rawToken);
+	const rows = await query<{
+		user_login: string;
+		email: string;
+		expires_at: string;
+		used_at: string | null;
+	}>(
+		db,
+		'SELECT user_login, email, expires_at, used_at FROM email_tokens WHERE token_hash = ? AND purpose = ? LIMIT 1',
+		tokenHash,
+		purpose,
+	);
+	const row = rows[0];
+	if (!row || row.used_at) return null;
+	if (new Date(row.expires_at).getTime() <= Date.now()) return null;
+	const result = await db
+		.prepare('UPDATE email_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL')
+		.bind(new Date().toISOString(), tokenHash)
+		.run();
+	if (!result.meta.changes) return null;
+	return { login: row.user_login, email: row.email };
+}
+
+export async function markEmailVerified(login: string, email: string): Promise<boolean> {
+	const db = getDb();
+	if (!db) return false;
+	await ensureSchema(db);
+	const result = await db
+		.prepare(
+			`UPDATE users SET email_verified_at = ?
+			 WHERE lower(github_login) = lower(?) AND lower(email) = lower(?)`,
+		)
+		.bind(new Date().toISOString(), login, email)
+		.run();
+	return Boolean(result.meta.changes);
+}
+
+/** End every session of an account (password reset). */
+export async function deleteAllSessions(login: string): Promise<number> {
+	const db = getDb();
+	if (!db) return 0;
+	await ensureSchema(db);
+	const result = await db
+		.prepare('DELETE FROM sessions WHERE lower(user_login) = lower(?)')
+		.bind(login)
+		.run();
+	return result.meta.changes ?? 0;
 }
 
 // ------------------------------------------------------------- sessions ---

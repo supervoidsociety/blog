@@ -1,0 +1,144 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import { getSessionUser } from '../lib/auth';
+import { consumeEmailToken, markEmailVerified } from '../lib/cms';
+
+export const prerender = false;
+
+// With a token (the emailed link) this verifies the address. Without
+// one it is the "check your inbox" landing after sign-up or an email
+// change, with a resend button for the signed-in account.
+const token = Astro.url.searchParams.get('token');
+const user = await getSessionUser(Astro.request).catch(() => null);
+
+let state: 'verified' | 'invalid' | 'pending' = 'pending';
+if (token) {
+	const consumed = await consumeEmailToken(token, 'verify').catch(() => null);
+	if (consumed && (await markEmailVerified(consumed.login, consumed.email))) {
+		state = 'verified';
+	} else {
+		state = 'invalid';
+	}
+} else if (user && (!user.email || user.emailVerified)) {
+	return Astro.redirect('/');
+}
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title="Verify email — Hengker's Blog" description="Verify your email address." noindex />
+	</head>
+	<body>
+		<Header />
+		<main id="content" class="mx-auto w-full max-w-[560px] px-5 pb-24">
+			{
+				state === 'verified' ? (
+					<>
+						<h1 class="pt-10 text-[40px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18] sm:pt-14 sm:text-[46px]">
+							Email verified.
+						</h1>
+						<a
+							href="/"
+							class="mt-8 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#171717] px-6 text-[15px] font-medium text-white hover:bg-[#262626]"
+						>
+							Start reading
+						</a>
+					</>
+				) : state === 'invalid' ? (
+					<>
+						<h1 class="pt-10 text-[40px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18] sm:pt-14 sm:text-[46px]">
+							This link has expired.
+						</h1>
+						<p class="mt-4 leading-relaxed text-[#6f6a61]">
+							Sign in and resend the verification email from Settings.
+						</p>
+						<a
+							href="/dashboard/settings"
+							class="mt-8 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#171717] px-6 text-[15px] font-medium text-white hover:bg-[#262626]"
+						>
+							Open Settings
+						</a>
+					</>
+				) : (
+					<>
+						<h1 class="pt-10 text-[40px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18] sm:pt-14 sm:text-[46px]">
+							Check your email.
+						</h1>
+						<p class="mt-4 leading-relaxed text-[#6f6a61]">
+							We sent a verification link{user?.email ? ` to ${user.email}` : ''}. Open it to
+							confirm your address and join the comments.
+						</p>
+						<p
+							role="status"
+							aria-live="polite"
+							data-resend-status
+							hidden
+							class="mt-6 rounded-lg bg-[#e8f0ea] px-4 py-3 text-sm text-[#093a27]"
+						/>
+						<p
+							role="alert"
+							data-resend-error
+							hidden
+							class="mt-6 rounded-lg bg-[#fdf3f1] px-4 py-3 text-sm text-[#8c2b1f]"
+						/>
+						<div class="mt-8 flex flex-wrap items-center justify-end gap-2">
+							{user && (
+								<button
+									type="button"
+									data-resend
+									class="min-h-11 rounded-full px-5 text-[15px] font-medium text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#faf9f6] disabled:opacity-50"
+								>
+									Resend email
+								</button>
+							)}
+							<a
+								href="/"
+								class="flex min-h-11 items-center rounded-full bg-[#171717] px-6 text-[15px] font-medium text-white hover:bg-[#262626]"
+							>
+								Start reading
+							</a>
+						</div>
+					</>
+				)
+			}
+		</main>
+		<script is:inline>
+			(function () {
+				var button = document.querySelector('[data-resend]');
+				if (!button) return;
+				var status = document.querySelector('[data-resend-status]');
+				var errorBox = document.querySelector('[data-resend-error]');
+				button.addEventListener('click', function () {
+					button.disabled = true;
+					if (status) status.hidden = true;
+					if (errorBox) errorBox.hidden = true;
+					fetch('/api/settings/resend-verification', { method: 'POST' })
+						.then(function (response) {
+							return response.json().catch(function () {
+								return {};
+							}).then(function (payload) {
+								if (!response.ok) {
+									throw new Error(payload.error || 'The email could not be sent. Try again.');
+								}
+								if (status) {
+									status.textContent = 'Verification email sent.';
+									status.hidden = false;
+								}
+							});
+						})
+						.catch(function (error) {
+							if (errorBox) {
+								errorBox.textContent = error.message;
+								errorBox.hidden = false;
+							}
+						})
+						.finally(function () {
+							button.disabled = false;
+						});
+				});
+			})();
+		</script>
+	</body>
+</html>

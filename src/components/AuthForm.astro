@@ -163,6 +163,18 @@ const labelClass = 'block text-sm font-medium text-[#1c1b18]';
 				class={inputClass}
 			/>
 		</div>
+		{
+			mode === 'sign-in' && (
+				<p class="text-right text-sm">
+					<a
+						href="/forgot-password"
+						class="font-medium text-[#0c4a32] hover:underline hover:underline-offset-4"
+					>
+						Forgot password?
+					</a>
+				</p>
+			)
+		}
 		<div>
 			<button
 				type="submit"
@@ -232,6 +244,10 @@ const labelClass = 'block text-sm font-medium text-[#1c1b18]';
 						}
 						var role = payload.user && payload.user.role;
 						var landing = role && role !== 'reader' ? '/dashboard' : '/';
+						if (mode === 'sign-up' && payload.emailVerified === false) {
+							window.location.assign('/verify-email');
+							return;
+						}
 						window.location.assign(returnTo || landing);
 					});
 				})

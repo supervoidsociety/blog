@@ -9,6 +9,7 @@ import {
 	rateLimitBlocked,
 	recordRateLimitHit,
 } from '../../../lib/cms';
+import { emailConfigured, sendVerificationEmail } from '../../../lib/email';
 import {
 	hashPassword,
 	isValidEmail,
@@ -82,6 +83,8 @@ export const POST: APIRoute = async ({ request }) => {
 			createdBy: 'self',
 			email,
 			passwordHash: await hashPassword(password),
+			// Without a mail sender there is nothing to verify against.
+			emailVerifiedAt: emailConfigured() ? null : new Date().toISOString(),
 		});
 	} catch (error) {
 		// Lost a race against the unique username/email indexes.
@@ -93,6 +96,15 @@ export const POST: APIRoute = async ({ request }) => {
 	}
 
 	await recordRateLimitHit(rateKey, REGISTER_WINDOW_MS).catch(() => undefined);
+	let verificationSent = false;
+	if (emailConfigured()) {
+		try {
+			await sendVerificationEmail(new URL(request.url).origin, user);
+			verificationSent = true;
+		} catch (error) {
+			console.error('verification email failed', error);
+		}
+	}
 	const session = await createSessionCookie(user.login, request);
 	return new Response(
 		JSON.stringify({
@@ -103,6 +115,8 @@ export const POST: APIRoute = async ({ request }) => {
 				bio: user.bio,
 				role: user.role,
 			},
+			emailVerified: user.emailVerified,
+			verificationSent,
 		}),
 		{
 			status: 201,

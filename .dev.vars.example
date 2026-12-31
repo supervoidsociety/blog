@@ -4,3 +4,9 @@
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
 SESSION_SECRET=change-me-to-a-long-random-string
+# Resend for email verification + password reset. In production Mark
+# sets these as Worker secrets in the Cloudflare dashboard; EMAIL_FROM
+# must be on a domain verified in Resend, e.g.
+# "Hengker's Blog <no-reply@hengker.tech>".
+RESEND_API_KEY=
+EMAIL_FROM=

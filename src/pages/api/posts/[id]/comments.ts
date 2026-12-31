@@ -1,7 +1,10 @@
 import type { APIRoute } from 'astro';
 import { jsonResponse, requireUser, sameOrigin } from '../../../../lib/auth';
+import { emailConfigured } from '../../../../lib/email';
 import {
 	createComment,
+	createNotification,
+	getCommentById,
 	getDb,
 	getPublishedPostById,
 	rateLimitBlocked,
@@ -19,6 +22,15 @@ export const POST: APIRoute = async ({ request, params }) => {
 	if (!auth.ok) return auth.error;
 	if (!sameOrigin(request)) return jsonResponse({ error: 'Request denied.' }, 403);
 	if (!getDb()) return jsonResponse({ error: 'Database is not connected.' }, 503);
+
+	// An unverified email can read, love, and bookmark, but joining
+	// the comments waits until the address is confirmed.
+	if (auth.user.email && !auth.user.emailVerified && emailConfigured()) {
+		return jsonResponse(
+			{ error: 'Verify your email before commenting. The link is in your inbox, or resend it from Settings.' },
+			403,
+		);
+	}
 
 	const post = params.id ? await getPublishedPostById(params.id) : null;
 	if (!post) return jsonResponse({ error: 'Story not found.' }, 404);
@@ -48,5 +60,37 @@ export const POST: APIRoute = async ({ request, params }) => {
 		},
 	});
 	if (!comment) return jsonResponse({ error: 'That comment could not be replied to.' }, 400);
+
+	// Notify: mentioned accounts first, then the parent comment's
+	// author (reply), then the story's author (new comment). One
+	// notification per person, most specific type wins.
+	const actor = {
+		login: auth.user.login,
+		name: auth.user.name,
+		avatarUrl: auth.user.avatarUrl,
+	};
+	const notified = new Set<string>([auth.user.login.toLowerCase()]);
+	const notify = async (
+		userLogin: string,
+		type: 'mention' | 'reply' | 'comment',
+	) => {
+		const key = userLogin.toLowerCase();
+		if (notified.has(key)) return;
+		notified.add(key);
+		await createNotification({
+			userLogin,
+			type,
+			actor,
+			post: { id: post.id, slug: post.slug, title: post.title },
+			commentId: comment.id,
+		}).catch((error) => console.error('notification failed', error));
+	};
+	for (const mention of comment.mentions) await notify(mention, 'mention');
+	if (comment.parentId) {
+		const parent = await getCommentById(comment.parentId).catch(() => null);
+		if (parent) await notify(parent.authorLogin, 'reply');
+	}
+	await notify(post.authorLogin, 'comment');
+
 	return jsonResponse({ comment }, 201);
 };

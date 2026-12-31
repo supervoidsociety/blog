@@ -1,0 +1,47 @@
+---
+import Avatar from './Avatar.astro';
+import { formatDateShort, type BlogNotification } from '../lib/cms';
+
+interface Props {
+	notification: BlogNotification;
+}
+
+const { notification } = Astro.props;
+const verb = {
+	mention: 'mentioned you in a comment',
+	reply: 'replied to your comment',
+	comment: 'commented on your story',
+	love: 'loved your story',
+}[notification.type];
+const href = `/posts/${notification.postSlug}/${
+	notification.commentId ? `#comment-${notification.commentId}` : ''
+}`;
+---
+
+<a
+	href={href}
+	data-notification-link={notification.id}
+	class:list={[
+		'flex items-start gap-3 px-4 py-3 hover:bg-[#faf9f6]',
+		!notification.read && 'bg-[#e8f0ea]/60',
+	]}
+>
+	<Avatar name={notification.actorName} avatarUrl={notification.actorAvatarUrl} size={36} />
+	<span class="min-w-0 flex-1">
+		<span class="block text-[15px] leading-snug text-[#1c1b18]">
+			<span class="font-bold">{notification.actorName}</span>
+			{' '}{verb}
+		</span>
+		<span class="mt-0.5 block break-words text-sm leading-snug text-[#6f6a61]">
+			{notification.postTitle}
+		</span>
+		<span class="mt-1 block font-mono text-[12px] text-[#6f6a61]">
+			{formatDateShort(notification.createdAt)}
+		</span>
+	</span>
+	{
+		!notification.read && (
+			<span aria-label="Unread" class="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#0c4a32]" />
+		)
+	}
+</a>
