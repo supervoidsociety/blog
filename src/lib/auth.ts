@@ -1,5 +1,6 @@
-// GitHub OAuth sign-in with a signed session cookie. Who may use the CMS
-// lives in the D1 `users` table (managed at /dashboard/users), never in env.
+// Sign-in (GitHub OAuth or username/email + password) with a signed
+// session cookie. Who may use the CMS lives in the D1 `users` table
+// (managed at /dashboard/users), never in env.
 // The cookie carries the login plus a random session token whose hash is a
 // row in the D1 `sessions` table (see /dashboard/settings). Role, status, and
 // the session row are re-read from the database on every request so
@@ -11,9 +12,12 @@ import {
 	deleteSessionByHash,
 	getSessionByHash,
 	getUserByLogin,
+	isWriterRole,
 	touchSession,
 	type UserRole,
 } from './cms';
+
+export { isWriterRole };
 
 export interface SessionUser {
 	login: string;
@@ -249,7 +253,7 @@ export async function requireUser(
 	roles?: UserRole[],
 ): Promise<{ ok: true; user: SessionUser } | { ok: false; error: Response }> {
 	const user = await getSessionUser(request);
-	if (!user) return { ok: false, error: jsonResponse({ error: 'Sign in with GitHub first.' }, 401) };
+	if (!user) return { ok: false, error: jsonResponse({ error: 'Sign in first.' }, 401) };
 	if (roles && !roles.includes(user.role)) {
 		return {
 			ok: false,
@@ -259,7 +263,17 @@ export async function requireUser(
 	return { ok: true, user };
 }
 
-/** Authors may only touch their own posts; editors and admins, everything. */
+/** Editors and admins manage everything, authors only their own posts,
+ *  readers nothing. */
 export function canManagePost(user: SessionUser, authorLogin: string): boolean {
-	return user.role !== 'author' || user.login.toLowerCase() === authorLogin.toLowerCase();
+	if (user.role === 'admin' || user.role === 'editor') return true;
+	if (user.role === 'author') {
+		return user.login.toLowerCase() === authorLogin.toLowerCase();
+	}
+	return false;
+}
+
+/** Where an account lands after sign-in when no return_to was given. */
+export function defaultLanding(role: UserRole): string {
+	return isWriterRole(role) ? '/dashboard' : '/';
 }

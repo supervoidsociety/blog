@@ -37,11 +37,14 @@ export const GET: APIRoute = async ({ site }) => {
 			changefreq: 'monthly',
 			priority: '0.8',
 		})),
-		...users.map((user) => ({
-			loc: new URL(`/users/${user.login}/`, base).toString(),
-			changefreq: 'weekly',
-			priority: '0.6',
-		})),
+		// Reader profiles stay out of the sitemap; writers only.
+		...users
+			.filter((user) => user.role !== 'reader')
+			.map((user) => ({
+				loc: new URL(`/users/${user.login}/`, base).toString(),
+				changefreq: 'weekly',
+				priority: '0.6',
+			})),
 	];
 
 	const body = `<?xml version="1.0" encoding="UTF-8"?>

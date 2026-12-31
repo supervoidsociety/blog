@@ -1,8 +1,9 @@
 // MCP tools for Hengker's Blog: what a connected agent may do with the
 // account that approved it. Permissions mirror the CMS exactly - authors
-// touch only their own stories, editors and admins everything, and the
-// profile is always the approving user's own. Scope checks happen before
-// a tool runs; tools/list only advertises what the grant allows.
+// touch only their own stories, editors and admins everything, readers
+// no stories at all, and the profile is always the approving user's
+// own. Scope checks happen before a tool runs; tools/list only
+// advertises what the grant allows, and role checks run regardless.
 
 import { Marked } from 'marked';
 import { mathDisplayHtml, mathInlineHtml } from './math';
@@ -152,10 +153,16 @@ export function toolsForScopes(scopes: McpScope[]): McpTool[] {
 class ToolError extends Error {}
 
 function canManage(auth: AgentAuth, post: Post): boolean {
-	return auth.user.role !== 'author' || auth.user.login.toLowerCase() === post.authorLogin.toLowerCase();
+	if (auth.user.role === 'admin' || auth.user.role === 'editor') return true;
+	if (auth.user.role === 'author') {
+		return auth.user.login.toLowerCase() === post.authorLogin.toLowerCase();
+	}
+	return false;
 }
 
 async function manageablePosts(auth: AgentAuth): Promise<Post[]> {
+	// Readers manage no stories, whatever scopes were granted.
+	if (auth.user.role === 'reader') return [];
 	return auth.user.role === 'author' ? listAllPosts(auth.user.login) : listAllPosts();
 }
 
@@ -357,6 +364,9 @@ export async function callTool(
 		}
 
 		case 'create_story': {
+			if (auth.user.role === 'reader') {
+				throw new ToolError('Reader accounts cannot create stories.');
+			}
 			const title = requireString(args, 'title');
 			const markdown = requireString(args, 'content_markdown');
 			const validated = validatePostInput({

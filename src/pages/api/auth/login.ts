@@ -12,7 +12,11 @@ export const prerender = false;
 
 export const GET: APIRoute = ({ request, redirect }) => {
 	if (!authConfigured()) {
-		return redirect('/dashboard?error=not-configured');
+		const returnTo = safeReturnTo(new URL(request.url).searchParams.get('return_to'));
+		const target = new URL('/sign-in', request.url);
+		target.searchParams.set('error', 'not-configured');
+		if (returnTo) target.searchParams.set('return_to', returnTo);
+		return redirect(target.pathname + target.search);
 	}
 	const state = randomToken();
 	const callback = new URL('/api/auth/callback', request.url);

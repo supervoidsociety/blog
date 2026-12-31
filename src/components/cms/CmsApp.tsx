@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Avatar from '../Avatar';
 import ArticleEditor from './ArticleEditor';
 import { animateContentIn, SkeletonEditor, SkeletonRows } from './Loading';
 import SettingsPage from './SettingsPage';
@@ -10,13 +11,14 @@ const ERROR_MESSAGES: Record<string, string> = {
 		'GitHub sign-in is not configured on the server. Set GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, and SESSION_SECRET as Worker secrets, then try again.',
 	'invalid-state': 'Your sign-in session expired. Try signing in again.',
 	'login-failed': 'GitHub rejected the sign-in. Try again in a moment.',
-	'account-not-allowed':
-		'That GitHub account is not on this blog\'s user list, so newsroom access was denied. Ask an admin to add your GitHub username on the Users page.',
+	'account-not-allowed': 'That account has been disabled. Contact an admin if this is a mistake.',
+	'username-taken':
+		'That username belongs to a password account. Sign in with your username or email and password instead.',
 };
 
 function loginErrorMessage(error: string, account: string | null): string | null {
 	if (error === 'account-not-allowed' && account) {
-		return `The GitHub account ${account} is not on this blog's user list, so newsroom access was denied. Sign in with an account an admin has added on the Users page.`;
+		return `The GitHub account ${account} has been disabled. Contact an admin if this is a mistake.`;
 	}
 	return ERROR_MESSAGES[error] ?? null;
 }
@@ -31,12 +33,10 @@ function formatDate(iso: string): string {
 }
 
 function LoginScreen({
-	configured,
 	database,
 	error,
 	errorAccount,
 }: {
-	configured: boolean;
 	database: boolean;
 	error: string | null;
 	errorAccount: string | null;
@@ -58,24 +58,11 @@ function LoginScreen({
 				</p>
 			)}
 			<a
-				href="/api/auth/login"
-				aria-disabled={!configured}
-				className={`mt-8 inline-flex min-h-11 items-center self-end gap-3 rounded-full px-6 text-[15px] font-medium ${
-					configured
-						? 'bg-[#0c4a32] text-white hover:bg-[#093a27]'
-						: 'pointer-events-none text-[#b5b0a4] ring-1 ring-[#e3e0d6]'
-				}`}
+				href="/sign-in?return_to=/dashboard"
+				className="mt-8 inline-flex min-h-11 items-center self-end gap-3 rounded-full bg-[#0c4a32] px-6 text-[15px] font-medium text-white hover:bg-[#093a27]"
 			>
-				<svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor">
-					<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
-				</svg>
-				Sign in with GitHub
+				Sign in
 			</a>
-			{!configured && (
-				<p className="mt-4 text-sm text-[#6f6a61]">
-					Sign-in is not active yet because the GitHub OAuth App is not set up on the server.
-				</p>
-			)}
 		</main>
 	);
 }
@@ -253,18 +240,9 @@ function Dashboard({
 									<p className="mt-2.5 font-mono text-[12px] text-[#6f6a61]">
 										{formatDate(post.pubDate)}
 									</p>
-									{user.role !== 'author' && (
+									{(user.role === 'admin' || user.role === 'editor') && (
 										<p className="mt-2 flex items-center gap-2 text-sm">
-											{post.authorAvatarUrl && (
-												<img
-													src={post.authorAvatarUrl}
-													alt=""
-													width="24"
-													height="24"
-													loading="lazy"
-													className="h-6 w-6 shrink-0 rounded-full object-cover"
-												/>
-											)}
+											<Avatar name={post.authorName || post.authorLogin} avatarUrl={post.authorAvatarUrl} size={24} />
 											<span className="break-words font-medium text-[#1c1b18]">
 												{post.authorName || post.authorLogin}
 											</span>
@@ -370,7 +348,6 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 	if (!state.user) {
 		return (
 			<LoginScreen
-				configured={state.configured}
 				database={state.database}
 				error={initial.loginError}
 				errorAccount={initial.loginErrorAccount}

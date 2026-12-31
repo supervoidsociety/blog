@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import Avatar from '../Avatar';
 import { animateContentIn, SkeletonRows } from './Loading';
 import type { CmsBlogUser, CmsUser } from './types';
 
 // User management is three pages, one function each:
 // /dashboard/users (list), /dashboard/users/new (add), /dashboard/users/<login> (edit).
 
-type Role = 'admin' | 'editor' | 'author';
+type Role = 'admin' | 'editor' | 'author' | 'reader';
 type Status = 'invited' | 'active' | 'disabled';
 
 type BlogUser = CmsBlogUser;
@@ -14,12 +15,14 @@ const ROLE_LABEL: Record<Role, string> = {
 	admin: 'Admin',
 	editor: 'Editor',
 	author: 'Author',
+	reader: 'Reader',
 };
 
 const ROLE_HINT: Record<Role, string> = {
 	admin: 'Full access, including managing users.',
 	editor: 'Manages all stories, without managing users.',
 	author: 'Writes and manages only their own stories.',
+	reader: 'Reads, comments, loves, and bookmarks stories.',
 };
 
 const STATUS_LABEL: Record<Status, string> = {
@@ -145,13 +148,11 @@ export function UsersListPage({
 					{users.map((user) => (
 						<li key={user.login} className="border-b border-[#f1efe9] py-5">
 							<div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-								<img
-									src={user.avatarUrl}
-									alt=""
-									width="44"
-									height="44"
-									loading="lazy"
-									className={`h-11 w-11 rounded-full object-cover ${user.status === 'disabled' ? 'opacity-40 grayscale' : ''}`}
+								<Avatar
+									name={user.name}
+									avatarUrl={user.avatarUrl}
+									size={44}
+									className={user.status === 'disabled' ? 'opacity-40 grayscale' : ''}
 								/>
 								<div className="min-w-0 flex-[1_1_170px]">
 									<p className="break-words font-bold text-[#1c1b18]">{user.name}</p>
@@ -242,6 +243,7 @@ export function UserNewPage() {
 						onChange={(event) => setRole(event.target.value as Role)}
 						className={inputClass}
 					>
+						<option value="reader">Reader</option>
 						<option value="author">Author</option>
 						<option value="editor">Editor</option>
 						<option value="admin">Admin</option>
@@ -372,12 +374,11 @@ export function UserEditPage({
 				<BackToUsers />
 			</div>
 			<div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-3">
-				<img
-					src={user.avatarUrl}
-					alt=""
-					width="56"
-					height="56"
-					className={`h-14 w-14 rounded-full object-cover ${user.status === 'disabled' ? 'opacity-40 grayscale' : ''}`}
+				<Avatar
+					name={user.name}
+					avatarUrl={user.avatarUrl}
+					size={56}
+					className={user.status === 'disabled' ? 'opacity-40 grayscale' : ''}
 				/>
 				<div className="min-w-0 flex-[1_1_200px]">
 					<h1 className="break-words text-[34px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18] sm:text-[40px]">
@@ -395,6 +396,13 @@ export function UserEditPage({
 
 			{notice && <Notice>{notice}</Notice>}
 			{error && <ErrorBox>{error}</ErrorBox>}
+
+			{user.email && (
+				<div className="mt-6 text-sm">
+					<p className="text-[#6f6a61]">Email</p>
+					<p className="mt-0.5 break-all font-medium text-[#1c1b18]">{user.email}</p>
+				</div>
+			)}
 
 			<div className="mt-8 grid max-w-xl gap-5">
 				<div>
@@ -422,6 +430,7 @@ export function UserEditPage({
 						<option value="admin">Admin</option>
 						<option value="editor">Editor</option>
 						<option value="author">Author</option>
+						<option value="reader">Reader</option>
 					</select>
 					<p className="mt-1.5 text-[13px] text-[#6f6a61]">
 						{isSelf ? "You can't change your own role." : ROLE_HINT[role]}

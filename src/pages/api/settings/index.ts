@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { jsonResponse, requireUser, sameOrigin } from '../../../lib/auth';
-import { getDb, getUserByLogin, listSessionsForUser, updateUser } from '../../../lib/cms';
+import { getDb, getUserByLogin, listSessionsForUser, selfProfile, updateUser } from '../../../lib/cms';
 import { listAgentConnections } from '../../../lib/oauth';
 
 export const prerender = false;
@@ -15,14 +15,7 @@ export const GET: APIRoute = async ({ request }) => {
 	const sessions = await listSessionsForUser(auth.user.login);
 	const agents = await listAgentConnections(auth.user.login).catch(() => []);
 	return jsonResponse({
-		profile: {
-			login: user.login,
-			name: user.name,
-			avatarUrl: user.avatarUrl,
-			bio: user.bio,
-			role: user.role,
-			status: user.status,
-		},
+		profile: selfProfile(user),
 		agents,
 		sessions: sessions.map((session) => ({
 			id: session.id,
@@ -53,14 +46,5 @@ export const PUT: APIRoute = async ({ request }) => {
 
 	const user = await updateUser(auth.user.login, { name, bio });
 	if (!user) return jsonResponse({ error: 'User not found.' }, 404);
-	return jsonResponse({
-		profile: {
-			login: user.login,
-			name: user.name,
-			avatarUrl: user.avatarUrl,
-			bio: user.bio,
-			role: user.role,
-			status: user.status,
-		},
-	});
+	return jsonResponse({ profile: selfProfile(user) });
 };

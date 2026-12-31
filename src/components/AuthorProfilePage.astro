@@ -1,15 +1,28 @@
 ---
 import type { BlogUser, Post } from '../lib/cms';
+import Avatar from './Avatar.astro';
 import BaseHead from './BaseHead.astro';
+import BookmarkScript from './BookmarkScript.astro';
 import Header from './Header.astro';
 import StoryRow from './StoryRow.astro';
 
 interface Props {
 	user: BlogUser;
 	posts: Post[];
+	engagementByPost?: Record<
+		string,
+		{
+			loveCount: number;
+			commentCount: number;
+			bookmarked: boolean;
+			loved: boolean;
+			signedIn: boolean;
+		}
+	>;
 }
 
-const { user, posts } = Astro.props;
+const { user, posts, engagementByPost = {} } = Astro.props;
+const showStories = posts.length > 0 || user.role !== 'reader';
 const profileUrl = new URL(`/users/${user.login}/`, Astro.site ?? Astro.url).toString();
 const jsonLd = {
 	'@context': 'https://schema.org',
@@ -30,7 +43,7 @@ const jsonLd = {
 	<head>
 		<BaseHead
 			title={`${user.name} — Hengker's Blog`}
-			description={user.bio || `Stories by ${user.name} on Hengker's Blog.`}
+			description={user.bio || (posts.length > 0 ? `Stories by ${user.name} on Hengker's Blog.` : `${user.name} on Hengker's Blog.`)}
 			image={user.avatarUrl || undefined}
 			imageAlt={user.name}
 			type="profile"
@@ -42,17 +55,7 @@ const jsonLd = {
 		<Header />
 		<main id="content" class="mx-auto w-full max-w-[728px] px-5">
 			<section class="pt-10 sm:pt-14" aria-label={`About ${user.name}`}>
-				{
-					user.avatarUrl && (
-						<img
-							src={user.avatarUrl}
-							alt=""
-							width="88"
-							height="88"
-							class="h-[88px] w-[88px] rounded-full object-cover"
-						/>
-					)
-				}
+				<Avatar name={user.name} avatarUrl={user.avatarUrl} size={88} />
 				<h1
 					class="mt-5 break-words font-display text-[40px] leading-[1.12] tracking-[-0.01em] text-[#1c1b18] sm:text-[48px]"
 				>
@@ -67,6 +70,7 @@ const jsonLd = {
 				}
 			</section>
 
+			{showStories && (
 			<section aria-label={`Stories by ${user.name}`} class="mt-12">
 				<div class="border-b border-[#f1efe9] pb-4">
 					<h2 class="font-display text-[30px] italic leading-none tracking-tight text-[#1c1b18]">
@@ -75,7 +79,9 @@ const jsonLd = {
 				</div>
 				{
 					posts.length > 0 ? (
-						posts.map((post) => <StoryRow post={post} author={user} hideAuthor />)
+						posts.map((post) => (
+							<StoryRow post={post} author={user} hideAuthor engagement={engagementByPost[post.id] ?? null} />
+						))
 					) : (
 						<p class="py-14 text-[28px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18]">
 							No stories yet.
@@ -83,6 +89,8 @@ const jsonLd = {
 					)
 				}
 			</section>
+			)}
 		</main>
+		<BookmarkScript />
 	</body>
 </html>

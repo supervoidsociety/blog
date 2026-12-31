@@ -1,9 +1,13 @@
 ---
 import NotFoundPage from '../../components/NotFoundPage.astro';
 import BlogPost from '../../layouts/BlogPost.astro';
+import { getSessionUser } from '../../lib/auth';
 import {
+	getEngagement,
+	getEngagementForPosts,
 	getPublishedPostBySlug,
 	getUsersByLogin,
+	listComments,
 	renderArticleHtml,
 	listPublishedPosts,
 } from '../../lib/cms';
@@ -13,31 +17,57 @@ export const prerender = false;
 const { slug } = Astro.params;
 const post = slug ? await getPublishedPostBySlug(slug) : null;
 if (!post) Astro.response.status = 404;
+const sessionUser = post ? await getSessionUser(Astro.request).catch(() => null) : null;
 const users = post ? await getUsersByLogin() : new Map();
 const author = post ? (users.get(post.authorLogin.toLowerCase()) ?? null) : null;
-const others = post
-	? (await listPublishedPosts()).filter((p) => p.id !== post.id)
-	: [];
-const related = post
+const others = post ? (await listPublishedPosts()).filter((p) => p.id !== post.id) : [];
+const relatedPosts = post
 	? [
-			...others.filter(
-				(p) => p.authorLogin.toLowerCase() === post.authorLogin.toLowerCase(),
-			),
-			...others.filter(
-				(p) => p.authorLogin.toLowerCase() !== post.authorLogin.toLowerCase(),
-			),
-		]
-			.slice(0, 3)
-			.map((p) => ({
-				post: p,
-				author: users.get(p.authorLogin.toLowerCase()) ?? null,
-			}))
+			...others.filter((p) => p.authorLogin.toLowerCase() === post.authorLogin.toLowerCase()),
+			...others.filter((p) => p.authorLogin.toLowerCase() !== post.authorLogin.toLowerCase()),
+		].slice(0, 3)
 	: [];
+const emptyEngagement = {
+	loveCount: 0,
+	commentCount: 0,
+	lovedByMe: false,
+	bookmarkedByMe: false,
+};
+const [engagement, comments, relatedEngagement] = post
+	? await Promise.all([
+			getEngagement(post.id, sessionUser?.login),
+			listComments(post.id),
+			getEngagementForPosts(
+				relatedPosts.map((p) => p.id),
+				sessionUser?.login,
+			),
+		])
+	: [emptyEngagement, [], new Map()];
+const related = relatedPosts.map((p) => ({
+	post: p,
+	author: users.get(p.authorLogin.toLowerCase()) ?? null,
+	engagement: relatedEngagement.get(p.id) ?? emptyEngagement,
+}));
+const currentUser = sessionUser
+	? {
+			login: sessionUser.login,
+			name: sessionUser.name,
+			avatarUrl: sessionUser.avatarUrl,
+			role: sessionUser.role,
+		}
+	: null;
 ---
 
 {
 	post ? (
-		<BlogPost post={post} author={author} related={related}>
+		<BlogPost
+			post={post}
+			author={author}
+			related={related}
+			engagement={engagement}
+			comments={comments}
+			currentUser={currentUser}
+		>
 			<Fragment set:html={renderArticleHtml(post.contentHtml)} />
 		</BlogPost>
 	) : (

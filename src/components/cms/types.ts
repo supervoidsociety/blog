@@ -27,7 +27,7 @@ export interface CmsUser {
 	name: string;
 	avatarUrl: string;
 	bio: string;
-	role: 'admin' | 'editor' | 'author';
+	role: 'admin' | 'editor' | 'author' | 'reader';
 }
 
 export interface CmsBlogUser {
@@ -36,10 +36,13 @@ export interface CmsBlogUser {
 	name: string;
 	avatarUrl: string;
 	bio: string;
-	role: 'admin' | 'editor' | 'author';
+	role: 'admin' | 'editor' | 'author' | 'reader';
 	status: 'invited' | 'active' | 'disabled';
 	createdBy: string;
 	createdAt: string;
+	/** Admin users surface only. */
+	email: string;
+	hasPassword: boolean;
 }
 
 export interface CmsProfile {
@@ -47,8 +50,11 @@ export interface CmsProfile {
 	name: string;
 	avatarUrl: string;
 	bio: string;
-	role: 'admin' | 'editor' | 'author';
+	role: 'admin' | 'editor' | 'author' | 'reader';
 	status: 'invited' | 'active' | 'disabled';
+	email: string;
+	hasPassword: boolean;
+	hasGithub: boolean;
 }
 
 export interface CmsAgentConnection {

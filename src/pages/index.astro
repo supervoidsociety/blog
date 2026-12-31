@@ -1,14 +1,31 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
+import BookmarkScript from '../components/BookmarkScript.astro';
 import StoryRow from '../components/StoryRow.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
-import { getUsersByLogin, listPublishedPosts } from '../lib/cms';
+import { getSessionUser } from '../lib/auth';
+import { getEngagementForPosts, getUsersByLogin, listPublishedPosts } from '../lib/cms';
 
 export const prerender = false;
 
 const posts = await listPublishedPosts();
 const users = await getUsersByLogin();
+const sessionUser = await getSessionUser(Astro.request).catch(() => null);
+const engagement = await getEngagementForPosts(
+	posts.map((post) => post.id),
+	sessionUser?.login,
+);
+const engagementOf = (postId: string) => {
+	const entry = engagement.get(postId);
+	return {
+		loveCount: entry?.loveCount ?? 0,
+		commentCount: entry?.commentCount ?? 0,
+		bookmarked: entry?.bookmarkedByMe ?? false,
+		loved: entry?.lovedByMe ?? false,
+		signedIn: Boolean(sessionUser),
+	};
+};
 const authorOf = (login: string) => users.get(login.toLowerCase()) ?? null;
 const jsonLd = {
 	'@context': 'https://schema.org',
@@ -37,7 +54,9 @@ const jsonLd = {
 
 				{
 					posts.length > 0 ? (
-						posts.map((post) => <StoryRow post={post} author={authorOf(post.authorLogin)} />)
+						posts.map((post) => (
+							<StoryRow post={post} author={authorOf(post.authorLogin)} engagement={engagementOf(post.id)} />
+						))
 					) : (
 						<div class="py-20">
 							<h2 class="text-[34px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18]">
@@ -48,5 +67,6 @@ const jsonLd = {
 				}
 			</section>
 		</main>
+		<BookmarkScript />
 	</body>
 </html>

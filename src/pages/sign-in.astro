@@ -1,0 +1,33 @@
+---
+import AuthForm from '../components/AuthForm.astro';
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import { authConfigured, getSessionUser, safeReturnTo } from '../lib/auth';
+import { getDb } from '../lib/cms';
+
+export const prerender = false;
+
+const returnTo = safeReturnTo(Astro.url.searchParams.get('return_to'));
+const user = await getSessionUser(Astro.request).catch(() => null);
+if (user) return Astro.redirect(returnTo ?? '/');
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title="Sign in — Hengker's Blog" description="Sign in to Hengker's Blog." noindex />
+	</head>
+	<body>
+		<Header />
+		<div id="content">
+			<AuthForm
+				mode="sign-in"
+				returnTo={returnTo}
+				error={Astro.url.searchParams.get('error')}
+				errorAccount={Astro.url.searchParams.get('account')}
+				githubConfigured={authConfigured()}
+				database={Boolean(getDb())}
+			/>
+		</div>
+	</body>
+</html>

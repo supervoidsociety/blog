@@ -1,14 +1,31 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
+import BookmarkScript from '../components/BookmarkScript.astro';
 import StoryRow from '../components/StoryRow.astro';
-import { getUsersByLogin, searchPublishedPosts } from '../lib/cms';
+import { getSessionUser } from '../lib/auth';
+import { getEngagementForPosts, getUsersByLogin, searchPublishedPosts } from '../lib/cms';
 
 export const prerender = false;
 
 const q = (Astro.url.searchParams.get('q') ?? '').trim();
 const posts = q ? await searchPublishedPosts(q) : [];
 const users = await getUsersByLogin();
+const sessionUser = await getSessionUser(Astro.request).catch(() => null);
+const engagement = await getEngagementForPosts(
+	posts.map((post) => post.id),
+	sessionUser?.login,
+);
+const engagementOf = (postId: string) => {
+	const entry = engagement.get(postId);
+	return {
+		loveCount: entry?.loveCount ?? 0,
+		commentCount: entry?.commentCount ?? 0,
+		bookmarked: entry?.bookmarkedByMe ?? false,
+		loved: entry?.lovedByMe ?? false,
+		signedIn: Boolean(sessionUser),
+	};
+};
 ---
 
 <!doctype html>
@@ -53,7 +70,11 @@ const users = await getUsersByLogin();
 						{posts.length > 0 ? (
 							<div class="mt-2">
 								{posts.map((post) => (
-									<StoryRow post={post} author={users.get(post.authorLogin.toLowerCase()) ?? null} />
+									<StoryRow
+										post={post}
+										author={users.get(post.authorLogin.toLowerCase()) ?? null}
+										engagement={engagementOf(post.id)}
+									/>
 								))}
 							</div>
 						) : (
@@ -63,5 +84,6 @@ const users = await getUsersByLogin();
 				) : null
 			}
 		</main>
+		<BookmarkScript />
 	</body>
 </html>

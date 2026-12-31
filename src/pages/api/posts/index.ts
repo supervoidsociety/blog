@@ -5,7 +5,7 @@ import { createPost, getDb, listAllPosts, validatePostInput } from '../../../lib
 export const prerender = false;
 
 export const GET: APIRoute = async ({ request }) => {
-	const auth = await requireUser(request);
+	const auth = await requireUser(request, ['admin', 'editor', 'author']);
 	if (!auth.ok) return auth.error;
 	if (!getDb()) return jsonResponse({ error: 'Database is not connected.' }, 503);
 	// Authors only ever see their own stories.
@@ -15,7 +15,7 @@ export const GET: APIRoute = async ({ request }) => {
 };
 
 export const POST: APIRoute = async ({ request }) => {
-	const auth = await requireUser(request);
+	const auth = await requireUser(request, ['admin', 'editor', 'author']);
 	if (!auth.ok) return auth.error;
 	if (!sameOrigin(request)) return jsonResponse({ error: 'Request denied.' }, 403);
 	if (!getDb()) return jsonResponse({ error: 'Database is not connected.' }, 503);

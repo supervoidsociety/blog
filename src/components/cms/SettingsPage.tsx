@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Avatar from '../Avatar';
 import { animateContentIn, SkeletonRows } from './Loading';
 import { SCOPE_INFO, type McpScope } from '../../lib/scopes';
 import type { CmsAgentConnection, CmsProfile, CmsSessionInfo, CmsUser } from './types';
@@ -11,6 +12,7 @@ const ROLE_LABEL: Record<Profile['role'], string> = {
 	admin: 'Admin',
 	editor: 'Editor',
 	author: 'Author',
+	reader: 'Reader',
 };
 
 const STATUS_LABEL: Record<Profile['status'], string> = {
@@ -96,6 +98,10 @@ export default function SettingsPage({
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
+	const [email, setEmail] = useState(initialProfile?.email ?? '');
+	const [currentPassword, setCurrentPassword] = useState('');
+	const [newPassword, setNewPassword] = useState('');
+	const [savingPassword, setSavingPassword] = useState(false);
 	const [busySession, setBusySession] = useState<string | null>(null);
 
 	const sessionsRef = useRef<HTMLUListElement | null>(null);
@@ -110,6 +116,7 @@ export default function SettingsPage({
 				setAgents(data.agents ?? []);
 				setName(data.profile.name);
 				setBio(data.profile.bio);
+				setEmail(data.profile.email);
 			})
 			.catch((err: Error) => setError(err.message));
 		// Initial props are the server-rendered seed, fixed for this page load.
@@ -139,6 +146,28 @@ export default function SettingsPage({
 			setError(err instanceof Error ? err.message : 'Failed to save the profile.');
 		} finally {
 			setSaving(false);
+		}
+	};
+
+	const savePassword = async () => {
+		if (savingPassword) return;
+		setSavingPassword(true);
+		setError(null);
+		setNotice(null);
+		try {
+			const data = await api<{ profile: Profile }>('/api/settings/password', {
+				method: 'POST',
+				body: JSON.stringify({ email, currentPassword, newPassword }),
+			});
+			setProfile(data.profile);
+			setEmail(data.profile.email);
+			setCurrentPassword('');
+			setNewPassword('');
+			setNotice('Email and password saved.');
+		} catch (err) {
+			setError(err instanceof Error ? err.message : 'Failed to save email and password.');
+		} finally {
+			setSavingPassword(false);
 		}
 	};
 
@@ -226,13 +255,7 @@ export default function SettingsPage({
 			<section aria-label="Account" className="mt-10">
 				<h2 className="text-xl font-bold text-[#1c1b18]">Account</h2>
 				<div className="mt-4 flex items-start gap-4">
-					<img
-						src={profile?.avatarUrl ?? currentUser.avatarUrl}
-						alt=""
-						width="56"
-						height="56"
-						className="h-14 w-14 rounded-full object-cover ring-1 ring-[#e3e0d6]"
-					/>
+					<Avatar name={profile?.name ?? currentUser.name} avatarUrl={profile?.avatarUrl ?? currentUser.avatarUrl} size={56} className="ring-1 ring-[#e3e0d6]" />
 					<div className="min-w-0">
 						<p className="break-words font-bold leading-tight text-[#1c1b18]">
 							{profile?.name ?? currentUser.name}
@@ -254,7 +277,13 @@ export default function SettingsPage({
 							)}
 							<p>
 								<span className="inline-block w-14 text-[#6f6a61]">Sign-in</span>
-								<span className="font-medium text-[#1c1b18]">GitHub</span>
+								<span className="font-medium text-[#1c1b18]">
+									{profile?.hasGithub && profile?.hasPassword
+										? 'GitHub and email'
+										: profile?.hasPassword
+											? 'Email'
+											: 'GitHub'}
+								</span>
 							</p>
 						</div>
 					</div>
@@ -300,6 +329,77 @@ export default function SettingsPage({
 				</div>
 			</section>
 
+
+			<section aria-label="Email and password" className="mt-12 border-t border-[#f1efe9] pt-8">
+				<h2 className="text-xl font-bold text-[#1c1b18]">Email and password</h2>
+				<div className="mt-4 grid max-w-xl gap-4">
+					<div>
+						<label className="block text-sm font-medium text-[#1c1b18]" htmlFor="settings-email">
+							Email
+						</label>
+						<input
+							id="settings-email"
+							type="email"
+							autoComplete="email"
+							value={email}
+							maxLength={254}
+							onChange={(event) => setEmail(event.target.value)}
+							className={inputClass}
+						/>
+					</div>
+					{profile?.hasPassword && (
+						<div>
+							<label
+								className="block text-sm font-medium text-[#1c1b18]"
+								htmlFor="settings-current-password"
+							>
+								Current password
+							</label>
+							<input
+								id="settings-current-password"
+								type="password"
+								autoComplete="current-password"
+								value={currentPassword}
+								maxLength={128}
+								onChange={(event) => setCurrentPassword(event.target.value)}
+								className={inputClass}
+							/>
+						</div>
+					)}
+					<div>
+						<label
+							className="block text-sm font-medium text-[#1c1b18]"
+							htmlFor="settings-new-password"
+						>
+							{profile?.hasPassword ? 'New password' : 'Password'}
+						</label>
+						<input
+							id="settings-new-password"
+							type="password"
+							autoComplete="new-password"
+							value={newPassword}
+							maxLength={128}
+							onChange={(event) => setNewPassword(event.target.value)}
+							className={inputClass}
+						/>
+					</div>
+					<div>
+						<button
+							type="button"
+							disabled={
+								savingPassword ||
+								!email.trim() ||
+								!newPassword ||
+								Boolean(profile?.hasPassword && !currentPassword)
+							}
+							onClick={() => void savePassword()}
+							className="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
+						>
+							{savingPassword ? 'Saving…' : 'Save email and password'}
+						</button>
+					</div>
+				</div>
+			</section>
 
 			<section aria-label="Connected agents" className="mt-12 border-t border-[#f1efe9] pt-8">
 				<h2 className="text-xl font-bold text-[#1c1b18]">Connected agents</h2>

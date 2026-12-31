@@ -19,16 +19,39 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
 
 - Articles live in Cloudflare D1 (`blog-cms`, binding `DB`); the Markdown files
   in `src/content/blog/` are an archive of the original template posts only.
-- `/dashboard` is the CMS (React + TipTap). Login is GitHub OAuth; who may enter
-  lives in the D1 `users` table, managed at `/dashboard/users` (roles: admin,
-  editor, author). Never hardcode allowed logins in env or code. Session
-  cookies carry the login plus a random token whose SHA-256 hash is a row
-  in the D1 `sessions` table; role/status and the session row are re-read
-  from D1 per request, so revoking a user or a session (in
-  `/dashboard/settings`) takes effect immediately. There is no blog password:
-  sign-in is GitHub OAuth, and Settings links to GitHub for password
-  changes while listing/revoking the user's own sessions.
-  See `src/lib/auth.ts`, `src/lib/cms.ts`, and `src/pages/api/`.
+- `/dashboard` is the CMS (React + TipTap). Who may enter lives in the D1
+  `users` table, managed at `/dashboard/users` (roles: admin, editor,
+  author, reader; the first three are writers, readers only read,
+  comment, love, and bookmark). Never hardcode allowed logins in env or
+  code. Sign-in is GitHub OAuth or username/email + password
+  (`/sign-in`, `/sign-up`; PBKDF2-SHA256 hashes in `users.password_hash`,
+  see `src/lib/password.ts`); registering creates a reader, and a new
+  GitHub account auto-joins as a reader too (an admin promotes writers).
+  GitHub sign-in never walks into a password account that owns the same
+  username. Writers land on `/dashboard` after sign-in, readers on `/`;
+  readers hitting `/dashboard*` (except `/dashboard/settings`) redirect
+  to `/bookmarks`. Session cookies carry the login plus a random token
+  whose SHA-256 hash is a row in the D1 `sessions` table; role/status
+  and the session row are re-read from D1 per request, so revoking a
+  user or a session (in `/dashboard/settings`) takes effect
+  immediately. Settings manages the profile, email + password (changing
+  the password ends other sessions), connected agents, and sessions.
+  Email is serialized only to its owner (Settings) and admins (Users);
+  the password hash never leaves the server. Password accounts may
+  have no avatar: identity renders as an initial-letter circle plus
+  full name, and the `github.com/<login>.png` fallback applies only to
+  GitHub-linked accounts. See `src/lib/auth.ts`, `src/lib/cms.ts`, and
+  `src/pages/api/`.
+- Engagement lives in D1 too: `comments` (plain text, one reply level,
+  soft delete, snapshot byline), `post_loves`, `bookmarks`, plus a
+  `rate_limits` table throttling password failures, registrations, and
+  comments. The article page carries a love/comment/bookmark bar and a
+  comments section (`src/components/Engagement.tsx`, two islands synced
+  by a window event); feed rows show love/comment counts and a bookmark
+  toggle (`StoryRow` + `BookmarkScript`); `/bookmarks` lists the
+  viewer's saved stories. Deleting a story deletes its engagement;
+  deleting a user deletes their loves/bookmarks but comments stay with
+  their snapshot byline, like stories do.
 - Public article pages are on-demand rendered (`prerender = false`) from D1,
   so publishing in the CMS needs no redeploy.
 - Secrets (`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_SECRET`) are
@@ -77,7 +100,9 @@ agent in `/dashboard/settings` and revocable there with immediate effect.
 Scopes are `stories:read`, `stories:write`, `profile:read`,
 `profile:write` (`src/lib/scopes.ts`); consent checkboxes may narrow the
 request. Tools (`src/lib/mcp.ts`) mirror CMS permissions exactly (author
-own stories only, editor/admin all, profile always the approving user's)
+own stories only, editor/admin all, readers no stories at all even with
+stories scopes granted - the consent page only offers them profile
+scopes - and profile always the approving user's)
 and take Markdown content, stored as sanitised HTML with `contentJson`
 null so the editor falls back to HTML. `tools/list` only advertises
 tools the grant covers. The GitHub sign-in flow supports a validated
@@ -99,8 +124,10 @@ states, quote rule, selection, focus rings. Buttons mix two fills
 (hover `#262626`) for navigation/start actions (navbar Sign in,
 Write a story, the Users header Add user, Search, back-to-dashboard),
 deep green only for commit actions (Publish/Save in the editor,
-Save in Settings and user edit, the Add user form submit, Sign in
-with GitHub, editor insert confirmations). Never the Medium light
+Save in Settings and user edit, the Add user form submit, the
+password Sign in / Create account submit, Post comment, editor insert
+confirmations; Sign in with GitHub is the outline secondary next to
+the password form). Never the Medium light
 green `#1A8917`. The site title is **Hengker's Blog**
 everywhere (navbar wordmark in Instrument Serif with a deep-green
 period, page titles); no `~/hengker` labels. There is no footer.
@@ -120,14 +147,17 @@ targets at least 44px. No visible scrollbars anywhere
 (scrollbar-width: none globally; scrolling stays enabled).
 
 One app shell everywhere (public + CMS), navigation in exactly one place:
-slim fixed top navbar (wordmark, Write, avatar profile menu with
-Settings then Sign out, or Sign in when signed out; no search bar in the
+slim fixed top navbar (wordmark, Write for writers and signed-out
+visitors only, avatar profile menu with Bookmarks, Settings, then Sign
+out, or Sign in when signed out; no search bar in the
 navbar, search lives in the sidebar/bottom nav and on its own page;
 the three-line (hamburger) button in the navbar closes/opens the desktop sidebar and the
 choice persists in `localStorage` across pages, content recentering when
 closed), left sidebar
-navigation on desktop (Home, Search, Write, plus Stories and
-Users for signed-in users), bottom navigation bar below lg. No stacked
+navigation on desktop (Home, Search, Write when shown, Bookmarks for
+signed-in users, plus Stories for writers and Users for admins),
+bottom navigation bar below lg (readers: Home, Search, Bookmarks;
+writers keep their newsroom items). No stacked
 or duplicated navigation, no right-hand widget sidebar, no page-level tab
 bars duplicating the shell. Each page does one thing: home is just the
 feed, an article is just the article (byline at the top, no author
@@ -137,7 +167,9 @@ from the feed and article bylines; no `@username` shown on the page),
 search is its own page, Stories is
 just the list, Users is three pages (list at `/dashboard/users`, add at
 `/dashboard/users/new`, edit at `/dashboard/users/<login>`), Settings is just account,
-connected agents, and sessions, the editor is just writing. Logout lives only in the profile
+email and password, connected agents, and sessions, the editor is just
+writing, sign-in/sign-up are one form each, bookmarks is just the
+saved list. Logout lives only in the profile
 menu, never as a standalone button.
 Action buttons sit on their own line below the heading/text they belong
 to, right-aligned, at every width: never squeezed beside a heading,
@@ -225,11 +257,14 @@ Consult these guides before working on related tasks:
 
 - Article URLs are `/posts/<slug>/`. Legacy `/blog/<slug>/` 301-redirects
   there and `/blog` redirects home; never link to `/blog/...` internally.
-- Author profiles are `/users/<username>` (public, SSR from D1: avatar,
-  full name, bio, published stories only; unknown login 404s).
+- Author profiles are `/users/<username>` (public, SSR from D1: avatar
+  or initial, full name, bio, published stories only; readers with no
+  stories show no Stories section; unknown login 404s). Reader
+  profiles stay out of the sitemap.
 - There is no About page (Mark removed it 2026-12-31); `/about`
-  301-redirects home and no nav item links to it. No password settings
-  anywhere: auth is GitHub OAuth only.
+  301-redirects home and no nav item links to it. Sign-in is
+  `/sign-in` and registration `/sign-up` (username/email + password,
+  or GitHub), both honouring a validated local `return_to`.
 
 ## SEO and sharing
 
@@ -241,7 +276,7 @@ published/modified times and author profile URL) and Twitter
 first image, profile avatar) fall back to `public/og-default.png`
 (1200x630). JSON-LD: Blog on home, BlogPosting on articles,
 ProfilePage on author profiles. `/sitemap.xml` is a dynamic endpoint
-(home, published posts with lastmod, author profiles) because content
+(home, published posts with lastmod, writer profiles) because content
 lives in D1; `public/robots.txt` allows everything except
 `/dashboard` and `/api/` and points at that sitemap. No twitter:site/
 creator handles - none are known, never invent one.

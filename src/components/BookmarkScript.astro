@@ -1,0 +1,57 @@
+---
+// One delegated handler for every feed bookmark toggle
+// ([data-bookmark-button] in StoryRow). Optimistic, rolls back on
+// failure; signed-out clicks go to sign-in and come back here.
+---
+
+<script is:inline>
+	(function () {
+		if (window.__hengkerBookmarks) return;
+		window.__hengkerBookmarks = true;
+		document.addEventListener('click', function (event) {
+			var button = event.target.closest('[data-bookmark-button]');
+			if (!button || button.dataset.busy) return;
+			if (button.dataset.signedIn !== 'true') {
+				window.location.assign(
+					'/sign-in?return_to=' + encodeURIComponent(window.location.pathname),
+				);
+				return;
+			}
+			var next = button.dataset.bookmarked !== 'true';
+			var apply = function (bookmarked) {
+				button.dataset.bookmarked = bookmarked ? 'true' : 'false';
+				button.setAttribute('aria-pressed', bookmarked ? 'true' : 'false');
+				button.setAttribute(
+					'aria-label',
+					bookmarked ? 'Remove bookmark' : 'Bookmark this story',
+				);
+				button.style.color = bookmarked ? '#0c4a32' : '';
+				var path = button.querySelector('path');
+				if (path) path.setAttribute('fill', bookmarked ? '#0c4a32' : 'none');
+			};
+			apply(next);
+			button.dataset.busy = 'true';
+			fetch('/api/posts/' + button.dataset.postId + '/bookmark', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ bookmarked: next }),
+			})
+				.then(function (response) {
+					if (!response.ok) throw new Error('failed');
+					if (!next && button.dataset.removeRow === 'true') {
+						var row = button.closest('article');
+						if (row) row.remove();
+						if (!document.querySelector('[data-bookmark-button]')) {
+							window.location.reload();
+						}
+					}
+				})
+				.catch(function () {
+					apply(!next);
+				})
+				.finally(function () {
+					delete button.dataset.busy;
+				});
+		});
+	})();
+</script>

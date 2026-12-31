@@ -19,7 +19,7 @@ function publicUser<T extends { lastLoginAt: string | null }>(user: T) {
 	return rest;
 }
 
-const ROLES: UserRole[] = ['admin', 'editor', 'author'];
+const ROLES: UserRole[] = ['admin', 'editor', 'author', 'reader'];
 const STATUSES: UserStatus[] = ['invited', 'active', 'disabled'];
 
 async function guardLastAdmin(targetLogin: string): Promise<Response | null> {

@@ -1,0 +1,39 @@
+---
+// Avatar photo, or an initial-letter circle for password accounts with
+// no photo. Identity is always photo/initial plus full name.
+interface Props {
+	name: string;
+	avatarUrl?: string;
+	/** Diameter in px. */
+	size?: number;
+	class?: string;
+}
+
+const { name, avatarUrl = '', size = 40, class: className = '' } = Astro.props;
+const initial = name.trim().charAt(0).toUpperCase() || '?';
+---
+
+{
+	avatarUrl ? (
+		<img
+			src={avatarUrl}
+			alt=""
+			width={size}
+			height={size}
+			loading="lazy"
+			class:list={['shrink-0 rounded-full object-cover', className]}
+			style={`width:${size}px;height:${size}px`}
+		/>
+	) : (
+		<span
+			aria-hidden="true"
+			class:list={[
+				'flex shrink-0 items-center justify-center rounded-full bg-[#e8f0ea] font-semibold text-[#0c4a32]',
+				className,
+			]}
+			style={`width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px`}
+		>
+			{initial}
+		</span>
+	)
+}

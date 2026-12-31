@@ -1,0 +1,247 @@
+---
+// Sign-in / create-account form: username-or-email + password, with
+// GitHub as the alternative. Used by /sign-in, /sign-up, and the
+// signed-out dashboard. Labels and buttons only, no helper copy.
+interface Props {
+	mode: 'sign-in' | 'sign-up';
+	/** Validated local path to land on after sign-in, when given. */
+	returnTo?: string | null;
+	/** OAuth error code from ?error=, when arriving from GitHub. */
+	error?: string | null;
+	errorAccount?: string | null;
+	githubConfigured?: boolean;
+	database?: boolean;
+}
+
+const {
+	mode,
+	returnTo = null,
+	error = null,
+	errorAccount = null,
+	githubConfigured = true,
+	database = true,
+} = Astro.props;
+
+const ERROR_MESSAGES: Record<string, string> = {
+	'not-configured':
+		'GitHub sign-in is not configured on the server. Set GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, and SESSION_SECRET as Worker secrets, then try again.',
+	'invalid-state': 'Your sign-in session expired. Try signing in again.',
+	'login-failed': 'GitHub rejected the sign-in. Try again in a moment.',
+	'account-not-allowed': 'That account has been disabled. Contact an admin if this is a mistake.',
+	'username-taken':
+		'That username belongs to a password account. Sign in with your username or email and password instead.',
+};
+const errorMessage = error
+	? error === 'account-not-allowed' && errorAccount
+		? `The GitHub account ${errorAccount} has been disabled. Contact an admin if this is a mistake.`
+		: (ERROR_MESSAGES[error] ?? null)
+	: null;
+
+const githubUrl = returnTo
+	? `/api/auth/login?return_to=${encodeURIComponent(returnTo)}`
+	: '/api/auth/login';
+const switchUrl =
+	mode === 'sign-in'
+		? returnTo
+			? `/sign-up?return_to=${encodeURIComponent(returnTo)}`
+			: '/sign-up'
+		: returnTo
+			? `/sign-in?return_to=${encodeURIComponent(returnTo)}`
+			: '/sign-in';
+
+const inputClass =
+	'mt-1.5 min-h-11 w-full rounded-lg border border-[#e3e0d6] bg-white px-3 py-2.5 text-[15px] text-[#1c1b18] outline-none';
+const labelClass = 'block text-sm font-medium text-[#1c1b18]';
+---
+
+<main class="mx-auto w-full max-w-[560px] px-5 pb-24">
+	<h1 class="pt-10 text-[40px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18] sm:pt-14 sm:text-[46px]">
+		{mode === 'sign-in' ? 'Welcome back.' : 'Create account'}
+	</h1>
+
+	{
+		errorMessage && (
+			<p role="alert" class="mt-6 rounded-lg bg-[#fdf3f1] px-4 py-3 text-sm leading-relaxed text-[#8c2b1f]">
+				{errorMessage}
+			</p>
+		)
+	}
+	{
+		!database && (
+			<p role="alert" class="mt-6 rounded-lg bg-[#fdf3f1] px-4 py-3 text-sm leading-relaxed text-[#8c2b1f]">
+				The article database is not connected to the Worker. Check the D1 binding named DB.
+			</p>
+		)
+	}
+	<p
+		role="alert"
+		data-auth-error
+		hidden
+		class="mt-6 rounded-lg bg-[#fdf3f1] px-4 py-3 text-sm leading-relaxed text-[#8c2b1f]"
+	>
+	</p>
+
+	<form data-auth-form data-mode={mode} data-return-to={returnTo ?? ''} class="mt-8 grid gap-5" novalidate>
+		{
+			mode === 'sign-up' && (
+				<>
+					<div>
+						<label class={labelClass} for="auth-name">
+							Name
+						</label>
+						<input
+							id="auth-name"
+							name="name"
+							type="text"
+							autocomplete="name"
+							maxlength="80"
+							required
+							class={inputClass}
+						/>
+					</div>
+					<div>
+						<label class={labelClass} for="auth-username">
+							Username
+						</label>
+						<input
+							id="auth-username"
+							name="username"
+							type="text"
+							autocomplete="username"
+							spellcheck="false"
+							maxlength="30"
+							required
+							class={inputClass}
+						/>
+					</div>
+					<div>
+						<label class={labelClass} for="auth-email">
+							Email
+						</label>
+						<input
+							id="auth-email"
+							name="email"
+							type="email"
+							autocomplete="email"
+							maxlength="254"
+							required
+							class={inputClass}
+						/>
+					</div>
+				</>
+			)
+		}
+		{
+			mode === 'sign-in' && (
+				<div>
+					<label class={labelClass} for="auth-identifier">
+						Username or email
+					</label>
+					<input
+						id="auth-identifier"
+						name="identifier"
+						type="text"
+						autocomplete="username"
+						spellcheck="false"
+						required
+						class={inputClass}
+					/>
+				</div>
+			)
+		}
+		<div>
+			<label class={labelClass} for="auth-password">
+				Password
+			</label>
+			<input
+				id="auth-password"
+				name="password"
+				type="password"
+				autocomplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
+				maxlength="128"
+				required
+				class={inputClass}
+			/>
+		</div>
+		<div>
+			<button
+				type="submit"
+				data-auth-submit
+				class="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-6 text-[15px] font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
+			>
+				{mode === 'sign-in' ? 'Sign in' : 'Create account'}
+			</button>
+		</div>
+	</form>
+
+	<div class="mt-8 border-t border-[#f1efe9] pt-6">
+		<a
+			href={githubConfigured ? githubUrl : undefined}
+			aria-disabled={!githubConfigured}
+			class:list={[
+				'ml-auto flex w-fit min-h-11 items-center gap-3 rounded-full px-6 text-[15px] font-medium',
+				githubConfigured
+					? 'text-[#1c1b18] ring-1 ring-[#e3e0d6] hover:bg-[#faf9f6]'
+					: 'pointer-events-none text-[#b5b0a4] ring-1 ring-[#e3e0d6]',
+			]}
+		>
+			<svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor">
+				<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path>
+			</svg>
+			{mode === 'sign-in' ? 'Sign in with GitHub' : 'Continue with GitHub'}
+		</a>
+		<p class="mt-6 text-sm text-[#6f6a61]">
+			{mode === 'sign-in' ? "New to Hengker's Blog?" : 'Already have an account?'}{' '}
+			<a
+				href={switchUrl}
+				class="font-medium text-[#0c4a32] hover:underline hover:underline-offset-4"
+			>
+				{mode === 'sign-in' ? 'Create account' : 'Sign in'}
+			</a>
+		</p>
+	</div>
+</main>
+
+<script is:inline>
+	(function () {
+		var form = document.querySelector('[data-auth-form]');
+		if (!form) return;
+		var errorBox = document.querySelector('[data-auth-error]');
+		var submit = form.querySelector('[data-auth-submit]');
+		form.addEventListener('submit', function (event) {
+			event.preventDefault();
+			var mode = form.getAttribute('data-mode');
+			var returnTo = form.getAttribute('data-return-to') || '';
+			var data = {};
+			new FormData(form).forEach(function (value, key) {
+				data[key] = value;
+			});
+			submit.disabled = true;
+			if (errorBox) errorBox.hidden = true;
+			fetch(mode === 'sign-up' ? '/api/auth/register' : '/api/auth/password-login', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(data),
+			})
+				.then(function (response) {
+					return response.json().catch(function () {
+						return {};
+					}).then(function (payload) {
+						if (!response.ok) {
+							throw new Error(payload.error || 'Sign-in failed. Try again.');
+						}
+						var role = payload.user && payload.user.role;
+						var landing = role && role !== 'reader' ? '/dashboard' : '/';
+						window.location.assign(returnTo || landing);
+					});
+				})
+				.catch(function (error) {
+					submit.disabled = false;
+					if (errorBox) {
+						errorBox.textContent = error.message;
+						errorBox.hidden = false;
+					}
+				});
+		});
+	})();
+</script>

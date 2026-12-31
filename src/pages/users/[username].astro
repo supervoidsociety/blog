@@ -1,7 +1,8 @@
 ---
 import AuthorProfilePage from '../../components/AuthorProfilePage.astro';
 import NotFoundPage from '../../components/NotFoundPage.astro';
-import { getUserByLogin, listPublishedPosts } from '../../lib/cms';
+import { getSessionUser } from '../../lib/auth';
+import { getEngagementForPosts, getUserByLogin, listPublishedPosts } from '../../lib/cms';
 
 export const prerender = false;
 
@@ -13,15 +14,35 @@ const posts = user
 			(post) => post.authorLogin.toLowerCase() === user.login.toLowerCase(),
 		)
 	: [];
+const sessionUser = user ? await getSessionUser(Astro.request).catch(() => null) : null;
+const engagement = await getEngagementForPosts(
+	posts.map((post) => post.id),
+	sessionUser?.login,
+);
+const engagementByPost = Object.fromEntries(
+	posts.map((post) => {
+		const entry = engagement.get(post.id);
+		return [
+			post.id,
+			{
+				loveCount: entry?.loveCount ?? 0,
+				commentCount: entry?.commentCount ?? 0,
+				bookmarked: entry?.bookmarkedByMe ?? false,
+				loved: entry?.lovedByMe ?? false,
+				signedIn: Boolean(sessionUser),
+			},
+		];
+	}),
+);
 ---
 
 {
 	user ? (
-		<AuthorProfilePage user={user} posts={posts} />
+		<AuthorProfilePage user={user} posts={posts} engagementByPost={engagementByPost} />
 	) : (
 		<NotFoundPage
-			heading="Author not found."
-			message="This author does not exist, or their account has been removed."
+			heading="Profile not found."
+			message="This profile does not exist, or the account has been removed."
 		/>
 	)
 }

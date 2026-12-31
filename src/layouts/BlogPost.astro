@@ -1,20 +1,37 @@
 ---
+import Avatar from '../components/Avatar.astro';
 import BaseHead from '../components/BaseHead.astro';
+import BookmarkScript from '../components/BookmarkScript.astro';
+import { CommentsSection, EngagementBar } from '../components/Engagement';
 import Header from '../components/Header.astro';
 import StoryRow from '../components/StoryRow.astro';
-import { formatDateShort, hasMath, type BlogUser, type Post } from '../lib/cms';
+import {
+	formatDateShort,
+	hasMath,
+	type BlogUser,
+	type Comment,
+	type Engagement,
+	type Post,
+} from '../lib/cms';
 import katexCssUrl from 'katex/dist/katex.min.css?url';
 
 interface Props {
 	post: Post;
 	author: BlogUser | null;
-	related: { post: Post; author: BlogUser | null }[];
+	related: { post: Post; author: BlogUser | null; engagement: Engagement }[];
+	engagement: Engagement;
+	comments: Comment[];
+	currentUser: {
+		login: string;
+		name: string;
+		avatarUrl: string;
+		role: BlogUser['role'];
+	} | null;
 }
 
-const { post, author, related } = Astro.props;
-const authorName = author?.name ?? post.authorLogin;
-const authorAvatar =
-	author?.avatarUrl ?? (post.authorLogin ? `https://github.com/${post.authorLogin}.png` : '');
+const { post, author, related, engagement, comments, currentUser } = Astro.props;
+const authorName = author?.name || post.authorName || post.authorLogin;
+const authorAvatar = author?.avatarUrl ?? post.authorAvatarUrl;
 const showUpdated = post.updatedAt.slice(0, 10) !== post.pubDate.slice(0, 10);
 const pageUrl = new URL(`/posts/${post.slug}/`, Astro.site ?? Astro.url).toString();
 const shareX = `https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(pageUrl)}`;
@@ -79,19 +96,9 @@ const jsonLd = {
 				</h1>
 				<div class="mt-8">
 					<div class="flex items-center gap-3">
-					{
-						authorAvatar && (
-							<a href={`/users/${post.authorLogin}/`} aria-label={`Stories by ${authorName}`} class="shrink-0">
-							<img
-								src={authorAvatar}
-								alt=""
-								width="44"
-								height="44"
-								class="h-11 w-11 rounded-full object-cover"
-							/>
-							</a>
-						)
-					}
+					<a href={`/users/${post.authorLogin}/`} aria-label={`Stories by ${authorName}`} class="shrink-0">
+							<Avatar name={authorName} avatarUrl={authorAvatar} size={44} />
+						</a>
 					<div class="min-w-0 flex-1 text-sm leading-snug">
 						<p class="break-words font-medium text-[#1c1b18]">
 							<a href={`/users/${post.authorLogin}/`} class="hover:underline hover:decoration-[#0c4a32] hover:underline-offset-4">{authorName}</a>
@@ -106,7 +113,15 @@ const jsonLd = {
 						}
 					</div>
 					</div>
-					<div class="mt-3 flex items-center justify-end gap-1">
+					<div class="mt-3 flex items-center justify-between gap-2">
+						<EngagementBar
+							client:load
+							postId={post.id}
+							slug={post.slug}
+							initial={engagement}
+							signedIn={Boolean(currentUser)}
+						/>
+						<div class="flex items-center gap-1">
 						<button
 							type="button"
 							id="copy-link"
@@ -144,6 +159,7 @@ const jsonLd = {
 								<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5Z"></path>
 							</svg>
 						</a>
+						</div>
 					</div>
 				</div>
 				<p id="copy-status" role="status" aria-live="polite" class="sr-only"></p>
@@ -154,19 +170,41 @@ const jsonLd = {
 
 			</article>
 
+			<CommentsSection
+				client:load
+				postId={post.id}
+				slug={post.slug}
+				authorLogin={post.authorLogin}
+				initialComments={comments}
+				currentUser={currentUser}
+			/>
+
 			{
 				related.length > 0 && (
 					<section aria-label="Related stories" class="mt-16">
 						<h2 class="text-[28px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18]">Read next</h2>
 						<div class="mt-2">
-							{related.map(({ post: rel, author: relAuthor }) => (
-								<StoryRow post={rel} author={relAuthor} />
-							))}
+							{
+							related.map(({ post: rel, author: relAuthor, engagement: relEngagement }) => (
+								<StoryRow
+									post={rel}
+									author={relAuthor}
+									engagement={{
+										loveCount: relEngagement.loveCount,
+										commentCount: relEngagement.commentCount,
+										bookmarked: relEngagement.bookmarkedByMe,
+										loved: relEngagement.lovedByMe,
+										signedIn: Boolean(currentUser),
+									}}
+								/>
+							))
+						}
 						</div>
 					</section>
 				)
 			}
 		</main>
+		<BookmarkScript />
 		<script is:inline>
 			(function () {
 				var bar = document.getElementById('reading-progress');

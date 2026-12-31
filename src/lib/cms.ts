@@ -27,13 +27,19 @@ export interface CmsEnv {
 export const cmsEnv = env as unknown as CmsEnv;
 
 export type PostStatus = 'draft' | 'published';
-export type UserRole = 'admin' | 'editor' | 'author';
+/** Writers manage stories; readers comment, love, and bookmark. */
+export type UserRole = 'admin' | 'editor' | 'author' | 'reader';
 export type UserStatus = 'invited' | 'active' | 'disabled';
+
+export function isWriterRole(role: UserRole): boolean {
+	return role === 'admin' || role === 'editor' || role === 'author';
+}
 
 export interface BlogUser {
 	login: string;
 	githubId: number | null;
 	name: string;
+	/** '' for password accounts with no photo; UI shows an initial. */
 	avatarUrl: string;
 	bio: string;
 	role: UserRole;
@@ -41,6 +47,9 @@ export interface BlogUser {
 	createdBy: string;
 	createdAt: string;
 	lastLoginAt: string | null;
+	/** Only ever serialized to the account owner and admins. */
+	email: string;
+	hasPassword: boolean;
 }
 
 interface UserRow {
@@ -54,20 +63,47 @@ interface UserRow {
 	created_by: string;
 	created_at: string;
 	last_login_at: string | null;
+	email: string | null;
+	password_hash: string | null;
 }
 
 const rowToUser = (row: UserRow): BlogUser => ({
 	login: row.github_login,
 	githubId: row.github_id,
 	name: row.display_name || row.github_login,
-	avatarUrl: row.avatar_url || `https://github.com/${row.github_login}.png`,
+	// The github.com/<login>.png fallback only makes sense for accounts
+	// actually linked to GitHub; a password account whose username happens
+	// to match a GitHub login must not borrow that person's photo.
+	avatarUrl:
+		row.avatar_url || (row.github_id ? `https://github.com/${row.github_login}.png` : ''),
 	bio: row.bio ?? '',
 	role: row.role,
 	status: row.status,
 	createdBy: row.created_by ?? '',
 	createdAt: row.created_at,
 	lastLoginAt: row.last_login_at,
+	email: row.email ?? '',
+	hasPassword: Boolean(row.password_hash),
 });
+
+/**
+ * The account owner's own profile payload (Settings). This is the one
+ * place email is serialized outside the admin users API; the password
+ * hash itself never leaves the server.
+ */
+export function selfProfile(user: BlogUser) {
+	return {
+		login: user.login,
+		name: user.name,
+		avatarUrl: user.avatarUrl,
+		bio: user.bio,
+		role: user.role,
+		status: user.status,
+		email: user.email,
+		hasPassword: user.hasPassword,
+		hasGithub: user.githubId !== null,
+	};
+}
 
 export interface Post {
 	id: string;
@@ -102,6 +138,7 @@ interface PostRow {
 	author_login: string;
 	author_name?: string | null;
 	author_avatar_url?: string | null;
+	author_github_id?: number | null;
 	// Legacy columns (description, cover_url, tags) may still exist in the
 	// database; they are intentionally not read. Articles are title +
 	// content only - everything else is derived from the content.
@@ -185,7 +222,9 @@ const rowToPost = (row: PostRow): Post => ({
 	authorName: row.author_name ?? '',
 	authorAvatarUrl:
 		row.author_avatar_url ||
-		(row.author_login ? `https://github.com/${row.author_login}.png` : ''),
+		(row.author_github_id && row.author_login
+			? `https://github.com/${row.author_login}.png`
+			: ''),
 });
 
 export const SCHEMA_SQL = `
@@ -210,11 +249,48 @@ CREATE TABLE IF NOT EXISTS users (
 	display_name TEXT NOT NULL DEFAULT '',
 	avatar_url TEXT NOT NULL DEFAULT '',
 	bio TEXT NOT NULL DEFAULT '',
-	role TEXT NOT NULL DEFAULT 'author' CHECK (role IN ('admin', 'editor', 'author')),
+	role TEXT NOT NULL DEFAULT 'author' CHECK (role IN ('admin', 'editor', 'author', 'reader')),
 	status TEXT NOT NULL DEFAULT 'invited' CHECK (status IN ('invited', 'active', 'disabled')),
 	created_by TEXT NOT NULL DEFAULT '',
 	created_at TEXT NOT NULL,
-	last_login_at TEXT
+	last_login_at TEXT,
+	email TEXT,
+	password_hash TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique_idx
+	ON users (lower(email)) WHERE email IS NOT NULL AND email != '';
+CREATE TABLE IF NOT EXISTS comments (
+	id TEXT PRIMARY KEY,
+	post_id TEXT NOT NULL,
+	user_login TEXT NOT NULL,
+	parent_id TEXT,
+	body TEXT NOT NULL DEFAULT '',
+	author_name TEXT NOT NULL DEFAULT '',
+	author_avatar_url TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL,
+	deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS comments_post_idx
+	ON comments (post_id, created_at);
+CREATE TABLE IF NOT EXISTS post_loves (
+	post_id TEXT NOT NULL,
+	user_login TEXT NOT NULL,
+	created_at TEXT NOT NULL,
+	PRIMARY KEY (post_id, user_login)
+);
+CREATE TABLE IF NOT EXISTS bookmarks (
+	post_id TEXT NOT NULL,
+	user_login TEXT NOT NULL,
+	created_at TEXT NOT NULL,
+	PRIMARY KEY (post_id, user_login)
+);
+CREATE INDEX IF NOT EXISTS bookmarks_user_idx
+	ON bookmarks (user_login, created_at DESC);
+CREATE TABLE IF NOT EXISTS rate_limits (
+	key TEXT PRIMARY KEY,
+	window_start TEXT NOT NULL,
+	count INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS sessions (
 	id TEXT PRIMARY KEY,
@@ -279,9 +355,67 @@ export function getDb(): D1Database | null {
 	return cmsEnv.DB ?? null;
 }
 
+/**
+ * The reader role (2026-12-31) widened the users.role CHECK and added
+ * email/password_hash. SQLite cannot alter a CHECK in place, so an
+ * existing pre-reader users table is rebuilt in one D1 batch (atomic):
+ * create the new shape, copy every row, swap names. Detection reads the
+ * table's own SQL from sqlite_master plus its columns, so this is a
+ * no-op on fresh installs and after the first successful rebuild. If
+ * two isolates race the rebuild on a cold start, the loser fails its
+ * batch and the query retry loop re-runs ensureSchema against the
+ * already-migrated table.
+ */
+async function migrateUsersTable(db: D1Database): Promise<void> {
+	const table = await db
+		.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'")
+		.first<{ sql: string }>();
+	if (!table) return; // Fresh install: SCHEMA_SQL creates the new shape.
+	const columns = await db
+		.prepare('PRAGMA table_info(users)')
+		.all<{ name: string }>();
+	const names = new Set((columns.results ?? []).map((column) => column.name));
+	const needsRebuild =
+		!table.sql.includes("'reader'") || !names.has('email') || !names.has('password_hash');
+	if (!needsRebuild) return;
+	const emailSelect = names.has('email') ? 'email' : 'NULL';
+	const passwordSelect = names.has('password_hash') ? 'password_hash' : 'NULL';
+	await db.batch([
+		db.prepare(
+			`CREATE TABLE users_new (
+				github_login TEXT PRIMARY KEY,
+				github_id INTEGER,
+				display_name TEXT NOT NULL DEFAULT '',
+				avatar_url TEXT NOT NULL DEFAULT '',
+				bio TEXT NOT NULL DEFAULT '',
+				role TEXT NOT NULL DEFAULT 'author' CHECK (role IN ('admin', 'editor', 'author', 'reader')),
+				status TEXT NOT NULL DEFAULT 'invited' CHECK (status IN ('invited', 'active', 'disabled')),
+				created_by TEXT NOT NULL DEFAULT '',
+				created_at TEXT NOT NULL,
+				last_login_at TEXT,
+				email TEXT,
+				password_hash TEXT
+			)`,
+		),
+		db.prepare(
+			`INSERT INTO users_new
+			 (github_login, github_id, display_name, avatar_url, bio, role, status,
+			  created_by, created_at, last_login_at, email, password_hash)
+			 SELECT github_login, github_id, display_name, avatar_url, bio, role, status,
+			  created_by, created_at, last_login_at, ${emailSelect}, ${passwordSelect}
+			 FROM users`,
+		),
+		db.prepare('DROP TABLE users'),
+		db.prepare('ALTER TABLE users_new RENAME TO users'),
+	]);
+}
+
 async function ensureSchema(db: D1Database): Promise<void> {
 	if (!schemaReady) {
 		schemaReady = (async () => {
+			// Migrate before SCHEMA_SQL: its email index references a
+			// column the old table does not have yet.
+			await migrateUsersTable(db);
 			await db.exec(SCHEMA_SQL.replace(/\n/g, ' '));
 			// Seed the first admin only when nobody exists yet, so removing a
 			// user later never resurrects them on the next cold start.
@@ -337,7 +471,8 @@ async function query<T>(db: D1Database, sql: string, ...params: unknown[]): Prom
 	throw lastError;
 }
 
-const POST_SELECT = `SELECT posts.*, u.display_name AS author_name, u.avatar_url AS author_avatar_url
+const POST_SELECT = `SELECT posts.*, u.display_name AS author_name, u.avatar_url AS author_avatar_url,
+	u.github_id AS author_github_id
 	FROM posts LEFT JOIN users u ON lower(u.github_login) = lower(posts.author_login)`;
 
 export async function listPublishedPosts(): Promise<Post[]> {
@@ -397,6 +532,19 @@ export async function getPostById(id: string): Promise<Post | null> {
 	const db = getDb();
 	if (!db) return null;
 	const rows = await query<PostRow>(db, `${POST_SELECT} WHERE posts.id = ? LIMIT 1`, id);
+	return rows[0] ? rowToPost(rows[0]) : null;
+}
+
+/** Engagement (comments/love/bookmark) only ever targets live stories. */
+export async function getPublishedPostById(id: string): Promise<Post | null> {
+	const db = getDb();
+	if (!db) return null;
+	const rows = await query<PostRow>(
+		db,
+		`${POST_SELECT} WHERE posts.id = ? AND posts.status = 'published' AND posts.pub_date <= ? LIMIT 1`,
+		id,
+		new Date().toISOString(),
+	);
 	return rows[0] ? rowToPost(rows[0]) : null;
 }
 
@@ -494,6 +642,12 @@ export async function deletePost(id: string): Promise<boolean> {
 	const db = getDb();
 	if (!db) throw new Error('Database is not connected.');
 	await ensureSchema(db);
+	// Engagement dies with the story.
+	await db.batch([
+		db.prepare('DELETE FROM comments WHERE post_id = ?').bind(id),
+		db.prepare('DELETE FROM post_loves WHERE post_id = ?').bind(id),
+		db.prepare('DELETE FROM bookmarks WHERE post_id = ?').bind(id),
+	]);
 	const result = await db.prepare('DELETE FROM posts WHERE id = ?').bind(id).run();
 	return Boolean(result.meta.changes);
 }
@@ -650,7 +804,7 @@ export async function listUsers(): Promise<BlogUser[]> {
 	const rows = await query<UserRow>(
 		db,
 		`SELECT * FROM users ORDER BY
-		 CASE role WHEN 'admin' THEN 0 WHEN 'editor' THEN 1 ELSE 2 END,
+		 CASE role WHEN 'admin' THEN 0 WHEN 'editor' THEN 1 WHEN 'author' THEN 2 ELSE 3 END,
 		 lower(github_login)`,
 	);
 	return rows.map(rowToUser);
@@ -680,6 +834,10 @@ export interface NewUser {
 	avatarUrl: string;
 	role: UserRole;
 	createdBy: string;
+	/** Defaults to 'invited' (admin-added GitHub users). */
+	status?: UserStatus;
+	email?: string;
+	passwordHash?: string;
 }
 
 export async function createUser(input: NewUser): Promise<BlogUser> {
@@ -689,8 +847,8 @@ export async function createUser(input: NewUser): Promise<BlogUser> {
 	await db
 		.prepare(
 			`INSERT INTO users
-			 (github_login, github_id, display_name, avatar_url, bio, role, status, created_by, created_at)
-			 VALUES (?, ?, ?, ?, '', ?, 'invited', ?, ?)`,
+			 (github_login, github_id, display_name, avatar_url, bio, role, status, created_by, created_at, email, password_hash)
+			 VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?)`,
 		)
 		.bind(
 			input.login,
@@ -698,8 +856,11 @@ export async function createUser(input: NewUser): Promise<BlogUser> {
 			input.name,
 			input.avatarUrl,
 			input.role,
+			input.status ?? 'invited',
 			input.createdBy,
 			new Date().toISOString(),
+			input.email ? input.email : null,
+			input.passwordHash ?? null,
 		)
 		.run();
 	const user = await getUserByLogin(input.login);
@@ -707,11 +868,68 @@ export async function createUser(input: NewUser): Promise<BlogUser> {
 	return user;
 }
 
+/**
+ * Username-or-email lookup for password sign-in, with the stored hash.
+ * Server-only: the hash must never be serialized into a response.
+ */
+export async function getCredentialsByIdentifier(
+	identifier: string,
+): Promise<{ user: BlogUser; passwordHash: string | null } | null> {
+	const db = getDb();
+	if (!db) return null;
+	const rows = await query<UserRow>(
+		db,
+		`SELECT * FROM users
+		 WHERE lower(github_login) = lower(?)
+		    OR (email IS NOT NULL AND email != '' AND lower(email) = lower(?))
+		 LIMIT 1`,
+		identifier,
+		identifier,
+	);
+	return rows[0] ? { user: rowToUser(rows[0]), passwordHash: rows[0].password_hash } : null;
+}
+
+/** Stored password hash for one account, or null. Server-only. */
+export async function getPasswordHash(login: string): Promise<string | null> {
+	const db = getDb();
+	if (!db) return null;
+	const rows = await query<{ password_hash: string | null }>(
+		db,
+		'SELECT password_hash FROM users WHERE lower(github_login) = lower(?) LIMIT 1',
+		login,
+	);
+	return rows[0]?.password_hash ?? null;
+}
+
+export async function emailTaken(email: string, exceptLogin?: string): Promise<boolean> {
+	const db = getDb();
+	if (!db) return false;
+	const rows = exceptLogin
+		? await query<{ n: number }>(
+				db,
+				`SELECT COUNT(*) AS n FROM users
+				 WHERE email IS NOT NULL AND email != '' AND lower(email) = lower(?)
+				   AND lower(github_login) != lower(?)`,
+				email,
+				exceptLogin,
+			)
+		: await query<{ n: number }>(
+				db,
+				`SELECT COUNT(*) AS n FROM users
+				 WHERE email IS NOT NULL AND email != '' AND lower(email) = lower(?)`,
+				email,
+			);
+	return (rows[0]?.n ?? 0) > 0;
+}
+
 export interface UserPatch {
 	name?: string;
 	bio?: string;
 	role?: UserRole;
 	status?: UserStatus;
+	/** '' clears the email (stored as NULL). */
+	email?: string;
+	passwordHash?: string;
 }
 
 export async function updateUser(login: string, patch: UserPatch): Promise<BlogUser | null> {
@@ -724,6 +942,8 @@ export async function updateUser(login: string, patch: UserPatch): Promise<BlogU
 	if (patch.bio !== undefined) { sets.push('bio = ?'); params.push(patch.bio); }
 	if (patch.role !== undefined) { sets.push('role = ?'); params.push(patch.role); }
 	if (patch.status !== undefined) { sets.push('status = ?'); params.push(patch.status); }
+	if (patch.email !== undefined) { sets.push('email = ?'); params.push(patch.email || null); }
+	if (patch.passwordHash !== undefined) { sets.push('password_hash = ?'); params.push(patch.passwordHash); }
 	if (sets.length === 0) return getUserByLogin(login);
 	const result = await db
 		.prepare(`UPDATE users SET ${sets.join(', ')} WHERE lower(github_login) = lower(?)`)
@@ -744,6 +964,10 @@ export async function deleteUser(login: string): Promise<boolean> {
 		.prepare('DELETE FROM oauth_authorization_codes WHERE lower(user_login) = lower(?)')
 		.bind(login)
 		.run();
+	// Loves and bookmarks go; comments stay with their snapshot byline,
+	// the same way the user's stories stay published.
+	await db.prepare('DELETE FROM post_loves WHERE lower(user_login) = lower(?)').bind(login).run();
+	await db.prepare('DELETE FROM bookmarks WHERE lower(user_login) = lower(?)').bind(login).run();
 	const result = await db
 		.prepare('DELETE FROM users WHERE lower(github_login) = lower(?)')
 		.bind(login)
@@ -788,6 +1012,384 @@ export async function recordLogin(
 		)
 		.run();
 	return getUserByLogin(login);
+}
+
+/** Password sign-in: flip invited -> active and stamp the login. */
+export async function recordPasswordLogin(login: string): Promise<BlogUser | null> {
+	const db = getDb();
+	if (!db) return null;
+	await ensureSchema(db);
+	await db
+		.prepare(
+			`UPDATE users SET status = 'active', last_login_at = ?
+			 WHERE lower(github_login) = lower(?)`,
+		)
+		.bind(new Date().toISOString(), login)
+		.run();
+	return getUserByLogin(login);
+}
+
+// ----------------------------------------------------------- engagement ---
+
+export interface Comment {
+	id: string;
+	postId: string;
+	parentId: string | null;
+	/** Plain text; '' on a removed placeholder. */
+	body: string;
+	authorLogin: string;
+	authorName: string;
+	authorAvatarUrl: string;
+	createdAt: string;
+	updatedAt: string;
+	deleted: boolean;
+	replies: Comment[];
+}
+
+interface CommentRow {
+	id: string;
+	post_id: string;
+	user_login: string;
+	parent_id: string | null;
+	body: string;
+	author_name: string;
+	author_avatar_url: string;
+	created_at: string;
+	updated_at: string;
+	deleted_at: string | null;
+	// Current identity joined from users; null once the account is gone,
+	// when the snapshot above takes over.
+	current_name?: string | null;
+	current_avatar_url?: string | null;
+	current_github_id?: number | null;
+}
+
+const COMMENT_SELECT = `SELECT comments.*, u.display_name AS current_name,
+	u.avatar_url AS current_avatar_url, u.github_id AS current_github_id
+	FROM comments LEFT JOIN users u ON lower(u.github_login) = lower(comments.user_login)`;
+
+const rowToComment = (row: CommentRow): Comment => ({
+	id: row.id,
+	postId: row.post_id,
+	parentId: row.parent_id,
+	body: row.deleted_at ? '' : row.body,
+	authorLogin: row.user_login,
+	authorName: row.current_name || row.author_name || row.user_login,
+	authorAvatarUrl:
+		row.current_avatar_url ||
+		(row.current_github_id ? `https://github.com/${row.user_login}.png` : '') ||
+		row.author_avatar_url ||
+		'',
+	createdAt: row.created_at,
+	updatedAt: row.updated_at,
+	deleted: Boolean(row.deleted_at),
+	replies: [],
+});
+
+/**
+ * Threaded comments in conversation order (oldest first, replies oldest
+ * first under their parent; one reply level). A removed comment stays
+ * as a placeholder only while it still has replies.
+ */
+export async function listComments(postId: string): Promise<Comment[]> {
+	const db = getDb();
+	if (!db) return [];
+	const rows = await query<CommentRow>(
+		db,
+		`${COMMENT_SELECT} WHERE comments.post_id = ? ORDER BY comments.created_at ASC, comments.rowid ASC`,
+		postId,
+	);
+	const topLevel: Comment[] = [];
+	const byId = new Map<string, Comment>();
+	for (const row of rows) {
+		const comment = rowToComment(row);
+		byId.set(comment.id, comment);
+		if (!comment.parentId) topLevel.push(comment);
+	}
+	for (const row of rows) {
+		if (!row.parent_id) continue;
+		const parent = byId.get(row.parent_id);
+		const reply = byId.get(row.id);
+		if (parent && reply && !reply.deleted) parent.replies.push(reply);
+	}
+	return topLevel.filter((comment) => !comment.deleted || comment.replies.length > 0);
+}
+
+export async function getCommentById(id: string): Promise<Comment | null> {
+	const db = getDb();
+	if (!db) return null;
+	const rows = await query<CommentRow>(db, `${COMMENT_SELECT} WHERE comments.id = ? LIMIT 1`, id);
+	return rows[0] ? rowToComment(rows[0]) : null;
+}
+
+/**
+ * Create a comment. Replying to a reply attaches to its top-level
+ * parent, keeping one reply level. Returns null when the parent does
+ * not belong to this post. The byline is snapshotted so comments keep
+ * their author name/photo even if the account is later removed.
+ */
+export async function createComment(input: {
+	postId: string;
+	parentId?: string | null;
+	body: string;
+	author: { login: string; name: string; avatarUrl: string };
+}): Promise<Comment | null> {
+	const db = getDb();
+	if (!db) throw new Error('Database is not connected.');
+	await ensureSchema(db);
+	let parentId: string | null = null;
+	if (input.parentId) {
+		const parent = await getCommentById(input.parentId);
+		if (!parent || parent.postId !== input.postId) return null;
+		parentId = parent.parentId ?? parent.id;
+	}
+	const id = crypto.randomUUID();
+	const now = new Date().toISOString();
+	await db
+		.prepare(
+			`INSERT INTO comments
+			 (id, post_id, user_login, parent_id, body, author_name, author_avatar_url, created_at, updated_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		)
+		.bind(
+			id,
+			input.postId,
+			input.author.login,
+			parentId,
+			input.body,
+			input.author.name,
+			input.author.avatarUrl,
+			now,
+			now,
+		)
+		.run();
+	return getCommentById(id);
+}
+
+export async function updateComment(id: string, body: string): Promise<Comment | null> {
+	const db = getDb();
+	if (!db) throw new Error('Database is not connected.');
+	await ensureSchema(db);
+	const result = await db
+		.prepare('UPDATE comments SET body = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL')
+		.bind(body, new Date().toISOString(), id)
+		.run();
+	if (!result.meta.changes) return null;
+	return getCommentById(id);
+}
+
+/** Soft delete: the body is cleared, replies keep their thread. */
+export async function deleteComment(id: string): Promise<boolean> {
+	const db = getDb();
+	if (!db) throw new Error('Database is not connected.');
+	await ensureSchema(db);
+	const result = await db
+		.prepare("UPDATE comments SET body = '', deleted_at = ? WHERE id = ? AND deleted_at IS NULL")
+		.bind(new Date().toISOString(), id)
+		.run();
+	return Boolean(result.meta.changes);
+}
+
+export interface Engagement {
+	loveCount: number;
+	commentCount: number;
+	lovedByMe: boolean;
+	bookmarkedByMe: boolean;
+}
+
+const emptyEngagement = (): Engagement => ({
+	loveCount: 0,
+	commentCount: 0,
+	lovedByMe: false,
+	bookmarkedByMe: false,
+});
+
+export async function getEngagement(postId: string, userLogin?: string): Promise<Engagement> {
+	const map = await getEngagementForPosts([postId], userLogin);
+	return map.get(postId) ?? emptyEngagement();
+}
+
+export async function getEngagementForPosts(
+	postIds: string[],
+	userLogin?: string,
+): Promise<Map<string, Engagement>> {
+	const result = new Map<string, Engagement>();
+	for (const id of postIds) result.set(id, emptyEngagement());
+	const db = getDb();
+	if (!db || postIds.length === 0) return result;
+	const placeholders = postIds.map(() => '?').join(', ');
+	const [loves, comments, myLoves, myBookmarks] = await Promise.all([
+		query<{ post_id: string; n: number }>(
+			db,
+			`SELECT post_id, COUNT(*) AS n FROM post_loves WHERE post_id IN (${placeholders}) GROUP BY post_id`,
+			...postIds,
+		),
+		query<{ post_id: string; n: number }>(
+			db,
+			`SELECT post_id, COUNT(*) AS n FROM comments
+			 WHERE post_id IN (${placeholders}) AND deleted_at IS NULL GROUP BY post_id`,
+			...postIds,
+		),
+		userLogin
+			? query<{ post_id: string }>(
+					db,
+					`SELECT post_id FROM post_loves
+					 WHERE post_id IN (${placeholders}) AND lower(user_login) = lower(?)`,
+					...postIds,
+					userLogin,
+				)
+			: Promise.resolve([] as { post_id: string }[]),
+		userLogin
+			? query<{ post_id: string }>(
+					db,
+					`SELECT post_id FROM bookmarks
+					 WHERE post_id IN (${placeholders}) AND lower(user_login) = lower(?)`,
+					...postIds,
+					userLogin,
+				)
+			: Promise.resolve([] as { post_id: string }[]),
+	]);
+	for (const row of loves) {
+		const entry = result.get(row.post_id);
+		if (entry) entry.loveCount = row.n;
+	}
+	for (const row of comments) {
+		const entry = result.get(row.post_id);
+		if (entry) entry.commentCount = row.n;
+	}
+	for (const row of myLoves) {
+		const entry = result.get(row.post_id);
+		if (entry) entry.lovedByMe = true;
+	}
+	for (const row of myBookmarks) {
+		const entry = result.get(row.post_id);
+		if (entry) entry.bookmarkedByMe = true;
+	}
+	return result;
+}
+
+/** Toggle love; returns the new total. */
+export async function setLove(postId: string, login: string, loved: boolean): Promise<number> {
+	const db = getDb();
+	if (!db) throw new Error('Database is not connected.');
+	await ensureSchema(db);
+	if (loved) {
+		await db
+			.prepare(
+				'INSERT OR IGNORE INTO post_loves (post_id, user_login, created_at) VALUES (?, ?, ?)',
+			)
+			.bind(postId, login, new Date().toISOString())
+			.run();
+	} else {
+		await db
+			.prepare('DELETE FROM post_loves WHERE post_id = ? AND lower(user_login) = lower(?)')
+			.bind(postId, login)
+			.run();
+	}
+	const rows = await query<{ n: number }>(
+		db,
+		'SELECT COUNT(*) AS n FROM post_loves WHERE post_id = ?',
+		postId,
+	);
+	return rows[0]?.n ?? 0;
+}
+
+export async function setBookmark(
+	postId: string,
+	login: string,
+	bookmarked: boolean,
+): Promise<boolean> {
+	const db = getDb();
+	if (!db) throw new Error('Database is not connected.');
+	await ensureSchema(db);
+	if (bookmarked) {
+		await db
+			.prepare(
+				'INSERT OR IGNORE INTO bookmarks (post_id, user_login, created_at) VALUES (?, ?, ?)',
+			)
+			.bind(postId, login, new Date().toISOString())
+			.run();
+	} else {
+		await db
+			.prepare('DELETE FROM bookmarks WHERE post_id = ? AND lower(user_login) = lower(?)')
+			.bind(postId, login)
+			.run();
+	}
+	return bookmarked;
+}
+
+/** Bookmarked live stories, newest bookmark first. */
+export async function listBookmarkedPosts(login: string): Promise<Post[]> {
+	const db = getDb();
+	if (!db) return [];
+	const rows = await query<PostRow>(
+		db,
+		`${POST_SELECT}
+		 JOIN bookmarks b ON b.post_id = posts.id
+		 WHERE lower(b.user_login) = lower(?)
+		   AND posts.status = 'published' AND posts.pub_date <= ?
+		 ORDER BY b.created_at DESC, b.rowid DESC`,
+		login,
+		new Date().toISOString(),
+	);
+	return rows.map(rowToPost);
+}
+
+// ----------------------------------------------------------- rate limits ---
+
+/**
+ * Fixed-window throttling in D1 (login failures, registrations,
+ * comments). Deliberately simple: a window starts at the first hit and
+ * the count resets when it expires. Concurrent hits can overshoot by a
+ * little; that is fine for abuse damping, not a security boundary.
+ */
+export async function rateLimitBlocked(
+	key: string,
+	limit: number,
+	windowMs: number,
+): Promise<boolean> {
+	const db = getDb();
+	if (!db) return false;
+	const rows = await query<{ window_start: string; count: number }>(
+		db,
+		'SELECT window_start, count FROM rate_limits WHERE key = ? LIMIT 1',
+		key,
+	);
+	const row = rows[0];
+	if (!row) return false;
+	if (Date.now() - new Date(row.window_start).getTime() >= windowMs) return false;
+	return row.count >= limit;
+}
+
+export async function recordRateLimitHit(key: string, windowMs: number): Promise<void> {
+	const db = getDb();
+	if (!db) return;
+	await ensureSchema(db);
+	const now = new Date();
+	const rows = await query<{ window_start: string; count: number }>(
+		db,
+		'SELECT window_start, count FROM rate_limits WHERE key = ? LIMIT 1',
+		key,
+	);
+	const row = rows[0];
+	if (!row || now.getTime() - new Date(row.window_start).getTime() >= windowMs) {
+		await db
+			.prepare(
+				`INSERT INTO rate_limits (key, window_start, count) VALUES (?, ?, 1)
+				 ON CONFLICT(key) DO UPDATE SET window_start = excluded.window_start, count = 1`,
+			)
+			.bind(key, now.toISOString())
+			.run();
+		return;
+	}
+	await db.prepare('UPDATE rate_limits SET count = count + 1 WHERE key = ?').bind(key).run();
+}
+
+export async function clearRateLimit(key: string): Promise<void> {
+	const db = getDb();
+	if (!db) return;
+	await ensureSchema(db);
+	await db.prepare('DELETE FROM rate_limits WHERE key = ?').bind(key).run();
 }
 
 // ------------------------------------------------------------- sessions ---

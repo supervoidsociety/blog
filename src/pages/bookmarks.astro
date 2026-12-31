@@ -1,0 +1,68 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import BookmarkScript from '../components/BookmarkScript.astro';
+import Header from '../components/Header.astro';
+import StoryRow from '../components/StoryRow.astro';
+import { getSessionUser } from '../lib/auth';
+import { getEngagementForPosts, getUsersByLogin, listBookmarkedPosts } from '../lib/cms';
+
+export const prerender = false;
+
+const sessionUser = await getSessionUser(Astro.request).catch(() => null);
+if (!sessionUser) return Astro.redirect('/sign-in?return_to=/bookmarks');
+
+const posts = await listBookmarkedPosts(sessionUser.login);
+const users = await getUsersByLogin();
+const engagement = await getEngagementForPosts(
+	posts.map((post) => post.id),
+	sessionUser.login,
+);
+const engagementOf = (postId: string) => {
+	const entry = engagement.get(postId);
+	return {
+		loveCount: entry?.loveCount ?? 0,
+		commentCount: entry?.commentCount ?? 0,
+		bookmarked: entry?.bookmarkedByMe ?? true,
+		loved: entry?.lovedByMe ?? false,
+		signedIn: true,
+	};
+};
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title="Bookmarks — Hengker's Blog" description="Your bookmarked stories." noindex />
+	</head>
+	<body>
+		<Header />
+		<main id="content" class="mx-auto w-full max-w-[728px] px-5">
+			<section aria-label="Bookmarks">
+				<div class="border-b border-[#f1efe9] pb-4 pt-8">
+					<h1 class="font-display text-[34px] italic leading-none tracking-tight text-[#1c1b18]">
+						Bookmarks
+					</h1>
+				</div>
+				{
+					posts.length > 0 ? (
+						posts.map((post) => (
+							<StoryRow
+								post={post}
+								author={users.get(post.authorLogin.toLowerCase()) ?? null}
+								engagement={engagementOf(post.id)}
+								bookmarkRemovesRow
+							/>
+						))
+					) : (
+						<div class="py-20">
+							<h2 class="text-[34px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18]">
+								No bookmarks yet.
+							</h2>
+						</div>
+					)
+				}
+			</section>
+		</main>
+		<BookmarkScript />
+	</body>
+</html>
