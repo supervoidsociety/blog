@@ -10,6 +10,7 @@ import {
 	recordRateLimitHit,
 } from '../../../lib/cms';
 import { verifyDummyPassword, verifyPassword } from '../../../lib/password';
+import { verifyTurnstile } from '../../../lib/turnstile';
 
 export const prerender = false;
 
@@ -26,6 +27,12 @@ export const POST: APIRoute = async ({ request }) => {
 	}
 
 	const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+	if (!(await verifyTurnstile(body?.turnstileToken, request))) {
+		return jsonResponse(
+			{ error: 'Complete the verification challenge and try again.' },
+			400,
+		);
+	}
 	const identifier = typeof body?.identifier === 'string' ? body.identifier.trim() : '';
 	const password = typeof body?.password === 'string' ? body.password : '';
 	if (!identifier || !password) return jsonResponse({ error: GENERIC_ERROR }, 401);

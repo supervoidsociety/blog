@@ -32,7 +32,11 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
   see `src/lib/password.ts`); registering creates a reader, and a new
   GitHub account auto-joins as a reader too (an admin promotes writers).
   GitHub sign-in never walks into a password account that owns the same
-  username. Writers land on `/dashboard` after sign-in, readers on `/`;
+  username. Turnstile guards the sign-in/sign-up forms
+  (`src/lib/turnstile.ts`; `TURNSTILE_SITE_KEY` +
+  `TURNSTILE_SECRET_KEY` are dashboard secrets Mark sets, read from
+  env, not declared in `cloudflare.config.ts`; until both exist no
+  widget renders and the server skips verification). Writers land on `/dashboard` after sign-in, readers on `/`;
   readers hitting `/dashboard*` redirect to `/bookmarks`. Settings is
   `/settings` for every role (Mark, 2026-12-31; `/dashboard/settings`
   redirects there). Session cookies carry the login plus a random token

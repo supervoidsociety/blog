@@ -10,3 +10,8 @@ SESSION_SECRET=change-me-to-a-long-random-string
 # "Hengker's Blog <no-reply@hengker.tech>".
 RESEND_API_KEY=
 EMAIL_FROM=
+# Turnstile on sign-in/sign-up. In production Mark sets these as
+# Worker secrets in the Cloudflare dashboard; create the widget in
+# Turnstile with hostname blog.hengker.tech.
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=

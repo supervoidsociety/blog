@@ -25,6 +25,9 @@ export interface CmsEnv {
 	/** Resend API key + sender, set by Mark as dashboard secrets. */
 	RESEND_API_KEY?: string;
 	EMAIL_FROM?: string;
+	/** Turnstile keys, set by Mark as dashboard secrets. */
+	TURNSTILE_SITE_KEY?: string;
+	TURNSTILE_SECRET_KEY?: string;
 }
 
 export const cmsEnv = env as unknown as CmsEnv;

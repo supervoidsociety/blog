@@ -2,6 +2,8 @@
 // Sign-in / create-account form: username-or-email + password, with
 // GitHub as the alternative. Used by /sign-in, /sign-up, and the
 // signed-out dashboard. Labels and buttons only, no helper copy.
+import { turnstileSiteKey } from '../lib/turnstile';
+
 interface Props {
 	mode: 'sign-in' | 'sign-up';
 	/** Validated local path to land on after sign-in, when given. */
@@ -37,6 +39,7 @@ const errorMessage = error
 		: (ERROR_MESSAGES[error] ?? null)
 	: null;
 
+const siteKey = turnstileSiteKey();
 const githubUrl = returnTo
 	? `/api/auth/login?return_to=${encodeURIComponent(returnTo)}`
 	: '/api/auth/login';
@@ -175,6 +178,19 @@ const labelClass = 'block text-sm font-medium text-[#1c1b18]';
 				</p>
 			)
 		}
+		{
+			siteKey && (
+				<div>
+					<div class="cf-turnstile" data-sitekey={siteKey} data-theme="light" />
+					<script
+						is:inline
+						src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+						async
+						defer
+					/>
+				</div>
+			)
+		}
 		<div>
 			<button
 				type="submit"
@@ -228,6 +244,8 @@ const labelClass = 'block text-sm font-medium text-[#1c1b18]';
 			new FormData(form).forEach(function (value, key) {
 				data[key] = value;
 			});
+			data.turnstileToken = data['cf-turnstile-response'] || '';
+			delete data['cf-turnstile-response'];
 			submit.disabled = true;
 			if (errorBox) errorBox.hidden = true;
 			fetch(mode === 'sign-up' ? '/api/auth/register' : '/api/auth/password-login', {
@@ -253,6 +271,7 @@ const labelClass = 'block text-sm font-medium text-[#1c1b18]';
 				})
 				.catch(function (error) {
 					submit.disabled = false;
+					if (window.turnstile) window.turnstile.reset();
 					if (errorBox) {
 						errorBox.textContent = error.message;
 						errorBox.hidden = false;

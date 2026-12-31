@@ -10,6 +10,7 @@ import {
 	recordRateLimitHit,
 } from '../../../lib/cms';
 import { emailConfigured, sendVerificationEmail } from '../../../lib/email';
+import { verifyTurnstile } from '../../../lib/turnstile';
 import {
 	hashPassword,
 	isValidEmail,
@@ -41,6 +42,12 @@ export const POST: APIRoute = async ({ request }) => {
 	}
 	const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
 	if (!body) return jsonResponse({ error: 'Invalid data.' }, 400);
+	if (!(await verifyTurnstile(body.turnstileToken, request))) {
+		return jsonResponse(
+			{ error: 'Complete the verification challenge and try again.' },
+			400,
+		);
+	}
 	const name = typeof body.name === 'string' ? body.name.trim() : '';
 	const username = typeof body.username === 'string' ? body.username.trim().toLowerCase() : '';
 	const email = typeof body.email === 'string' ? body.email.trim() : '';
