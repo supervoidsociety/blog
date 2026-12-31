@@ -1,7 +1,6 @@
 import type { APIRoute } from 'astro';
 import { jsonResponse, requireUser, sameOrigin } from '../../../lib/auth';
 import {
-	createNotification,
 	deleteComment,
 	getCommentById,
 	getDb,
@@ -9,6 +8,7 @@ import {
 	parseMentions,
 	updateComment,
 } from '../../../lib/cms';
+import { notify } from '../../../lib/notifications';
 
 export const prerender = false;
 
@@ -40,7 +40,8 @@ export const PUT: APIRoute = async ({ request, params }) => {
 	if (post) {
 		for (const mention of updated.mentions) {
 			if (before.has(mention)) continue;
-			await createNotification({
+			await notify({
+			origin: new URL(request.url).origin,
 				userLogin: mention,
 				type: 'mention',
 				actor: {

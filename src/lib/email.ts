@@ -120,3 +120,40 @@ export async function sendPasswordResetEmail(
 	);
 	await sendEmail({ to: user.email, subject: "Reset your Hengker's Blog password", html, text });
 }
+
+const NOTIFICATION_VERB = {
+	mention: 'mentioned you in a comment',
+	reply: 'replied to your comment',
+	comment: 'commented on your story',
+	love: 'loved your story',
+} as const;
+
+/** Email copy of an in-app notification, per the recipient's Settings. */
+export async function sendNotificationEmail(
+	origin: string,
+	recipient: { name: string; email: string },
+	notification: {
+		type: keyof typeof NOTIFICATION_VERB;
+		actor: { name: string };
+		post: { slug: string; title: string };
+		commentId?: string | null;
+	},
+): Promise<void> {
+	const verb = NOTIFICATION_VERB[notification.type];
+	const url = `${origin}/posts/${notification.post.slug}/${
+		notification.commentId ? `#comment-${notification.commentId}` : ''
+	}`;
+	const { html, text } = layout(
+		`${notification.actor.name} ${verb}`,
+		`On “${escapeHtml(notification.post.title)}”.`,
+		'View story',
+		url,
+		'You get these emails because of your notification settings on Hengker\'s Blog. Change them any time in Settings.',
+	);
+	await sendEmail({
+		to: recipient.email,
+		subject: `${notification.actor.name} ${verb} on Hengker's Blog`,
+		html,
+		text,
+	});
+}

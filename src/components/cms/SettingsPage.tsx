@@ -6,6 +6,14 @@ import type { CmsAgentConnection, CmsProfile, CmsSessionInfo, CmsUser } from './
 
 type Profile = CmsProfile;
 
+interface NotificationPrefs {
+	emailMentions: boolean;
+	emailReplies: boolean;
+	emailComments: boolean;
+	emailLoves: boolean;
+	browserEnabled: boolean;
+}
+
 type SessionInfo = CmsSessionInfo;
 
 const ROLE_LABEL: Record<Profile['role'], string> = {
@@ -106,6 +114,9 @@ export default function SettingsPage({
 	const [newPassword, setNewPassword] = useState('');
 	const [savingPassword, setSavingPassword] = useState(false);
 	const [busySession, setBusySession] = useState<string | null>(null);
+	const [resettingPassword, setResettingPassword] = useState(false);
+	const [prefs, setPrefs] = useState<NotificationPrefs | null>(null);
+	const [savingPrefs, setSavingPrefs] = useState(false);
 
 	const sessionsRef = useRef<HTMLUListElement | null>(null);
 	const hadSkeleton = useRef(initialSessions === null);
@@ -124,6 +135,12 @@ export default function SettingsPage({
 			.catch((err: Error) => setError(err.message));
 		// Initial props are the server-rendered seed, fixed for this page load.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
+	useEffect(() => {
+		api<{ prefs: NotificationPrefs }>('/api/settings/notifications')
+			.then((data) => setPrefs(data.prefs))
+			.catch(() => undefined);
 	}, []);
 
 	useEffect(() => {
@@ -250,6 +267,64 @@ export default function SettingsPage({
 		} finally {
 			setBusySession(null);
 		}
+	};
+
+	const sendPasswordReset = async () => {
+		if (resettingPassword) return;
+		setError(null);
+		setNotice(null);
+		if (!profile?.email) {
+			setError('Add an email address above first, then reset your password.');
+			return;
+		}
+		setResettingPassword(true);
+		try {
+			await api('/api/auth/forgot-password', {
+				method: 'POST',
+				body: JSON.stringify({ email: profile.email }),
+			});
+			setNotice(`Password reset link sent to ${profile.email}.`);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : 'Failed to send the reset link.');
+		} finally {
+			setResettingPassword(false);
+		}
+	};
+
+	const savePrefs = async (next: NotificationPrefs) => {
+		setPrefs(next);
+		setSavingPrefs(true);
+		setError(null);
+		try {
+			const data = await api<{ prefs: NotificationPrefs }>('/api/settings/notifications', {
+				method: 'POST',
+				body: JSON.stringify(next),
+			});
+			setPrefs(data.prefs);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : 'Failed to save notification settings.');
+		} finally {
+			setSavingPrefs(false);
+		}
+	};
+
+	const toggleBrowserNotifications = async (enabled: boolean) => {
+		if (!prefs) return;
+		if (enabled) {
+			if (!('Notification' in window)) {
+				setError('This browser does not support notifications.');
+				return;
+			}
+			const permission =
+				Notification.permission === 'default'
+					? await Notification.requestPermission()
+					: Notification.permission;
+			if (permission !== 'granted') {
+				setError('Notifications are blocked for this site in your browser settings.');
+				return;
+			}
+		}
+		void savePrefs({ ...prefs, browserEnabled: enabled });
 	};
 
 	const disconnectAgent = async (agent: CmsAgentConnection) => {
@@ -456,8 +531,8 @@ export default function SettingsPage({
 
 			<section aria-label="Password" className="mt-12 border-t border-[#f1efe9] pt-8">
 				<h2 className="text-xl font-bold text-[#1c1b18]">Password</h2>
-				<div className="mt-4 grid gap-4">
-					{profile?.hasPassword && (
+				{profile?.hasPassword ? (
+					<div className="mt-4 grid gap-4">
 						<div>
 							<label
 								className="block text-sm font-medium text-[#1c1b18]"
@@ -475,39 +550,107 @@ export default function SettingsPage({
 								className={inputClass}
 							/>
 						</div>
-					)}
-					<div>
-						<label
-							className="block text-sm font-medium text-[#1c1b18]"
-							htmlFor="settings-new-password"
-						>
-							{profile?.hasPassword ? 'New password' : 'Password'}
-						</label>
-						<input
-							id="settings-new-password"
-							type="password"
-							autoComplete="new-password"
-							value={newPassword}
-							maxLength={128}
-							onChange={(event) => setNewPassword(event.target.value)}
-							className={inputClass}
-						/>
+						<div>
+							<label
+								className="block text-sm font-medium text-[#1c1b18]"
+								htmlFor="settings-new-password"
+							>
+								New password
+							</label>
+							<input
+								id="settings-new-password"
+								type="password"
+								autoComplete="new-password"
+								value={newPassword}
+								maxLength={128}
+								onChange={(event) => setNewPassword(event.target.value)}
+								className={inputClass}
+							/>
+						</div>
+						<div>
+							<button
+								type="button"
+								disabled={savingPassword || !newPassword || !currentPassword}
+								onClick={() => void savePassword()}
+								className="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
+							>
+								{savingPassword ? 'Saving…' : 'Save password'}
+							</button>
+						</div>
 					</div>
-					<div>
+				) : (
+					<div className="mt-4">
 						<button
 							type="button"
-							disabled={
-								savingPassword ||
-								!newPassword ||
-								Boolean(profile?.hasPassword && !currentPassword)
-							}
-							onClick={() => void savePassword()}
+							disabled={resettingPassword}
+							onClick={() => void sendPasswordReset()}
 							className="ml-auto block min-h-11 rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27] disabled:opacity-50"
 						>
-							{savingPassword ? 'Saving…' : 'Save password'}
+							{resettingPassword ? 'Sending…' : 'Reset password'}
 						</button>
 					</div>
-				</div>
+				)}
+			</section>
+
+			<section aria-label="Notifications" className="mt-12 border-t border-[#f1efe9] pt-8">
+				<h2 className="text-xl font-bold text-[#1c1b18]">Notifications</h2>
+				{prefs && (
+					<div className="mt-2 divide-y divide-[#f1efe9]">
+						{(
+							[
+								['emailMentions', 'Email me when someone mentions me'],
+								['emailReplies', 'Email me when someone replies to my comment'],
+								['emailComments', 'Email me when someone comments on my story'],
+								['emailLoves', 'Email me when someone loves my story'],
+							] as [keyof NotificationPrefs, string][]
+						).map(([key, label]) => (
+							<div key={key} className="flex items-center justify-between gap-6 py-2">
+								<p className="text-[15px] text-[#1c1b18]">{label}</p>
+								<button
+									type="button"
+									role="switch"
+									aria-checked={prefs[key]}
+									aria-label={label}
+									disabled={savingPrefs}
+									onClick={() => void savePrefs({ ...prefs, [key]: !prefs[key] })}
+									className={`relative h-8 w-[52px] shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+										prefs[key] ? 'bg-[#0c4a32]' : 'bg-[#e3e0d6]'
+									}`}
+								>
+									<span
+										aria-hidden="true"
+										className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${
+											prefs[key] ? 'left-[24px]' : 'left-1'
+										}`}
+									/>
+								</button>
+							</div>
+						))}
+						<div className="flex items-center justify-between gap-6 py-2">
+							<p className="text-[15px] text-[#1c1b18]">
+								Browser notifications while this site is open
+							</p>
+							<button
+								type="button"
+								role="switch"
+								aria-checked={prefs.browserEnabled}
+								aria-label="Browser notifications while this site is open"
+								disabled={savingPrefs}
+								onClick={() => void toggleBrowserNotifications(!prefs.browserEnabled)}
+								className={`relative h-8 w-[52px] shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+									prefs.browserEnabled ? 'bg-[#0c4a32]' : 'bg-[#e3e0d6]'
+								}`}
+							>
+								<span
+									aria-hidden="true"
+									className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${
+										prefs.browserEnabled ? 'left-[24px]' : 'left-1'
+									}`}
+								/>
+							</button>
+						</div>
+					</div>
+				)}
 			</section>
 
 			<section aria-label="Connected agents" className="mt-12 border-t border-[#f1efe9] pt-8">

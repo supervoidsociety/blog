@@ -3,13 +3,13 @@ import { jsonResponse, requireUser, sameOrigin } from '../../../../lib/auth';
 import { emailConfigured } from '../../../../lib/email';
 import {
 	createComment,
-	createNotification,
 	getCommentById,
 	getDb,
 	getPublishedPostById,
 	rateLimitBlocked,
 	recordRateLimitHit,
 } from '../../../../lib/cms';
+import { notify } from '../../../../lib/notifications';
 
 export const prerender = false;
 
@@ -70,14 +70,15 @@ export const POST: APIRoute = async ({ request, params }) => {
 		avatarUrl: auth.user.avatarUrl,
 	};
 	const notified = new Set<string>([auth.user.login.toLowerCase()]);
-	const notify = async (
+	const notifyOnce = async (
 		userLogin: string,
 		type: 'mention' | 'reply' | 'comment',
 	) => {
 		const key = userLogin.toLowerCase();
 		if (notified.has(key)) return;
 		notified.add(key);
-		await createNotification({
+		await notify({
+			origin: new URL(request.url).origin,
 			userLogin,
 			type,
 			actor,
@@ -85,12 +86,12 @@ export const POST: APIRoute = async ({ request, params }) => {
 			commentId: comment.id,
 		}).catch((error) => console.error('notification failed', error));
 	};
-	for (const mention of comment.mentions) await notify(mention, 'mention');
+	for (const mention of comment.mentions) await notifyOnce(mention, 'mention');
 	if (comment.parentId) {
 		const parent = await getCommentById(comment.parentId).catch(() => null);
-		if (parent) await notify(parent.authorLogin, 'reply');
+		if (parent) await notifyOnce(parent.authorLogin, 'reply');
 	}
-	await notify(post.authorLogin, 'comment');
+	await notifyOnce(post.authorLogin, 'comment');
 
 	return jsonResponse({ comment }, 201);
 };

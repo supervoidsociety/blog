@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { jsonResponse, requireUser, sameOrigin } from '../../../../lib/auth';
-import { createNotification, getDb, getPublishedPostById, setLove } from '../../../../lib/cms';
+import { getDb, getPublishedPostById, setLove } from '../../../../lib/cms';
+import { notify } from '../../../../lib/notifications';
 
 export const prerender = false;
 
@@ -19,7 +20,8 @@ export const POST: APIRoute = async ({ request, params }) => {
 
 	const loveCount = await setLove(post.id, auth.user.login, body.loved);
 	if (body.loved) {
-		await createNotification({
+		await notify({
+			origin: new URL(request.url).origin,
 			userLogin: post.authorLogin,
 			type: 'love',
 			actor: {

@@ -2,7 +2,7 @@
 import Avatar from './Avatar.astro';
 import NotificationRow from './NotificationRow.astro';
 import { getSessionUser, isWriterRole } from '../lib/auth';
-import { countUnreadNotifications, listNotifications } from '../lib/cms';
+import { countUnreadNotifications, getNotificationPrefs, listNotifications } from '../lib/cms';
 
 // One app shell for the whole site (public + CMS):
 // slim top navbar, left sidebar navigation on desktop, bottom navigation
@@ -11,6 +11,9 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const user = await getSessionUser(Astro.request).catch(() => null);
 const notifications = user ? await listNotifications(user.login, 8).catch(() => []) : [];
 const unreadCount = user ? await countUnreadNotifications(user.login).catch(() => 0) : 0;
+const browserNotifications = user
+	? (await getNotificationPrefs(user.login).catch(() => null))?.browserEnabled ?? false
+	: false;
 
 const icons = {
 	home: '<path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
@@ -110,7 +113,7 @@ const bottomItems = items.filter(
 
 <a href="#content" class="skip-link">Skip to content</a>
 
-<header class="fixed inset-x-0 top-0 z-40 border-b border-[#f1efe9] bg-white/95 backdrop-blur">
+<header data-browser-notifications={browserNotifications ? 'on' : 'off'} class="fixed inset-x-0 top-0 z-40 border-b border-[#f1efe9] bg-white/95 backdrop-blur">
 	<div class="flex h-14 items-center gap-2 px-4 sm:px-5">
 		<button
 			type="button"
@@ -443,6 +446,42 @@ const bottomItems = items.filter(
 				});
 			});
 		});
+		var browserNotifications = document.querySelector('header').getAttribute('data-browser-notifications') === 'on';
+		if (browserNotifications && 'Notification' in window && Notification.permission === 'granted') {
+			var seen = {};
+			var firstPoll = true;
+			var verbs = {
+				mention: 'mentioned you in a comment',
+				reply: 'replied to your comment',
+				comment: 'commented on your story',
+				love: 'loved your story',
+			};
+			var poll = function () {
+				fetch('/api/notifications')
+					.then(function (response) { return response.json(); })
+					.then(function (data) {
+						(data.notifications || []).forEach(function (n) {
+							if (seen[n.id]) return;
+							seen[n.id] = true;
+							if (firstPoll || n.read) return;
+							var notification = new Notification(n.actorName + ' ' + (verbs[n.type] || 'sent you a notification'), {
+								body: n.postTitle,
+								icon: '/favicon.svg',
+							});
+							notification.onclick = function () {
+								window.focus();
+								window.location.assign(
+									'/posts/' + n.postSlug + '/' + (n.commentId ? '#comment-' + n.commentId : ''),
+								);
+							};
+						});
+						firstPoll = false;
+					})
+					.catch(function () {});
+			};
+			poll();
+			setInterval(poll, 45000);
+		}
 		document.querySelectorAll('[data-logout]').forEach(function (button) {
 			button.addEventListener('click', function () {
 				fetch('/api/auth/logout', { method: 'POST' }).then(function () {

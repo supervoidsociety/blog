@@ -35,8 +35,16 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
   and the session row are re-read from D1 per request, so revoking a
   user or a session (in `/dashboard/settings`) takes effect
   immediately. Settings manages the profile, email and password as
-  separate sections/forms (Mark, 2026-12-31; changing the password ends
-  other sessions), connected agents, and sessions. Email verification
+  separate sections/forms (Mark, 2026-12-31; changing the password
+  requires the current password and ends other sessions; an account
+  with no password yet sees only a Reset password button that emails
+  the reset link), notification preferences, connected agents, and
+  sessions. Notification preferences (`notification_prefs`,
+  `/api/settings/notifications`): email per type (mention/reply/
+  comment default on, love default off; sent via Resend only to a
+  verified email) and browser notifications while the site is open
+  (Header polls `/api/notifications` every 45s when enabled and
+  permission is granted; no Web Push yet). Email verification
   and password reset go through Resend (`src/lib/email.ts`;
   `RESEND_API_KEY` + `EMAIL_FROM` are dashboard secrets Mark sets, read
   from env, not declared in `cloudflare.config.ts` so deploys work
@@ -63,8 +71,9 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
   stack), plus a `rate_limits` table throttling password failures,
   registrations, comments, and verification/reset emails. The article page carries a love/comment/bookmark bar and a
   comments section (`src/components/Engagement.tsx`, two islands synced
-  by a window event); feed rows show love/comment counts and a bookmark
-  toggle (`StoryRow` + `BookmarkScript`); `/bookmarks` lists the
+  by a window event); feed rows show love/comment counts on the left and the bookmark
+  toggle at the far end of the card, under the cover (Mark,
+  2026-12-31; `StoryRow` + `BookmarkScript`); `/bookmarks` lists the
   viewer's saved stories. Deleting a story deletes its engagement;
   deleting a user deletes their loves/bookmarks but comments stay with
   their snapshot byline, like stories do.

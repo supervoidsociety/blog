@@ -322,6 +322,15 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 CREATE INDEX IF NOT EXISTS notifications_user_idx
 	ON notifications (user_login, created_at DESC);
+CREATE TABLE IF NOT EXISTS notification_prefs (
+	user_login TEXT PRIMARY KEY,
+	email_mentions INTEGER NOT NULL DEFAULT 1,
+	email_replies INTEGER NOT NULL DEFAULT 1,
+	email_comments INTEGER NOT NULL DEFAULT 1,
+	email_loves INTEGER NOT NULL DEFAULT 0,
+	browser_enabled INTEGER NOT NULL DEFAULT 0,
+	updated_at TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS rate_limits (
 	key TEXT PRIMARY KEY,
 	window_start TEXT NOT NULL,
@@ -1035,6 +1044,7 @@ export async function deleteUser(login: string): Promise<boolean> {
 	// the same way the user's stories stay published.
 	await db.prepare('DELETE FROM email_tokens WHERE lower(user_login) = lower(?)').bind(login).run();
 	await db.prepare('DELETE FROM notifications WHERE lower(user_login) = lower(?)').bind(login).run();
+	await db.prepare('DELETE FROM notification_prefs WHERE lower(user_login) = lower(?)').bind(login).run();
 	await db.prepare('DELETE FROM post_loves WHERE lower(user_login) = lower(?)').bind(login).run();
 	await db.prepare('DELETE FROM bookmarks WHERE lower(user_login) = lower(?)').bind(login).run();
 	const result = await db
@@ -1644,6 +1654,83 @@ export async function searchUsersForMention(
 		const user = rowToUser(row);
 		return { login: user.login, name: user.name, avatarUrl: user.avatarUrl };
 	});
+}
+
+
+export interface NotificationPrefs {
+	emailMentions: boolean;
+	emailReplies: boolean;
+	emailComments: boolean;
+	emailLoves: boolean;
+	browserEnabled: boolean;
+}
+
+export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
+	emailMentions: true,
+	emailReplies: true,
+	emailComments: true,
+	emailLoves: false,
+	browserEnabled: false,
+};
+
+interface NotificationPrefsRow {
+	email_mentions: number;
+	email_replies: number;
+	email_comments: number;
+	email_loves: number;
+	browser_enabled: number;
+}
+
+export async function getNotificationPrefs(userLogin: string): Promise<NotificationPrefs> {
+	const db = getDb();
+	if (!db) return { ...DEFAULT_NOTIFICATION_PREFS };
+	const rows = await query<NotificationPrefsRow>(
+		db,
+		'SELECT * FROM notification_prefs WHERE lower(user_login) = lower(?) LIMIT 1',
+		userLogin,
+	);
+	const row = rows[0];
+	if (!row) return { ...DEFAULT_NOTIFICATION_PREFS };
+	return {
+		emailMentions: Boolean(row.email_mentions),
+		emailReplies: Boolean(row.email_replies),
+		emailComments: Boolean(row.email_comments),
+		emailLoves: Boolean(row.email_loves),
+		browserEnabled: Boolean(row.browser_enabled),
+	};
+}
+
+export async function saveNotificationPrefs(
+	userLogin: string,
+	prefs: NotificationPrefs,
+): Promise<NotificationPrefs> {
+	const db = getDb();
+	if (!db) throw new Error('Database is not connected.');
+	await ensureSchema(db);
+	await db
+		.prepare(
+			`INSERT INTO notification_prefs
+			 (user_login, email_mentions, email_replies, email_comments, email_loves, browser_enabled, updated_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?)
+			 ON CONFLICT(user_login) DO UPDATE SET
+				email_mentions = excluded.email_mentions,
+				email_replies = excluded.email_replies,
+				email_comments = excluded.email_comments,
+				email_loves = excluded.email_loves,
+				browser_enabled = excluded.browser_enabled,
+				updated_at = excluded.updated_at`,
+		)
+		.bind(
+			userLogin,
+			prefs.emailMentions ? 1 : 0,
+			prefs.emailReplies ? 1 : 0,
+			prefs.emailComments ? 1 : 0,
+			prefs.emailLoves ? 1 : 0,
+			prefs.browserEnabled ? 1 : 0,
+			new Date().toISOString(),
+		)
+		.run();
+	return prefs;
 }
 
 // ----------------------------------------------------------- rate limits ---
