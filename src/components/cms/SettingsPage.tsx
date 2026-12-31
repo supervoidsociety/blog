@@ -173,7 +173,7 @@ export default function SettingsPage({
 
 	return (
 		<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
-			<h1 className="pt-8 text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:pt-12 sm:text-[42px]">
+			<h1 className="pt-8 text-[40px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18] sm:pt-12 sm:text-[46px]">
 				Settings
 			</h1>
 

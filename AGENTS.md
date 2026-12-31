@@ -45,11 +45,13 @@ a Medium clone. White `#FFFFFF` dominant, warm ink `#1C1B18`, warm gray
 the only color (hover `#093A27`), used sparingly: primary buttons,
 links, active states, quote rule, selection, focus rings. Never the
 Medium light green `#1A8917`. The site title is **Hengker's Blog**
-everywhere (navbar wordmark in Newsreader serif with a deep-green
+everywhere (navbar wordmark in Instrument Serif with a deep-green
 period, page titles); no `~/hengker` labels. There is no footer.
-Newsreader for the wordmark, headlines, and article titles; Inter for
-UI; Source Serif 4 for article body (~20px/1.58); IBM Plex Mono for
-meta (dates, status) as the quiet hengker signature. The
+Modern Minimal type (Mark's pick, 2026-12-31): Instrument Serif for
+the wordmark, headlines, and article titles - it has only a 400
+weight, so never faux-bold it and run display sizes large; Instrument
+Sans for UI and article body (~19px/1.68); JetBrains Mono for meta
+(dates, status) and code, as the quiet hengker signature. The
 feed is a journal list, not Medium rows: date in a narrow left rail
 (serif day, mono month), serif title, excerpt below, author as profile
 photo plus full name only, everywhere identity is shown — feed, article

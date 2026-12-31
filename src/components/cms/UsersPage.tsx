@@ -125,7 +125,7 @@ export function UsersListPage({
 	return (
 		<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
 			<div className="pt-8 sm:pt-12">
-				<h1 className="text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">
+				<h1 className="text-[40px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18] sm:text-[46px]">
 					Users
 				</h1>
 				<a
@@ -205,7 +205,7 @@ export function UserNewPage() {
 			<div className="pt-6 sm:pt-10">
 				<BackToUsers />
 			</div>
-			<h1 className="mt-2 text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">
+			<h1 className="mt-2 text-[40px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18] sm:text-[46px]">
 				Add user
 			</h1>
 
@@ -358,7 +358,7 @@ export function UserEditPage({
 				<div className="pt-6 sm:pt-10">
 					<BackToUsers />
 				</div>
-				<h1 className="mt-2 text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">
+				<h1 className="mt-2 text-[34px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18]">
 					This user can't be opened
 				</h1>
 				{error && <ErrorBox>{error}</ErrorBox>}
@@ -380,7 +380,7 @@ export function UserEditPage({
 					className={`h-14 w-14 rounded-full object-cover ${user.status === 'disabled' ? 'opacity-40 grayscale' : ''}`}
 				/>
 				<div className="min-w-0 flex-[1_1_200px]">
-					<h1 className="break-words text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-4xl">
+					<h1 className="break-words text-[34px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18] sm:text-[40px]">
 						{user.name}
 					</h1>
 				</div>

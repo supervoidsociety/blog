@@ -34,7 +34,7 @@ function LoginScreen({
 }) {
 	return (
 		<main className="mx-auto flex min-h-[calc(100vh-180px)] w-full max-w-[600px] flex-col items-start justify-center px-5 py-16">
-<h1 className="text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">
+<h1 className="text-[34px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18]">
 				Welcome back.
 			</h1>
 			{error && ERROR_MESSAGES[error] && (
@@ -151,7 +151,7 @@ function Dashboard({
 		<>
 			<main className="mx-auto w-full max-w-[728px] px-5 pb-24">
 				<div className="pt-8 sm:pt-12">
-					<h1 className="text-4xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18] sm:text-[42px]">Stories</h1>
+					<h1 className="text-[40px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18] sm:text-[46px]">Stories</h1>
 					<a
 						href="/dashboard/new"
 						className="mt-5 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#0c4a32] px-5 text-sm font-medium text-white hover:bg-[#093a27]"
@@ -214,7 +214,7 @@ function Dashboard({
 
 				{posts !== null && visible.length === 0 && (
 					<div className="py-16">
-						<p className="text-2xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">
+						<p className="text-[28px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18]">
 							{posts.length === 0
 								? 'No stories yet.'
 								: filter === 'draft'
@@ -239,7 +239,7 @@ function Dashboard({
 								<div className="min-w-0 flex-1">
 									<a
 										href={`/dashboard/edit/${post.id}`}
-										className="font-display text-[22px] font-semibold leading-snug tracking-[-0.01em] sm:text-[26px] text-[#1c1b18] hover:underline hover:decoration-[#e3e0d6] hover:underline-offset-4 sm:text-2xl"
+										className="font-display text-[24px] leading-snug tracking-[-0.01em] text-[#1c1b18] hover:underline hover:decoration-[#e3e0d6] hover:underline-offset-4 sm:text-[28px]"
 									>
 										{post.title}
 									</a>
@@ -379,7 +379,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 		if (state.user.role !== 'admin') {
 			return (
 				<main className="mx-auto max-w-[728px] px-5 py-16">
-						<h1 className="text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">Admins only</h1>
+						<h1 className="text-[34px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18]">Admins only</h1>
 						<p className="mt-3 text-[#6f6a61]">
 							Only admins can open the Users page. Your current role is {state.user.role}.
 						</p>
@@ -422,7 +422,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 		if (loadError) {
 			return (
 				<main className="mx-auto max-w-[680px] px-5 py-16">
-					<h1 className="text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">
+					<h1 className="text-[34px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18]">
 						This story can't be opened
 					</h1>
 					<p className="mt-3 text-[#6f6a61]">{loadError}</p>

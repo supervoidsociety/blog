@@ -22,7 +22,7 @@ const authorOf = (login: string) => users.get(login.toLowerCase()) ?? null;
 		<main id="content" class="mx-auto w-full max-w-[728px] px-5">
 			<section aria-label="Latest stories">
 				<div class="flex items-baseline gap-3 border-b border-[#f1efe9] pb-4 pt-8">
-					<h1 class="font-display text-[30px] font-semibold italic leading-none tracking-tight text-[#1c1b18]">
+					<h1 class="font-display text-[34px] italic leading-none tracking-tight text-[#1c1b18]">
 						Latest stories
 					</h1>
 				</div>
@@ -32,7 +32,7 @@ const authorOf = (login: string) => users.get(login.toLowerCase()) ?? null;
 						posts.map((post) => <StoryRow post={post} author={authorOf(post.authorLogin)} />)
 					) : (
 						<div class="py-20">
-							<h2 class="text-3xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">
+							<h2 class="text-[34px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18]">
 								No stories published yet.
 							</h2>
 							<a

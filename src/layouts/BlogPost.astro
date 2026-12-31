@@ -40,7 +40,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 		<Header />
 		<main id="content" class="mx-auto w-full max-w-[728px] px-5">
 			<article class="pt-8 sm:pt-12">
-				<h1 class="text-balance font-display text-[34px] font-semibold leading-[1.14] tracking-[-0.015em] text-[#1c1b18] sm:text-[42px]">
+				<h1 class="text-balance font-display text-[38px] leading-[1.12] tracking-[-0.01em] text-[#1c1b18] sm:text-[48px]">
 					{post.title}
 				</h1>
 				<div class="mt-8">
@@ -119,7 +119,7 @@ const shareWa = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${pageU
 			{
 				related.length > 0 && (
 					<section aria-label="Related stories" class="mt-16">
-						<h2 class="text-2xl font-display font-semibold tracking-[-0.01em] text-[#1c1b18]">Read next</h2>
+						<h2 class="text-[28px] font-display leading-[1.15] tracking-[-0.01em] text-[#1c1b18]">Read next</h2>
 						<div class="mt-2">
 							{related.map(({ post: rel, author: relAuthor }) => (
 								<StoryRow post={rel} author={relAuthor} />

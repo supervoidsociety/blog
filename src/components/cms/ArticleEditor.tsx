@@ -267,7 +267,7 @@ export default function ArticleEditor({
 					rows={2}
 					placeholder="Title"
 					aria-label="Story title"
-					className="field-inner auto-grow w-full resize-none bg-transparent font-display text-[34px] font-semibold leading-[1.14] tracking-[-0.015em] text-[#1c1b18] outline-none placeholder:text-[#b5b0a4] sm:text-[42px]"
+					className="field-inner auto-grow w-full resize-none bg-transparent font-display text-[38px] leading-[1.12] tracking-[-0.01em] text-[#1c1b18] outline-none placeholder:text-[#b5b0a4] sm:text-[48px]"
 				/>
 				<div className="relative mt-8">
 					{Field ? (

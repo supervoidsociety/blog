@@ -22,9 +22,9 @@ Blog for [blog.hengker.tech](https://blog.hengker.tech) with a built-in CMS at
   only carry the login; role and status are re-read from D1 on every request,
   so revoking access takes effect immediately.
 - **Design: clean reading layout with its own identity** — white `#FFFFFF`
-  white background, green `#1A8917` accent as the only color,
-  site title Hengker's Blog, Inter for UI/headlines, Source Serif 4 for
-  article text, 680px reading column. Skills vendored in `.claude/skills/`.
+  white background, deep green `#0C4A32` accent as the only color,
+  site title Hengker's Blog, Instrument Serif headlines, Instrument
+  Sans UI/article text, JetBrains Mono meta, 680px reading column. Skills vendored in `.claude/skills/`.
 
 The original template posts in `src/content/blog/` were migrated into D1 with
 `scripts/seed-from-markdown.mjs` (output: `migrations/0002_seed_posts.sql`) and

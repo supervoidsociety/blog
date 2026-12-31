@@ -33,7 +33,7 @@ const showYear = valid && date.getFullYear() !== new Date().getFullYear();
 <article class="border-b border-[#f1efe9] py-7 sm:py-9">
 	<div class="sm:grid sm:grid-cols-[76px_minmax(0,1fr)] sm:gap-6">
 		<div class="flex items-baseline gap-2 text-[#6f6a61] sm:block">
-			<span class="font-display text-[26px] font-semibold leading-none text-[#1c1b18] sm:block sm:text-[32px]">
+			<span class="font-display text-[28px] leading-none text-[#1c1b18] sm:block sm:text-[34px]">
 				{day}
 			</span>
 			<span class="font-mono text-[12px] leading-tight sm:mt-1.5 sm:block">
@@ -44,7 +44,7 @@ const showYear = valid && date.getFullYear() !== new Date().getFullYear();
 		<div class="mt-3 min-w-0 sm:mt-0">
 			<div class="flex items-start justify-between gap-5 sm:gap-8">
 				<div class="min-w-0 flex-1">
-					<h2 class="text-balance font-display text-[26px] font-semibold leading-[1.18] tracking-[-0.01em] text-[#1c1b18] sm:text-[30px]">
+					<h2 class="text-balance font-display text-[28px] leading-[1.15] tracking-[-0.01em] text-[#1c1b18] sm:text-[32px]">
 						<a
 							href={`/posts/${post.slug}/`}
 							class="hover:underline hover:decoration-[#0c4a32] hover:decoration-2 hover:underline-offset-4"
@@ -54,7 +54,7 @@ const showYear = valid && date.getFullYear() !== new Date().getFullYear();
 					</h2>
 					{
 						post.excerpt && (
-							<p class="mt-2 font-serif text-[17px] leading-relaxed text-[#6f6a61]">
+							<p class="mt-2 text-[16px] leading-[1.6] text-[#6f6a61]">
 								{post.excerpt}
 							</p>
 						)
