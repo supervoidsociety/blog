@@ -4,7 +4,7 @@ import { animateContentIn, SkeletonRows } from './Loading';
 import type { CmsBlogUser, CmsUser } from './types';
 
 // User management is three pages, one function each:
-// /dashboard/users (list), /dashboard/users/new (add), /dashboard/users/<login> (edit).
+// /admin/users (list), /admin/users/new (add), /admin/users/<login> (edit).
 
 type Role = 'admin' | 'editor' | 'author' | 'reader';
 type Status = 'invited' | 'active' | 'disabled';
@@ -67,7 +67,7 @@ function ErrorBox({ children }: { children: string }) {
 function BackToUsers() {
 	return (
 		<a
-			href="/dashboard/users"
+			href="/admin/users"
 			className="inline-flex min-h-11 items-center text-sm font-medium text-[#6f6a61] hover:text-[#1c1b18]"
 		>
 			Back to Users
@@ -132,7 +132,7 @@ export function UsersListPage({
 					Users
 				</h1>
 				<a
-					href="/dashboard/users/new"
+					href="/admin/users/new"
 					className="mt-5 ml-auto flex w-fit min-h-11 items-center rounded-full bg-[#171717] px-5 text-sm font-medium text-white hover:bg-[#262626]"
 				>
 					Add user
@@ -166,7 +166,7 @@ export function UsersListPage({
 								<StatusChip status={user.status} />
 							</div>
 							<a
-								href={`/dashboard/users/${encodeURIComponent(user.login)}`}
+								href={`/admin/users/${encodeURIComponent(user.login)}`}
 								className="mt-2 ml-auto flex w-fit min-h-11 items-center rounded-full px-3 text-sm font-medium text-[#1c1b18] hover:bg-[#f1efe9]"
 							>
 								Edit
@@ -194,7 +194,7 @@ export function UserNewPage() {
 				method: 'POST',
 				body: JSON.stringify({ login: login.trim(), role }),
 			});
-			window.location.assign(`/dashboard/users?added=${encodeURIComponent(data.user.login)}`);
+			window.location.assign(`/admin/users?added=${encodeURIComponent(data.user.login)}`);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : 'Failed to add the user.');
 			setAdding(false);
@@ -321,7 +321,7 @@ export function UserEditPage({
 				method: 'PUT',
 				body: JSON.stringify({ name, bio, role }),
 			});
-			window.location.assign(`/dashboard/users?saved=${encodeURIComponent(login)}`);
+			window.location.assign(`/admin/users?saved=${encodeURIComponent(login)}`);
 		});
 
 	const toggleStatus = () =>
@@ -343,7 +343,7 @@ export function UserEditPage({
 	const remove = () =>
 		run(async () => {
 			await api(`/api/users/${login}`, { method: 'DELETE' });
-			window.location.assign(`/dashboard/users?removed=${encodeURIComponent(login)}`);
+			window.location.assign(`/admin/users?removed=${encodeURIComponent(login)}`);
 		});
 
 	if (!user && !error) {

@@ -84,7 +84,7 @@ export const GET: APIRoute = async ({ request }) => {
 	if (!userResponse.ok || !user.login) {
 		return backToAdmin(request, 'login-failed', [clearStateCookie()]);
 	}
-	// Roles live in the users table (/dashboard/users), not in env.
+	// Roles live in the users table (/admin/users), not in env.
 	// A database failure here must not masquerade as "account not on the
 	// user list" - that sent the admin hunting for a wrong account when
 	// D1 hiccuped during the MCP deploy (2026-12-31).

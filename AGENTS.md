@@ -19,8 +19,12 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
 
 - Articles live in Cloudflare D1 (`blog-cms`, binding `DB`); the Markdown files
   in `src/content/blog/` are an archive of the original template posts only.
-- `/dashboard` is the CMS (React + TipTap). Who may enter lives in the D1
-  `users` table, managed at `/dashboard/users` (roles: admin, editor,
+- `/dashboard` is content only (Mark, 2026-12-31): Stories, Write,
+  and Edit. Anything not editor/author related lives outside it:
+  Settings at `/settings`, user management at `/admin/users`
+  (old `/dashboard/settings` and `/dashboard/users*` redirect).
+  The CMS itself is React + TipTap. Who may enter lives in the D1
+  `users` table, managed at `/admin/users` (roles: admin, editor,
   author, reader; the first three are writers, readers only read,
   comment, love, and bookmark). Never hardcode allowed logins in env or
   code. Sign-in is GitHub OAuth or username/email + password
@@ -197,8 +201,8 @@ section below it), an author profile at `/users/<username>` is just
 avatar, full name, bio, and that author's published stories (linked
 from the feed and article bylines; no `@username` shown on the page),
 search is its own page, Stories is
-just the list, Users is three pages (list at `/dashboard/users`, add at
-`/dashboard/users/new`, edit at `/dashboard/users/<login>`), Settings is just account,
+just the list, Users is three pages (list at `/admin/users`, add at
+`/admin/users/new`, edit at `/admin/users/<login>`), Settings is just account,
 email, password, connected agents, and sessions, the editor is just
 writing, sign-in/sign-up/forgot-password/reset-password/verify-email
 are one form or message each, bookmarks is just the saved list,

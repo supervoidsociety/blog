@@ -1,6 +1,6 @@
 // Sign-in (GitHub OAuth or username/email + password) with a signed
 // session cookie. Who may use the CMS lives in the D1 `users` table
-// (managed at /dashboard/users), never in env.
+// (managed at /admin/users), never in env.
 // The cookie carries the login plus a random session token whose hash is a
 // row in the D1 `sessions` table (see /settings). Role, status, and
 // the session row are re-read from the database on every request so

@@ -354,7 +354,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 		);
 	}
 	const userEditMatch = path.match(/^\/dashboard\/users\/([^/]+)$/);
-	if (path === '/dashboard/users' || path === '/dashboard/users/new' || userEditMatch) {
+	if (path === '/admin/users' || path === '/admin/users/new' || userEditMatch) {
 		if (state.user.role !== 'admin') {
 			return (
 				<main className="mx-auto max-w-[728px] px-5 py-16">
@@ -368,7 +368,7 @@ export default function CmsApp({ initial }: { initial: CmsInitialData }) {
 				</main>
 			);
 		}
-		if (path === '/dashboard/users/new') return <UserNewPage />;
+		if (path === '/admin/users/new') return <UserNewPage />;
 		if (userEditMatch) {
 			return (
 				<UserEditPage
