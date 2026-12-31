@@ -49,12 +49,13 @@ everywhere (navbar wordmark in Newsreader serif with a deep-green
 period, page titles); no `~/hengker` labels. There is no footer.
 Newsreader for the wordmark, headlines, and article titles; Inter for
 UI; Source Serif 4 for article body (~20px/1.58); IBM Plex Mono for
-meta (dates, usernames, status) as the quiet hengker signature. The
+meta (dates, status) as the quiet hengker signature. The
 feed is a journal list, not Medium rows: date in a narrow left rail
 (serif day, mono month), serif title, excerpt below, author as profile
-photo plus full name only (no `@username` in public identity displays,
-the sidebar, or the profile menu; usernames appear only where account
-management needs the identifier), thumbnail at the right. 680px reading column,
+photo plus full name only, everywhere identity is shown — feed, article
+byline, sidebar, profile menu, CMS story list, Users, and Settings.
+No `@username` identity displays at all; the login survives only inside
+sentences that name the account being acted on (notices, confirmations), thumbnail at the right. 680px reading column,
 pill buttons, near-zero shadows. Fully responsive (360px up), touch
 targets at least 44px.
 
